@@ -212,6 +212,16 @@ aq_dnf install \
     file-roller \
     file-roller-nautilus
 
+# xdg-utils gives xdg-open, xdg-mime and xdg-settings: how an app asks "open
+# this link or file in whatever the person uses". Nothing else pulls it in.
+# Without it every link clicked in Claude Desktop (and other Chromium/Electron
+# apps) failed with "failed to execvp: xdg-open" (bench, 2026-12-15). Our own
+# ZIP extractor, Resolve browser helper, Resolve installer and aq-ingest use it
+# too. In the image, not layered: a layered package stops `bootc upgrade`.
+say "Opening links and files in the right app (xdg-utils)"
+aq_dnf install \
+    xdg-utils
+
 # Work around the GTK window-icon crash seen when closing Files merge dialogs.
 # Both app-menu launch and D-Bus activation must use the same launcher.
 # Keep Fedora's translated entries and actions. See docs/restart/files-crash.md.
@@ -400,6 +410,7 @@ aq_installed \
     gvfs-nfs \
     file-roller \
     file-roller-nautilus \
+    xdg-utils \
     ptyxis \
     loupe \
     papers \
@@ -425,6 +436,11 @@ aq_installed \
 # AquariusOS defaults in the next step can be applied.
 for cmd in gnome-shell gsettings glib-compile-schemas dconf; do
     if aq_have "${cmd}"; then ok "${cmd} is on the path"; else bad "${cmd} is missing"; fi
+done
+
+# By full path: aquarius-extract-zip runs /usr/bin/xdg-open, not "xdg-open".
+for aq_xdg in /usr/bin/xdg-open /usr/bin/xdg-mime /usr/bin/xdg-settings; do
+    if [ -x "${aq_xdg}" ]; then ok "${aq_xdg} is there"; else bad "${aq_xdg} is missing — links and files would not open"; fi
 done
 
 echo "This image has: $(gnome-shell --version)"
