@@ -469,6 +469,10 @@ on:
       # mounted a second NVMe and hidden it from the real user. Same arrangement
       # as every side branch: builds and checks, never publishes.
       - fix/gdm-no-automount
+      # NVIDIA driver pin removed, 2026-12-16: the pinned box was deleted
+      # upstream and Royce wants the latest driver. Same arrangement as every
+      # side branch: builds and checks, never publishes.
+      - fix/nvidia-follow-latest
     paths-ignore:
       - '**/*.md'
   workflow_dispatch:

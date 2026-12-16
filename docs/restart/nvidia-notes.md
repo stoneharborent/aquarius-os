@@ -189,6 +189,17 @@ cat /usr/share/aquarius/nvidia.txt
 `pinned_driver=610.57.04` means the pin is on; an empty `pinned_driver=` means it
 is off.
 
+### 2026-12-16: the pin is OFF
+
+Royce chose to follow the latest NVIDIA driver again ("I'd rather make sure
+I'm on the latest Nvidia build"). By then Universal Blue had deleted the pinned
+610.57.04 box, so the NVIDIA image could not build anyway. The three values in
+`aquarius-os.env` are now empty. On a machine with the new image,
+`cat /usr/share/aquarius/nvidia.txt` shows an empty `pinned_driver=`.
+
+If ComfyUI crashes again (`journalctl -k | grep -i xid` prints lines), pin
+to a box that still exists, following the table above with new fingerprints.
+
 ### How to remove the pin
 
 Do this once NVIDIA have released a driver newer than 615.71.09 that fixes the
