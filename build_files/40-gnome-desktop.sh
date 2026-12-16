@@ -117,6 +117,14 @@ aq_dnf install \
 #   -gphoto2    cameras plugged in over USB
 #   -smb        Windows / NAS shares
 #   -afc        iPhones and iPads
+#
+# sushi is Quick Look: select a file in Files, press Space, and a preview
+# window opens (photos, video, audio, PDFs, text, fonts). Press Space or Esc to
+# close it, the arrow keys to move to the next file. Files does not draw the
+# preview itself: it asks whichever program owns the D-Bus name
+# org.gnome.NautilusPreviewer, and sushi is GNOME's owner of that name.
+# Without it, Space in Files silently does nothing (FEATURES 034, 2026-12-16).
+# Guide: docs/restart/quick-look.md.
 say "Files, drives and phones"
 aq_dnf install \
     nautilus \
@@ -129,7 +137,8 @@ aq_dnf install \
     gvfs-nfs \
     gvfs-archive \
     file-roller \
-    file-roller-nautilus
+    file-roller-nautilus \
+    sushi
 
 # Work around the GTK window-icon crash seen when closing Files merge dialogs.
 # Both app-menu launch and D-Bus activation must use the same launcher.
@@ -311,6 +320,7 @@ aq_installed \
     gnome-tweaks \
     nautilus \
     nautilus-python \
+    sushi \
     ptyxis \
     loupe \
     papers \
@@ -339,6 +349,34 @@ for cmd in gnome-shell gsettings glib-compile-schemas dconf; do
 done
 
 echo "This image has: $(gnome-shell --version)"
+
+# ------------------------------------------------------------------------------
+# Quick Look: Space in Files must reach exactly one previewer
+# ------------------------------------------------------------------------------
+# D-Bus starts a program by name from a ".service" file. If no file claims
+# org.gnome.NautilusPreviewer, Space does nothing. If two files claim it (say, a
+# second previewer arrives one day), which one starts is a coin toss. So: exactly
+# one, and the program it names must really be in the image.
+say "Checking Quick Look (Space in Files)"
+AQ_QL_NAME="org.gnome.NautilusPreviewer"
+mapfile -t AQ_QL_FILES < <(grep -lx "Name=${AQ_QL_NAME}" /usr/share/dbus-1/services/*.service 2> /dev/null)
+if [ "${#AQ_QL_FILES[@]}" -eq 1 ]; then
+    ok "one D-Bus service answers Space in Files: ${AQ_QL_FILES[0]}"
+    AQ_QL_EXEC=$(sed -n 's/^Exec=\([^ ]*\).*/\1/p' "${AQ_QL_FILES[0]}")
+    if [ -n "${AQ_QL_EXEC}" ] && [ -x "${AQ_QL_EXEC}" ]; then
+        ok "and the program it starts exists: ${AQ_QL_EXEC}"
+    else
+        bad "${AQ_QL_FILES[0]} starts '${AQ_QL_EXEC}', which is not an executable in this image — Space in Files would do nothing"
+    fi
+    case "$(rpm -qf "${AQ_QL_FILES[0]}" 2> /dev/null)" in
+        sushi-*) ok "it belongs to $(rpm -q sushi)" ;;
+        *) bad "${AQ_QL_FILES[0]} does not belong to sushi ($(rpm -qf "${AQ_QL_FILES[0]}" 2> /dev/null)) — something else has taken over Space in Files" ;;
+    esac
+elif [ "${#AQ_QL_FILES[@]}" -eq 0 ]; then
+    bad "nothing claims ${AQ_QL_NAME} — pressing Space in Files would do nothing (is sushi installed?)"
+else
+    bad "${#AQ_QL_FILES[@]} D-Bus services claim ${AQ_QL_NAME} (${AQ_QL_FILES[*]}) — which preview opens on Space would be random"
+fi
 
 # ------------------------------------------------------------------------------
 # GNOME Software's image, application and firmware backends must all exist.
