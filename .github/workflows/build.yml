@@ -476,6 +476,10 @@ on:
       # "PUBLISHING A FEDORA 45 TEST BUILD" steps at the end of the job are the
       # only steps that run for this branch, and they push that one tag only.
       - fedora-45
+      # Bringing main's 2026-12-16 changes (Sushi for Quick Look, the NVIDIA
+      # note) to fedora-45. Same arrangement as every side branch: builds and
+      # checks, never publishes.
+      - fix/f45-port-sushi
     paths-ignore:
       - '**/*.md'
   workflow_dispatch:
