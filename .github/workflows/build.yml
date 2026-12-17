@@ -1538,7 +1538,7 @@ jobs:
             gnome-shell-extension-dash-to-dock gnome-shell-extension-appindicator \
             gnome-shell-extension-caffeine gnome-shell-extension-gsconnect \
             xdg-desktop-portal-gnome xorg-x11-server-Xwayland flatpak \
-            libnotify zenity wlr-randr \
+            libnotify zenity wlr-randr xdg-utils \
             podman toolbox distrobox \
             langpacks-en langpacks-core-en \
             rsms-inter-fonts jetbrains-mono-fonts
@@ -1549,6 +1549,12 @@ jobs:
               bad "${pkg} is NOT installed"
             fi
           done
+
+          if [ -x /usr/bin/xdg-open ]; then
+            ok "xdg-open is there — apps can open links"
+          else
+            bad "no /usr/bin/xdg-open — every link clicked in an app would fail"
+          fi
 
           echo "== ffmpeg can actually encode the patented formats =="
           ffmpeg -hide_banner -encoders > /tmp/enc.txt 2>&1 || true

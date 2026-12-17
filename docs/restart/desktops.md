@@ -246,6 +246,26 @@ commands that fix it. A plain text prompt after an update is a known fault with
 a fifteen-second fix:
 [`login.md`, "Booted to a text console, no login screen"](login.md#booted-to-a-text-console-no-login-screen--15-september-2026).
 
+**Clicking a link in an app does nothing.** Apps open links and files with a
+small tool called `xdg-open`. Before December 2026 it was missing from the
+image, so links in apps like Claude Desktop failed. It is part of the image
+now, and the build stops if it ever goes missing.
+
+If you installed it yourself while it was missing (`rpm-ostree install
+xdg-utils`), **Check for Update** refuses to run until your copy is gone. Do
+this once, in this order:
+
+1. Open **Software → Updates** and update AquariusOS there. Software can update
+   a computer that has an extra package; Check for Update cannot.
+2. Restart.
+3. Remove your own copy. The one built into AquariusOS stays:
+
+   ```bash
+   sudo rpm-ostree uninstall xdg-utils
+   ```
+
+4. Restart once more. Links keep working, and Check for Update works again.
+
 **The session button is back on the login screen.** That is a build fault — some
 package has added a second session. `aq login status` names it; it belongs in a
 bench note.
