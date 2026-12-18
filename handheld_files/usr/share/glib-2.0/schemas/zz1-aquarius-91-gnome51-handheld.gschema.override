@@ -1,0 +1,45 @@
+# ==============================================================================
+# AquariusOS on the handheld — two GNOME 51 defaults (Royce, 2026-12-18)
+# ==============================================================================
+# HANDHELD IMAGE ONLY. This file lives in handheld_files/, which only
+# build_files/78-handheld.sh copies, so the two desktop images never see it.
+#
+# It changes one answer from zz1-aquarius-50-gnome51 (which every image has)
+# and adds one of its own. It is named "91" so it sorts AFTER that file and
+# after zz1-aquarius-90-handheld; for the same setting, the file that sorts last
+# wins. It keeps the "zz1-aquarius-" start on purpose: the build's --strict
+# check and the CI check that ours sort after everybody else's both look for
+# that exact start, so a "zz2-…" name would be skipped by both.
+#
+# Like every default, these only reach accounts that never flipped the switch
+# themselves. To get them back on an existing account:
+#     gsettings reset org.gnome.desktop.a11y.interface reduced-motion
+#     gsettings reset org.gnome.settings-daemon.peripherals.touchscreen orientation-lock
+#
+# Guide: docs/restart/gnome-51-defaults.md
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# 1. Reduced Motion ON
+# ------------------------------------------------------------------------------
+# Settings → Accessibility → Reduced Motion. On a 7-inch screen held
+# a foot from your face, the big sliding and zooming movements are a lot; with
+# this on, GNOME 51's shell and GTK apps swap them for short fades. Animations
+# themselves stay on (enable-animations=true comes from the 50-gnome51 file and
+# is not repeated here) — this is "calmer", not "none".
+[org.gnome.desktop.a11y.interface]
+reduced-motion='reduce'
+
+# ------------------------------------------------------------------------------
+# 2. The screen turns when you turn the machine
+# ------------------------------------------------------------------------------
+# Settings → Displays → Auto Rotate (GNOME 51 shows it on any machine with a
+# motion sensor), and the rotation-lock button in the quick settings menu at the
+# top right. false means "not locked", so turning the handheld on its side turns
+# the desktop with it. The motion sensor is read by iio-sensor-proxy, which
+# 78-handheld.sh installs and checks.
+#
+# ⚠️ Desktop mode only. Game Mode (gamescope) ignores the motion sensor and
+# never rotates; that is gamescope's design, not a fault here.
+[org.gnome.settings-daemon.peripherals.touchscreen]
+orientation-lock=false

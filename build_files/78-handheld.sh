@@ -197,6 +197,7 @@ if [ "${HANDHELD}" != "1" ]; then
     for aq_f in /usr/libexec/aquarius-handheld-status "${AQ_HANDHELD_NOTE}" \
         "/${AQ_ALLY_HELPER}" "/${AQ_ALLY_UNIT}" "/${AQ_ALLY_MAP}" \
         /usr/share/glib-2.0/schemas/zz1-aquarius-90-handheld.gschema.override \
+        /usr/share/glib-2.0/schemas/zz1-aquarius-91-gnome51-handheld.gschema.override \
         "${AQ_DESKTOP_FILES[@]/#//}" "${AQ_X20_FILES[@]/#//}" \
         /usr/share/aquarius/x20-audio; do
         if [ -e "${aq_f}" ]; then
@@ -217,6 +218,15 @@ if [ "${HANDHELD}" != "1" ]; then
         bad "the X20 speaker-driver builder produced files for a DESKTOP image — the Containerfile's x20-audio-src stage is not choosing by HANDHELD"
     else
         ok "the X20 speaker-driver builder did not run for this image"
+    fi
+
+    # GNOME 51 auto-rotate (2026-12-18): iio-sensor-proxy is installed BY NAME
+    # only on the handheld. If a desktop package pulls it in as a dependency
+    # that is harmless (no motion sensor, nothing to read) and is only noted.
+    if rpm -q iio-sensor-proxy > /dev/null 2>&1; then
+        echo "  (for information) iio-sensor-proxy is on this desktop image as another package's dependency — harmless without a motion sensor"
+    else
+        echo "  (for information) iio-sensor-proxy is not on this desktop image"
     fi
 
     # `aq handheld` itself IS on every image, because `aq` is one program and
@@ -745,6 +755,68 @@ for aq_f in \
 done
 
 # ==============================================================================
+# 4a. GNOME 51 on the handheld: calmer motion, and a screen that turns
+# ==============================================================================
+# Royce, 2026-12-18. Two GNOME 51 defaults that only make sense on a machine
+# held in the hands, in handheld_files/.../zz1-aquarius-91-gnome51-handheld:
+#
+#   * Reduced Motion ON  (every image has it OFF, from zz1-aquarius-50-gnome51)
+#   * Auto Rotate ON     (orientation-lock=false), which needs the motion
+#                        sensor's reader, iio-sensor-proxy, installed here
+#
+# The file is copied in now so that section 4b's --strict compile covers it.
+# The settings are looked up in the image's own compiled schemas FIRST, so a
+# missing one fails with a sentence saying what to do instead of only the bare
+# --strict complaint. Guide: docs/restart/gnome-51-defaults.md.
+say "GNOME 51 on the handheld: Reduced Motion and Auto Rotate"
+
+# iio-sensor-proxy reads the accelerometer and tells GNOME which way up the
+# screen is. It is a Fedora package; Terra is switched off by now, so this
+# comes from Fedora. It is not switched on by us: its own udev rule starts it
+# when the kernel reports a motion sensor (and D-Bus starts it when GNOME asks).
+aq_dnf install iio-sensor-proxy
+aq_installed iio-sensor-proxy
+if [ -r /usr/lib/systemd/system/iio-sensor-proxy.service ]; then
+    ok "iio-sensor-proxy.service is in the image (started by its udev rule when a motion sensor exists)"
+else
+    bad "/usr/lib/systemd/system/iio-sensor-proxy.service is missing — Auto Rotate would never see the motion sensor"
+fi
+if [ -n "$(grep -rls 'iio-sensor-proxy' /usr/lib/udev/rules.d/ 2> /dev/null || true)" ]; then
+    ok "a udev rule starts iio-sensor-proxy when a motion sensor appears"
+else
+    bad "no udev rule under /usr/lib/udev/rules.d mentions iio-sensor-proxy — it would never start by itself"
+fi
+
+AQ_G51_SCHEMA="usr/share/glib-2.0/schemas/zz1-aquarius-91-gnome51-handheld.gschema.override"
+install -Dm644 "${AQ_SRC}/${AQ_G51_SCHEMA}" "/${AQ_G51_SCHEMA}"
+if cmp -s "${AQ_SRC}/${AQ_G51_SCHEMA}" "/${AQ_G51_SCHEMA}"; then
+    ok "/${AQ_G51_SCHEMA} is ours, byte for byte"
+else
+    bad "/${AQ_G51_SCHEMA} is not the file this repository ships"
+fi
+
+# aq_g51_hh_need <schema> <key> "<fallback>"  — is this setting really here?
+aq_g51_hh_need() {
+    local keys
+    keys="$(gsettings list-keys "$1" 2> /dev/null || true)"
+    if grep -qx -- "$2" <<< "${keys}"; then
+        ok "$1 really has '$2'"
+    else
+        bad "GNOME 51 handheld default: $1 has no setting called '$2' in this image. Fallback: $3"
+    fi
+}
+aq_g51_hh_need org.gnome.settings-daemon.peripherals.touchscreen orientation-lock \
+    "delete the [org.gnome.settings-daemon.peripherals.touchscreen] block from zz1-aquarius-91-gnome51-handheld (Auto Rotate then follows GNOME's own default) and look for the setting's new name with: gsettings list-recursively | grep -i orientation"
+aq_g51_hh_need org.gnome.desktop.a11y.interface reduced-motion \
+    "delete the [org.gnome.desktop.a11y.interface] block from zz1-aquarius-91-gnome51-handheld and set [org.gnome.desktop.interface] enable-animations=false there instead (the old, all-or-nothing switch)"
+AQ_G51_RANGE="$(gsettings range org.gnome.desktop.a11y.interface reduced-motion 2> /dev/null || true)"
+if grep -qx "'reduce'" <<< "${AQ_G51_RANGE}"; then
+    ok "reduced-motion accepts 'reduce'"
+else
+    bad "reduced-motion does not accept 'reduce' (it accepts: $(tr '\n' ' ' <<< "${AQ_G51_RANGE}")) — use one of those words in zz1-aquarius-91-gnome51-handheld"
+fi
+
+# ==============================================================================
 # 4b. The desktop on a 7-inch screen: the dock (Royce, 2026-10-04)
 # ==============================================================================
 # One more override file on top of the desktop's: Steam and Game Mode on the
@@ -772,7 +844,7 @@ if glib-compile-schemas --strict "${AQ_SCHEMA_TEST}" 2> /tmp/aq-schema.txt; then
     ok "the handheld's dock settings name real settings with valid values"
 else
     sed 's/^/       /' /tmp/aq-schema.txt
-    bad "the handheld's dock override is wrong — read the message above"
+    bad "a handheld override file (dock, or GNOME 51 defaults) is wrong — read the message above"
 fi
 rm -rf "${AQ_SCHEMA_TEST}" /tmp/aq-schema.txt
 
@@ -818,6 +890,14 @@ for aq_app in aquarius-davinci-resolve.desktop aquarius-writer.desktop org.gnome
 done
 
 aq_hh_want org.gnome.desktop.a11y.applications screen-keyboard-enabled "true"
+
+# Section 4a's GNOME 51 file, read back the way a new account would see it:
+# calmer motion but animations still on, Auto Rotate on, and the touchpad rule
+# every image has, unchanged.
+aq_hh_want org.gnome.desktop.a11y.interface reduced-motion "'reduce'"
+aq_hh_want org.gnome.desktop.interface enable-animations "true"
+aq_hh_want org.gnome.settings-daemon.peripherals.touchscreen orientation-lock "false"
+aq_hh_want org.gnome.desktop.peripherals.touchpad send-events "'disabled-on-external-mouse'"
 
 # The handheld's extension list is 20-shell's list plus ONE name. It has to be
 # written out whole (the setting is a list, not an addition), so if somebody

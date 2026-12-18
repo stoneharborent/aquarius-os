@@ -1,0 +1,64 @@
+# ==============================================================================
+# AquariusOS — three GNOME 51 defaults, for every image (Royce, 2026-12-18)
+# ==============================================================================
+# WHAT THIS FILE IS, IN PLAIN ENGLISH
+#
+# GNOME 51 (Fedora 45) added or polished a few switches in Settings. Royce
+# looked at the list on 2026-12-18 and chose the answers below. They are
+# DEFAULTS, exactly like everything in zz1-aquarius-10-look: they decide what
+# "never touched" means, and the moment anybody flips the switch in Settings
+# their own answer wins, forever. Nothing here is a lock.
+#
+# Read the long header in zz1-aquarius-10-look.gschema.override for how these
+# files work and why the name starts with "zz1". This one is "50" so it sorts
+# after 10–40 and before the handheld's own files (90 and up), which is what
+# lets the handheld give a different answer to the motion question below.
+#
+# The beginner's guide to all of this, with where each switch lives in
+# Settings: docs/restart/gnome-51-defaults.md
+#
+# HOW THE BUILD CHECKS IT
+#
+# build_files/50-aquarius-desktop.sh first asks the image's own GNOME whether
+# each setting below really exists (and, for the "one of these words" ones,
+# whether our word is one of them), then compiles this file with --strict, then
+# reads every value back the way a brand-new account would. A misspelt or
+# vanished setting fails the build with a message naming the fallback.
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# 1. The touchpad switches itself off while a mouse is plugged in
+# ------------------------------------------------------------------------------
+# Settings → Mouse & Touchpad → Touchpad → "Disable Touchpad When Mouse Is
+# Plugged In" (GNOME 51 put this switch on the page; the setting underneath is
+# years old). On a laptop with a mouse beside it, this stops a palm on the
+# touchpad from throwing the cursor across a timeline mid-edit. Unplug the
+# mouse and the touchpad comes straight back.
+#
+# The three words this setting accepts are 'enabled', 'disabled' and
+# 'disabled-on-external-mouse'. A desktop PC has no touchpad, so there this line
+# simply has nothing to act on.
+[org.gnome.desktop.peripherals.touchpad]
+send-events='disabled-on-external-mouse'
+
+# ------------------------------------------------------------------------------
+# 2. Motion: full animations on the desktop images
+# ------------------------------------------------------------------------------
+# Settings → Accessibility → Reduced Motion. In GNOME 51 this is
+# respected widely — the shell's own animations and every GTK 4.22 app (GTK's
+# "gtk-interface-reduced-motion" is fed from this setting). It is NOT the same
+# switch as "Animations" (enable-animations below): Animations off removes them
+# all; Reduced Motion keeps the gentle fades and drops the big sliding and
+# zooming movements.
+#
+# Desktop images: say 'no-preference' out loud, so the answer is ours on
+# purpose rather than whatever the schema happens to default to. The handheld
+# says 'reduce' instead, in its own file
+# (handheld_files/usr/share/glib-2.0/schemas/zz1-aquarius-91-gnome51-handheld).
+[org.gnome.desktop.a11y.interface]
+reduced-motion='no-preference'
+
+# Animations stay ON, on every image. (The handheld keeps them on too — it
+# reduces motion, it does not remove animation.)
+[org.gnome.desktop.interface]
+enable-animations=true
