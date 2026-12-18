@@ -463,13 +463,19 @@ if [ "${AQ_FAILS}" -ne 0 ]; then
     aq_finish "our own gamescope"
 fi
 
+# ⚠️ -Dwlroots:werror=false (2026-12-18). gamescope compiles its own copy of
+# wlroots, and wlroots turns every compiler warning into an error. Fedora 45's
+# libinput update that day added a new kind of switch (a camera lens cover),
+# and the pinned wlroots does not list it, so one harmless warning stopped the
+# whole NVIDIA build. Warnings stay warnings now; real errors still stop it.
 say "Compiling"
 meson setup build \
     --prefix=/usr \
     --buildtype=release \
     -Denable_openvr_support=false \
     -Denable_tests=false \
-    -Dbenchmark=disabled
+    -Dbenchmark=disabled \
+    -Dwlroots:werror=false
 
 ninja -C build
 
