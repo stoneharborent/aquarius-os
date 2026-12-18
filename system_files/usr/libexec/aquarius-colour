@@ -1,0 +1,317 @@
+#!/usr/bin/python3
+# =============================================================================
+# aquarius-colour — `aq colour` (or `aq color`): colour profiles for screens
+# =============================================================================
+# PLAIN ENGLISH
+#
+# No two monitors show colour exactly alike. An "ICC profile" is a small file
+# (ending .icc or .icm) that describes how ONE particular monitor is off, so the
+# computer can correct for it. You get one either by measuring the monitor with
+# a calibrator (a puck that hangs on the screen — DisplayCAL / ArgyllCMS drive
+# it) or from the monitor maker's website.
+#
+# GNOME keeps the list of screens and profiles in a background service called
+# colord, and applies the chosen profile to each screen every time you log in.
+# Settings → Color does this with clicks. This command does the same job in a
+# terminal, in plain English:
+#
+#   aq colour list                     every screen, and the profile it uses
+#   aq colour import FILE.icc [SCREEN] add a profile and make it that screen's
+#   aq colour reset [SCREEN]           go back to the screen's own automatic one
+#
+# SCREEN is the number `aq colour list` shows (1, 2…) or part of its name
+# ("ProArt", "DELL"). With only one screen you can leave it out.
+#
+# It never needs a password and changes only YOUR settings. Your .icc file is
+# copied into ~/.local/share/icc/ (that is what `colormgr import-profile` does),
+# so you can delete the download afterwards.
+#
+# Under the hood: `colormgr import-profile` to add the file, then colord's own
+# D-Bus interface (the same one Settings uses) to assign it — talking to colord
+# directly gives exact answers instead of scraping colormgr's printed text.
+# Guide: docs/restart/colour.md. Test: tests/test-colour.py.
+# =============================================================================
+
+import os
+import shutil
+import subprocess
+import sys
+import time
+
+COLORD = "org.freedesktop.ColorManager"
+MANAGER_PATH = "/org/freedesktop/ColorManager"
+DEVICE_IFACE = "org.freedesktop.ColorManager.Device"
+PROFILE_IFACE = "org.freedesktop.ColorManager.Profile"
+
+USAGE = """aq colour — colour profiles for your screens  (also: aq color)
+
+    aq colour list                     Every screen, and the colour profile
+                                       it uses right now.
+    aq colour import FILE.icc [SCREEN] Add a profile (from a calibrator or the
+                                       monitor maker) and make it the one that
+                                       SCREEN uses, now and at every login.
+    aq colour reset [SCREEN]           Stop using it: go back to the screen's
+                                       own automatic profile.
+
+    SCREEN is the number 'aq colour list' shows, or part of the screen's name
+    (for example ProArt). With one screen you can leave it out.
+
+    The same thing with clicks: Settings → Color.
+    DaVinci Resolve does its own colour management — see the guide:
+    docs/restart/colour.md
+"""
+
+
+class ColourError(Exception):
+    """Something a person should read, in plain English. Exit status 1."""
+
+
+# -----------------------------------------------------------------------------
+# Talking to colord (kept in one small class so the test can swap it out)
+# -----------------------------------------------------------------------------
+class Colord:
+    def __init__(self):
+        try:
+            import gi
+
+            gi.require_version("Gio", "2.0")
+            from gi.repository import Gio, GLib
+        except (ImportError, ValueError) as e:
+            raise ColourError(f"Python's GNOME bindings are missing ({e}). Please report it.")
+        self.Gio, self.GLib = Gio, GLib
+        try:
+            self.bus = Gio.bus_get_sync(Gio.BusType.SYSTEM, None)
+        except GLib.Error as e:
+            raise ColourError(f"Could not reach the system's message bus: {e.message}")
+
+    def _call(self, path, iface, method, args=None, reply="()"):
+        GLib = self.GLib
+        try:
+            v = self.bus.call_sync(COLORD, path, iface, method, args, GLib.VariantType(reply),
+                                   self.Gio.DBusCallFlags.NONE, 15000, None)
+        except GLib.Error as e:
+            raise ColourError(self._explain(e.message))
+        return v.unpack()
+
+    @staticmethod
+    def _explain(message):
+        if "ServiceUnknown" in message or "not provided by any .service" in message:
+            return ("The colour service (colord) is not available. On AquariusOS it starts by "
+                    "itself; try logging out and back in, and if it persists, report it.")
+        return f"The colour service said: {message}"
+
+    def _props(self, path, iface):
+        GLib = self.GLib
+        props = self._call(path, "org.freedesktop.DBus.Properties", "GetAll",
+                           GLib.Variant("(s)", (iface,)), "(a{sv})")[0]
+        return props
+
+    def profile(self, path):
+        p = self._props(path, PROFILE_IFACE)
+        meta = dict(p.get("Metadata", {}))
+        return {
+            "path": path,
+            "title": p.get("Title") or os.path.basename(p.get("Filename", "")) or path,
+            "filename": p.get("Filename", ""),
+            "automatic": meta.get("DATA_source") == "edid",
+        }
+
+    def displays(self):
+        paths = self._call(MANAGER_PATH, COLORD, "GetDevicesByKind",
+                           self.GLib.Variant("(s)", ("display",)), "(ao)")[0]
+        out = []
+        for path in paths:
+            d = self._props(path, DEVICE_IFACE)
+            out.append({
+                "path": path,
+                "id": d.get("DeviceId", ""),
+                "vendor": d.get("Vendor", ""),
+                "model": d.get("Model", ""),
+                "profiles": [self.profile(p) for p in d.get("Profiles", [])],
+            })
+        return out
+
+    def import_profile(self, filename):
+        """Copy into ~/.local/share/icc and register it; return the profile."""
+        dest = os.path.join(os.path.expanduser("~/.local/share/icc"), os.path.basename(filename))
+        if os.path.exists(dest) and os.path.abspath(filename) != dest:
+            with open(dest, "rb") as a, open(filename, "rb") as b:
+                if a.read() != b.read():
+                    raise ColourError(f"A different profile called {os.path.basename(dest)} is already "
+                                      "imported. Rename your new file (for example add the date) and "
+                                      "run this again.")
+        colormgr = shutil.which("colormgr")
+        if colormgr and not os.path.exists(dest):
+            r = subprocess.run([colormgr, "import-profile", filename], capture_output=True, text=True,
+                               check=False)
+            if r.returncode != 0 and not os.path.exists(dest):
+                raise ColourError("colormgr could not import it: " + (r.stderr or r.stdout).strip())
+        elif not os.path.exists(dest):
+            os.makedirs(os.path.dirname(dest), exist_ok=True)
+            shutil.copyfile(filename, dest)
+        # The desktop notices the new file in ~/.local/share/icc and tells
+        # colord about it; give that a few seconds.
+        for _ in range(20):
+            for name in (dest, os.path.basename(dest)):
+                try:
+                    path = self._call(MANAGER_PATH, COLORD, "FindProfileByFilename",
+                                      self.GLib.Variant("(s)", (name,)), "(o)")[0]
+                    return self.profile(path)
+                except ColourError:
+                    pass
+            time.sleep(0.5)
+        raise ColourError(f"The profile was copied to {dest}, but the colour service has not "
+                          "picked it up. Log out and back in, then run this again.")
+
+    def assign(self, display, profile):
+        GLib = self.GLib
+        if profile["path"] not in [p["path"] for p in display["profiles"]]:
+            self._call(display["path"], DEVICE_IFACE, "AddProfile",
+                       GLib.Variant("(so)", ("hard", profile["path"])))
+        self._call(display["path"], DEVICE_IFACE, "MakeProfileDefault",
+                   GLib.Variant("(o)", (profile["path"],)))
+
+    def remove(self, display, profile):
+        self._call(display["path"], DEVICE_IFACE, "RemoveProfile",
+                   self.GLib.Variant("(o)", (profile["path"],)))
+
+    def make_default(self, display, profile):
+        self._call(display["path"], DEVICE_IFACE, "MakeProfileDefault",
+                   self.GLib.Variant("(o)", (profile["path"],)))
+
+
+# -----------------------------------------------------------------------------
+# The parts that decide (no D-Bus: these are what the test checks)
+# -----------------------------------------------------------------------------
+def display_name(d):
+    name = " ".join(x for x in (d.get("vendor"), d.get("model")) if x).strip()
+    return name or d.get("id") or "Unnamed screen"
+
+
+def looks_like_icc(filename):
+    """An ICC profile carries the signature 'acsp' at byte 36."""
+    try:
+        with open(filename, "rb") as f:
+            head = f.read(40)
+    except OSError as e:
+        raise ColourError(f"Cannot read {filename}: {e.strerror}.")
+    if len(head) < 40 or head[36:40] != b"acsp":
+        raise ColourError(f"{filename} is not a colour profile (an .icc or .icm file).")
+
+
+def choose(displays, wanted):
+    """Pick one screen from a number or part of a name. Plain-English errors."""
+    if not displays:
+        raise ColourError("The colour service does not know about any screen yet. "
+                          "This happens for a few seconds after login; try again.")
+    if wanted in (None, ""):
+        if len(displays) == 1:
+            return displays[0]
+        raise ColourError("There is more than one screen. Say which, by number or name:\n"
+                          + list_text(displays))
+    if wanted.isdigit():
+        n = int(wanted)
+        if 1 <= n <= len(displays):
+            return displays[n - 1]
+        raise ColourError(f"There is no screen number {n}.\n" + list_text(displays))
+    w = wanted.lower()
+    hits = [d for d in displays if w in display_name(d).lower() or w in d.get("id", "").lower()]
+    if len(hits) == 1:
+        return hits[0]
+    if not hits:
+        raise ColourError(f"No screen matches '{wanted}'.\n" + list_text(displays))
+    raise ColourError(f"More than one screen matches '{wanted}'; use its number.\n" + list_text(displays))
+
+
+def list_text(displays):
+    lines = []
+    for i, d in enumerate(displays, 1):
+        lines.append(f"  {i}. {display_name(d)}")
+        profiles = d.get("profiles", [])
+        if profiles:
+            p = profiles[0]
+            kind = "automatic, from the screen itself" if p["automatic"] else "your profile"
+            lines.append(f"       using: {p['title']} ({kind})")
+            for other in profiles[1:]:
+                lines.append(f"       also known: {other['title']}")
+        else:
+            lines.append("       using: no profile (colours are not corrected)")
+    return "\n".join(lines)
+
+
+def reset_plan(display):
+    """What reset does: remove every profile a person added, keep automatic ones.
+
+    Returns (to_remove, automatic_profile_or_None)."""
+    profiles = display.get("profiles", [])
+    remove = [p for p in profiles if not p["automatic"]]
+    auto = next((p for p in profiles if p["automatic"]), None)
+    return remove, auto
+
+
+# -----------------------------------------------------------------------------
+# The commands
+# -----------------------------------------------------------------------------
+def cmd_list(cd, _args):
+    displays = cd.displays()
+    if not displays:
+        print("The colour service does not know about any screen yet. Try again in a few seconds.")
+        return 0
+    print("Your screens and their colour profiles:\n")
+    print(list_text(displays))
+    print("\nTo use a profile:  aq colour import FILE.icc [SCREEN]")
+    return 0
+
+
+def cmd_import(cd, args):
+    if not args:
+        raise ColourError("Which file? For example:  aq colour import ~/Downloads/ProArt.icc")
+    filename = os.path.abspath(os.path.expanduser(args[0]))
+    looks_like_icc(filename)
+    display = choose(cd.displays(), args[1] if len(args) > 1 else None)
+    profile = cd.import_profile(filename)
+    cd.assign(display, profile)
+    print(f"Done. {display_name(display)} now uses \"{profile['title']}\".")
+    print("It applies now and at every login. 'aq colour reset' undoes it.")
+    return 0
+
+
+def cmd_reset(cd, args):
+    display = choose(cd.displays(), args[0] if args else None)
+    remove, auto = reset_plan(display)
+    for p in remove:
+        cd.remove(display, p)
+    if auto:
+        cd.make_default(display, auto)
+    if not remove:
+        print(f"{display_name(display)} was already using its own automatic profile. Nothing changed.")
+    else:
+        print(f"Done. {display_name(display)} is back on "
+              + (f"its own automatic profile (\"{auto['title']}\")." if auto else "no profile."))
+        print("Your .icc file stays in ~/.local/share/icc/ in case you want it back.")
+    return 0
+
+
+COMMANDS = {"list": cmd_list, "status": cmd_list, "import": cmd_import, "reset": cmd_reset}
+
+
+def main(argv, backend=Colord):
+    if not argv:
+        argv = ["list"]
+    if argv[0] in ("-h", "--help", "help"):
+        print(USAGE, end="")
+        return 0
+    command = COMMANDS.get(argv[0])
+    if command is None:
+        print(f"aq: '{argv[0]}' is not something 'aq colour' knows how to do.\n", file=sys.stderr)
+        print(USAGE, end="", file=sys.stderr)
+        return 1
+    try:
+        return command(backend(), argv[1:])
+    except ColourError as e:
+        print(f"aq colour: {e}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -480,6 +480,10 @@ on:
       # note) to fedora-45. Same arrangement as every side branch: builds and
       # checks, never publishes.
       - fix/f45-port-sushi
+      # Fedora 45 feature branches (2026-12-18): GNOME 51 defaults and the new
+      # creator features. Same arrangement as every side branch: builds and
+      # checks, never publishes.
+      - 'feat/f45-*'
     paths-ignore:
       - '**/*.md'
   workflow_dispatch:
@@ -567,6 +571,14 @@ jobs:
         run: python3 tests/test-x20-audio-loader.py
       - name: Check the login screen waits the right amount for the boot animation
         run: ./tests/test-boot-hold.sh
+      # Pro media and colour (2026-12-18): the RED .R3D picture maker's lookup
+      # order (REDline, then a proxy, then give up) with fake REDline and
+      # ffmpeg, and `aq colour` against a fake colour service. Logic only.
+      # Step 85 runs both again against the copies in the finished image.
+      - name: Rehearse the R3D picture maker and aq colour
+        run: |
+          python3 tests/test-r3d-thumbnailer.py
+          python3 tests/test-colour.py
       # external drive, a Mac's internal disk with its five volumes, and a
       # FileVault drive. What it proves is the part a person cannot check by
       # reading: the exact apfs-fuse command line (read-only, this person's uid

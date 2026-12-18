@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  ============================================================================
+  A NAME FOR A RED CAMERA CLIP (.R3D)
+  ============================================================================
+  PLAIN ENGLISH
+
+  Linux works out what a file is from a shared list of file types. That list
+  (shared-mime-info) has no entry for RED's camera files — the .R3D files a
+  RED Komodo-X writes to its card. Without a name, Files treats a clip as
+  "unknown", and an unknown file cannot be handed to a thumbnail maker.
+
+  This one small file adds the name. With it, a .R3D is a "RED camera clip",
+  it gets the generic video icon, and Files hands it to the AquariusOS R3D
+  thumbnail maker (/usr/share/thumbnailers/aquarius-r3d.thumbnailer).
+
+  WHERE THE NAME COMES FROM. RED have never registered one and neither has the
+  freedesktop project, so this uses the ordinary convention for an
+  unregistered type: `video/x-` and then the product. If shared-mime-info ever
+  adds its own, build_files/85-pro-media-colour.sh notices and stops the
+  build, so the two can never quietly fight over the same files.
+
+  ⚠️ WHAT IS DELIBERATELY NOT CLAIMED: that this is a KIND of ordinary video.
+  There is no <sub-class-of type="video/..."/> line, on purpose. If there were,
+  the video player and Quick Look (Space in Files) would try to PLAY the clip
+  with GStreamer, which cannot decode RED's format, and show an error. Without
+  it, Quick Look shows the clip's picture and details instead, which is the
+  honest best a Linux desktop can do.
+
+  The pattern is matched whatever the capitals (.R3D, .r3d) — that is how
+  shared-mime-info treats every pattern unless told otherwise.
+
+  HOW IT REACHES THE SYSTEM. Step 50 copies this into
+  /usr/share/mime/packages/, and step 85 runs `update-mime-database` and reads
+  the answer back for a file called clip.R3D.
+  ============================================================================
+-->
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="video/x-red-r3d">
+    <comment>RED camera clip</comment>
+    <acronym>R3D</acronym>
+    <expanded-acronym>REDCODE RAW</expanded-acronym>
+    <glob pattern="*.r3d"/>
+    <generic-icon name="video-x-generic"/>
+  </mime-type>
+</mime-info>

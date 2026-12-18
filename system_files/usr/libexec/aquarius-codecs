@@ -1,0 +1,141 @@
+#!/usr/bin/bash
+# =============================================================================
+# aquarius-codecs — `aq codecs`: what video formats can THIS computer handle?
+# =============================================================================
+# PLAIN ENGLISH
+#
+# A "codec" is the way a video is packed. Cameras and editors use a handful of
+# professional ones (ProRes, DNxHR, H.265…). This prints, in plain English:
+#
+#   1. which professional formats this computer can OPEN (decode),
+#   2. which it can MAKE (encode) using the processor, and
+#   3. whether the GRAPHICS CARD's own video engines really work here —
+#      NVIDIA's NVENC, and VA-API (AMD and Intel). It finds that out the only
+#      honest way: it asks each one to encode one second of a test picture and
+#      throws the result away. Nothing is written to your disk.
+#
+# It never changes anything, never asks for a password, and never stops with
+# an error part-way: every line is a yes or a no. Takes 5–30 seconds.
+#
+#   aq codecs           the whole report
+#   aq codecs --quick   skip step 3 (no test encodes)
+#
+# It does not replace `aq ingest` (which CONVERTS files so DaVinci Resolve can
+# open them); it only reports. Guide: docs/restart/pro-media.md
+# =============================================================================
+
+set -uo pipefail
+
+QUICK=0
+case "${1:-}" in
+    --quick | -q) QUICK=1 ;;
+    -h | --help | help)
+        sed -n '/^# PLAIN ENGLISH/,/^# ====/p' "$0" | sed 's/^# \{0,1\}//; /^====/d'
+        exit 0
+        ;;
+    "") ;;
+    *)
+        echo "aq: 'aq codecs' understands only --quick." >&2
+        exit 1
+        ;;
+esac
+
+if ! command -v ffmpeg > /dev/null 2>&1; then
+    echo "ffmpeg is missing from this computer, so no video format can be checked."
+    echo "That should never happen on AquariusOS — please report it."
+    exit 1
+fi
+
+WORK="$(mktemp -d)"
+trap 'rm -rf "${WORK}"' EXIT
+ffmpeg -hide_banner -decoders > "${WORK}/dec" 2> /dev/null || true
+ffmpeg -hide_banner -encoders > "${WORK}/enc" 2> /dev/null || true
+
+# has <file> <name> — is the codec in ffmpeg's list? (The name is the second
+# column of `ffmpeg -decoders` / `-encoders`.)
+has() { awk -v n="$2" '$2 == n { found = 1 } END { exit !found }' "${WORK}/$1"; }
+yn() { if "$@"; then echo "yes"; else echo "no "; fi; }
+line() { printf '  %-4s %s\n' "$1" "$2"; }
+
+echo "What this computer can do with professional video"
+echo "================================================="
+echo
+echo "OPEN (decode) — the processor does this; every AquariusOS has it"
+line "$(yn has dec prores)" "Apple ProRes (422, 4444) — Nikon ZR's ProRes, most editors' exports"
+line "$(yn has dec prores_raw)" "ProRes RAW — needs ffmpeg 8 or newer; DaVinci Resolve reads it either way"
+line "$(yn has dec dnxhd)" "Avid DNxHD / DNxHR"
+line "$(yn has dec hevc)" "H.265 / HEVC — Nikon ZR's H.265 .MOV, phones, drones"
+line "$(yn has dec h264)" "H.264 / AVC"
+if has dec libdav1d || has dec av1; then line "yes" "AV1"; else line "no " "AV1"; fi
+line "no " "RED R3D (Komodo-X, and the ZR's R3D NE) — only RED's tools and Resolve read it."
+line "    " "  For pictures in Files:  aq red status"
+line "no " "Nikon N-RAW — recent DaVinci Resolve reads it; nothing else on Linux does."
+echo
+echo "MAKE (encode) with the processor"
+line "$(yn has enc prores_ks)" "ProRes (prores_ks) — 422 Proxy / LT / 422 / HQ / 4444"
+line "$(yn has enc dnxhd)" "DNxHD / DNxHR"
+line "$(yn has enc libx264)" "H.264 (x264)"
+line "$(yn has enc libx265)" "H.265 (x265)"
+if has enc libsvtav1 || has enc libaom-av1; then line "yes" "AV1"; else line "no " "AV1"; fi
+echo
+
+if [ "${QUICK}" -eq 1 ]; then
+    echo "(Graphics-card checks skipped — run 'aq codecs' without --quick for them.)"
+    exit 0
+fi
+
+# try_encode <encoder> [extra ffmpeg arguments placed before the input…] -- [output args…]
+# One second of ffmpeg's built-in test picture, encoded and thrown away.
+TEST_INPUT=(-f lavfi -i "testsrc2=size=1280x720:rate=30" -t 1)
+run_ffmpeg() {
+    timeout 30 ffmpeg -nostdin -hide_banner -loglevel error "$@" -f null - > /dev/null 2> "${WORK}/err"
+}
+
+echo "GRAPHICS CARD video engines — tried for real, just now"
+if ! has enc h264_nvenc; then
+    line "no " "NVIDIA NVENC: this ffmpeg was built without it (unexpected — please report)"
+else
+    for pair in "h264_nvenc:H.264" "hevc_nvenc:H.265" "av1_nvenc:AV1 (RTX 40-series and newer)"; do
+        enc="${pair%%:*}"
+        label="${pair#*:}"
+        if run_ffmpeg "${TEST_INPUT[@]}" -c:v "${enc}"; then
+            line "yes" "NVIDIA NVENC ${label}"
+        else
+            line "no " "NVIDIA NVENC ${label}"
+        fi
+    done
+    if ! [ -e /dev/nvidiactl ]; then
+        line "    " "  (no NVIDIA card or driver here — that is expected on AMD/Intel machines)"
+    fi
+fi
+
+found_node=0
+for node in /dev/dri/renderD*; do
+    [ -e "${node}" ] || continue
+    found_node=1
+    drv="$(basename "$(readlink -f "/sys/class/drm/$(basename "${node}")/device/driver" 2> /dev/null)" 2> /dev/null)"
+    case "${drv}" in
+        amdgpu) who="AMD" ;;
+        i915 | xe) who="Intel" ;;
+        nvidia) who="NVIDIA (VA-API on NVIDIA decodes only; use NVENC above to encode)" ;;
+        *) who="${drv:-unknown}" ;;
+    esac
+    for pair in "h264_vaapi:H.264" "hevc_vaapi:H.265" "av1_vaapi:AV1"; do
+        enc="${pair%%:*}"
+        label="${pair#*:}"
+        if has enc "${enc}" && run_ffmpeg -init_hw_device "vaapi=va:${node}" -filter_hw_device va \
+            "${TEST_INPUT[@]}" -vf "format=nv12,hwupload" -c:v "${enc}"; then
+            line "yes" "VA-API ${label} on ${who} ($(basename "${node}"))"
+        else
+            line "no " "VA-API ${label} on ${who} ($(basename "${node}"))"
+        fi
+    done
+done
+if [ "${found_node}" -eq 0 ]; then
+    line "no " "VA-API: no graphics device is visible to this program"
+fi
+echo
+echo "A 'no' for a graphics-card line means that card cannot make that format, or"
+echo "its driver is not running — the processor still can. 'vainfo' and"
+echo "'nvidia-smi' show more. Guide: docs/restart/pro-media.md"
+exit 0

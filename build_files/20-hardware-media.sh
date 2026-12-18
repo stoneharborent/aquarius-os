@@ -64,6 +64,22 @@ aq_dnf install \
 say "Hardware video decoding (RPM Fusion freeworld drivers)"
 aq_dnf install --allowerasing mesa-va-drivers-freeworld
 
+# Intel's own video engine driver (Quick Sync) — 2026-12-18, FEATURES 015
+# item 4. Mesa's VA-API driver above covers AMD; for Intel graphics from
+# Broadwell (2014) onwards, VA-API needs Intel's separate "iHD" driver. With it,
+# an Intel machine decodes and ENCODES H.264, H.265 and AV1 on the graphics
+# chip, the way the NVIDIA card does with NVENC. Without it, `vainfo` on Intel
+# says "no driver" and everything falls back to the processor.
+#
+# It is harmless on AMD and NVIDIA machines: VA-API only loads the driver that
+# matches the graphics chip it finds. One file, iHD_drv_video.so, read back
+# below. ⚠️ The package is `intel-media-driver` (RPM Fusion nonfree, the build
+# with every codec). Fedora's own, cut-down build has a different name
+# (libva-intel-media-driver); if a future Fedora renames either, the read-back
+# fails here with the package name in red rather than shipping without it.
+say "Intel video engine driver (Quick Sync / VA-API iHD)"
+aq_dnf install --allowerasing intel-media-driver
+
 # ------------------------------------------------------------------------------
 # The codecs themselves
 # ------------------------------------------------------------------------------
@@ -445,6 +461,7 @@ say "Checking the hardware and media floor"
 aq_installed \
     mesa-dri-drivers \
     mesa-va-drivers-freeworld \
+    intel-media-driver \
     ffmpeg \
     fdk-aac \
     libheif-freeworld \
@@ -469,6 +486,14 @@ aq_installed \
     btrfs-progs \
     exfatprogs \
     ntfs-3g
+
+# Intel's video driver is a file VA-API loads by name; check the FILE, because
+# that is what a machine actually needs.
+if [ -e /usr/lib64/dri/iHD_drv_video.so ]; then
+    ok "Intel's VA-API driver is on disk (/usr/lib64/dri/iHD_drv_video.so)"
+else
+    bad "/usr/lib64/dri/iHD_drv_video.so is missing — Intel graphics would have no hardware video"
+fi
 
 # ------------------------------------------------------------------------------
 # Check the firmware is really there — by package AND by file
