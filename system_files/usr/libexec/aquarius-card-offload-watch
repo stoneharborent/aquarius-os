@@ -1,0 +1,285 @@
+#!/usr/bin/python3
+# =============================================================================
+# AquariusOS — "Camera card detected — Offload?"
+# =============================================================================
+# PLAIN ENGLISH
+#
+# When you plug in a camera card, this puts ONE question on screen:
+#
+#     Camera card detected — Offload?
+#     NIKON ZR: 214 files, 86.3 GB from a Nikon card.
+#     [ Offload ]  [ Offload + Make Editor-Ready ]  [ Ignore ]
+#
+# and does nothing else. It NEVER copies anything until you click one of the
+# first two buttons. Clicking runs exactly what the right-click menu runs:
+#
+#     aq-ingest offload --notify <the card>
+#
+# which copies the card to ~/Videos/Offload/<day>/<card>/, reads every copy back
+# to check it, and tells you when it is safe to eject. The whole story, for a
+# beginner: docs/restart/card-offload.md
+#
+# Turn the question off (and back on):
+#     aq ingest offload auto off
+#     aq ingest offload auto on
+#     aq ingest offload auto status
+#
+# -----------------------------------------------------------------------------
+# HOW IT FITS WITH THE AUTO-MOUNT AGENT
+# -----------------------------------------------------------------------------
+# /usr/libexec/aquarius-automount mounts every drive you plug in. This program
+# does not touch that agent at all — it only WATCHES for a new mount appearing
+# (the same thing the Files sidebar watches) and asks the ingest helper whether
+# that mount looks like a camera card. Kept separate on purpose: the automount
+# agent's build step forbids it from putting anything on screen, and a fault in
+# here can never stop a drive mounting.
+#
+# Which mounts it asks about:
+#   * only ones that appear AFTER you log in — the drives that were already
+#     there at login are never asked about, so logging in is never a pile of
+#     questions;
+#   * only ones under /run/media on a drive that can be unplugged (a card
+#     reader, a USB stick, a camera) — never a network share or a disk inside
+#     the computer, which the automount agent also mounts at login;
+#   * only ones whose top level has DCIM/, NIKON*/, PRIVATE/ or a RED *.RDM
+#     folder — the rule lives in aq_ingest/offload.py, detect_card(), and is
+#     the same rule the right-click "Offload Card" item uses.
+#
+# Rehearsal, for the image build (no desktop, no D-Bus, changes nothing):
+#     aquarius-card-offload-watch --dry-run
+# Ask it about one folder by hand:
+#     aquarius-card-offload-watch --check /run/media/$USER/NIKON_ZR
+# =============================================================================
+
+from __future__ import annotations
+
+import argparse
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+AQ_INGEST = "/usr/bin/aq-ingest"
+
+#: Where a drive you plug in is mounted. udisks2 uses /run/media/<you>/<label>;
+#: /media is there for completeness.
+REMOVABLE_ROOTS = ("/run/media/", "/media/")
+
+ACTIONS = [
+    ("offload", "Offload"),
+    ("offload-editor-ready", "Offload + Make Editor-Ready"),
+    ("ignore", "Ignore"),
+]
+
+RULES = """\
+aquarius-card-offload-watch — what it does, in order:
+  1. Watches for a drive being mounted after you log in (drives already there at
+     login are never asked about).
+  2. Looks only under /run/media — a drive you plugged in — never network
+     shares or the computer's own disks.
+  3. Asks aq_ingest.offload.detect_card() whether its top level has DCIM/,
+     NIKON*/, PRIVATE/ or a RED *.RDM folder.
+  4. If so, shows ONE notification: "Camera card detected — Offload?" with the
+     buttons Offload / Offload + Make Editor-Ready / Ignore.
+  5. It never copies without a click. A click runs:
+       aq-ingest offload --notify <card>   (+ --then-editor-ready)
+  6. Switched off for you by: aq ingest offload auto off
+"""
+
+
+def is_removable_path(path: str | None) -> bool:
+    return bool(path) and any(path.startswith(root) for root in REMOVABLE_ROOTS)
+
+
+def question_text(card, summary) -> tuple[str, str]:
+    from aq_ingest import notify, offload
+
+    title = "Camera card detected — Offload?"
+    body = (
+        f"{notify.escape(card.label)}: {summary.files} file{'' if summary.files == 1 else 's'}, "
+        f"{offload.human_size(summary.size)} from {card.describe()}.\n"
+        "Offload copies it to ~/Videos/Offload, checks every file, "
+        "and never changes the card."
+    )
+    return title, body
+
+
+def offload_command(root: str, action: str) -> list[str]:
+    argv = [AQ_INGEST, "offload", "--notify"]
+    if action == "offload-editor-ready":
+        argv.append("--then-editor-ready")
+    return argv + [root]
+
+
+# -----------------------------------------------------------------------------
+# The watching part — needs a desktop session
+# -----------------------------------------------------------------------------
+class Watcher:
+    def __init__(self) -> None:
+        import gi
+
+        gi.require_version("Gio", "2.0")
+        gi.require_version("GLib", "2.0")
+        from gi.repository import Gio, GLib
+
+        self.Gio, self.GLib = Gio, GLib
+        self.bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+        self.asked: dict[int, str] = {}  # notification id -> card root
+        self.monitor = Gio.VolumeMonitor.get()
+        self.monitor.connect("mount-added", self.on_mount_added)
+        self.monitor.connect("mount-removed", self.on_mount_removed)
+        self.bus.signal_subscribe(
+            "org.freedesktop.Notifications", "org.freedesktop.Notifications",
+            "ActionInvoked", "/org/freedesktop/Notifications", None,
+            Gio.DBusSignalFlags.NONE, self.on_action,
+        )
+        self.bus.signal_subscribe(
+            "org.freedesktop.Notifications", "org.freedesktop.Notifications",
+            "NotificationClosed", "/org/freedesktop/Notifications", None,
+            Gio.DBusSignalFlags.NONE, self.on_closed,
+        )
+
+    def run(self) -> None:
+        print("aquarius-card-offload-watch: watching for camera cards", flush=True)
+        self.GLib.MainLoop().run()
+
+    # -- a drive appeared --------------------------------------------------------
+    def on_mount_added(self, _monitor, mount) -> None:
+        try:
+            self._consider(mount)
+        except Exception as exc:  # noqa: BLE001 — never die over one drive
+            print(f"aquarius-card-offload-watch: ignored a mount: {exc}", file=sys.stderr, flush=True)
+
+    def _consider(self, mount) -> None:
+        from aq_ingest import offload
+
+        if not offload.auto_is_on():
+            return
+        root_file = mount.get_root()
+        path = root_file.get_path() if root_file is not None else None
+        if not is_removable_path(path):
+            return
+        if path in self.asked.values():
+            return
+        # The automount agent also mounts the drives INSIDE the computer, a few
+        # seconds after login. Those are never camera cards; only ask about a
+        # drive (or a card in a reader) that can be unplugged.
+        drive = mount.get_drive()
+        if drive is not None and not (drive.is_removable() or drive.is_media_removable()):
+            return
+        card = offload.detect_card(Path(path))
+        if card is None:
+            return
+        summary = offload.summarize_card(card.root)
+        if summary.files == 0:
+            return
+        title, body = question_text(card, summary)
+        flat_actions: list[str] = []
+        for key, label in ACTIONS:
+            flat_actions += [key, label]
+        GLib = self.GLib
+        hints = {
+            "urgency": GLib.Variant("y", 1),
+            "x-canonical-private-synchronous": GLib.Variant("s", f"aq-card-{path}"),
+        }
+        reply = self.bus.call_sync(
+            "org.freedesktop.Notifications", "/org/freedesktop/Notifications",
+            "org.freedesktop.Notifications", "Notify",
+            GLib.Variant("(susssasa{sv}i)", (
+                "AquariusOS", 0, "aquarius-logo", title, body, flat_actions, hints, 0,
+            )),
+            GLib.VariantType.new("(u)"), self.Gio.DBusCallFlags.NONE, 10000, None,
+        )
+        notification_id = reply.unpack()[0]
+        self.asked[notification_id] = path
+        print(f"aquarius-card-offload-watch: asked about {path} ({card.kind})", flush=True)
+
+    # -- a drive went away: take its question off the screen ---------------------
+    def on_mount_removed(self, _monitor, mount) -> None:
+        root_file = mount.get_root()
+        path = root_file.get_path() if root_file is not None else None
+        for notification_id, asked_path in list(self.asked.items()):
+            if asked_path == path:
+                self.asked.pop(notification_id, None)
+                try:
+                    self.bus.call_sync(
+                        "org.freedesktop.Notifications", "/org/freedesktop/Notifications",
+                        "org.freedesktop.Notifications", "CloseNotification",
+                        self.GLib.Variant("(u)", (notification_id,)),
+                        None, self.Gio.DBusCallFlags.NONE, 5000, None,
+                    )
+                except Exception:  # noqa: BLE001
+                    pass
+
+    # -- a button was clicked ----------------------------------------------------
+    def on_action(self, _conn, _sender, _path, _iface, _signal, params) -> None:
+        notification_id, action = params.unpack()
+        root = self.asked.pop(notification_id, None)
+        if root is None or action not in ("offload", "offload-editor-ready"):
+            return
+        argv = offload_command(root, action)
+        print(f"aquarius-card-offload-watch: {' '.join(argv)}", flush=True)
+        try:
+            # Its own session, so it is not tied to this watcher: switching the
+            # question off half way through a copy must not stop the copy.
+            subprocess.Popen(
+                argv, start_new_session=True,
+                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            )
+        except OSError as exc:
+            print(f"aquarius-card-offload-watch: could not start the offload: {exc}",
+                  file=sys.stderr, flush=True)
+
+    def on_closed(self, _conn, _sender, _path, _iface, _signal, params) -> None:
+        notification_id, _reason = params.unpack()
+        self.asked.pop(notification_id, None)
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Ask whether to offload a camera card when one is plugged in.")
+    parser.add_argument("--dry-run", action="store_true",
+                        help="state the rules and check everything loads, without a desktop")
+    parser.add_argument("--check", metavar="FOLDER",
+                        help="say whether FOLDER would be treated as a camera card")
+    args = parser.parse_args(argv)
+
+    try:
+        from aq_ingest import offload
+    except Exception as exc:  # noqa: BLE001
+        print(f"aquarius-card-offload-watch: the ingest helper cannot be loaded: {exc}", file=sys.stderr)
+        return 1
+
+    if args.check:
+        card = offload.detect_card(Path(args.check))
+        if card is None:
+            print(f"{args.check}: not a camera card — nothing would be asked")
+            return 1
+        summary = offload.summarize_card(card.root)
+        title, body = question_text(card, summary)
+        print(f"{args.check}: {card.describe()} ({card.kind}), filed as '{card.label}'")
+        print(f"  {title}\n  {body}")
+        return 0
+
+    if args.dry_run:
+        import gi
+
+        gi.require_version("Gio", "2.0")
+        from gi.repository import Gio  # noqa: F401
+
+        print(RULES, end="")
+        print(f"Switched {'on' if offload.auto_is_on() else 'off'} for this account "
+              f"(the off switch is the file {offload.auto_flag_path()}).")
+        return 0
+
+    if not offload.auto_is_on():
+        print("aquarius-card-offload-watch: switched off (aq ingest offload auto on to undo)")
+        return 0
+    if not os.environ.get("DBUS_SESSION_BUS_ADDRESS") and not os.environ.get("XDG_RUNTIME_DIR"):
+        print("aquarius-card-offload-watch: no desktop session to talk to", file=sys.stderr)
+        return 75
+    Watcher().run()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

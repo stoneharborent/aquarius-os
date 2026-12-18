@@ -86,6 +86,8 @@ this is starting from an empty room.
   all of that into a working **Install DaVinci Resolve** button.
 - **`aq-ingest`**, the "Make Editor-Ready" right-click menu — the one feature no
   other operating system ships.
+- **Card offload** — plug in a camera card, click Offload, and it is copied,
+  checked file by file and sorted by day. See [`card-offload.md`](card-offload.md).
 - **btrfs by default**, declared inside the image, so every installer agrees:
   snapshots and transparent compression on a machine that stores video.
 
