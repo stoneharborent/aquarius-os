@@ -40,6 +40,8 @@
 #
 #     aq welcome              see the AquariusOS welcome again
 #
+#     aq mode edit|play|normal|status   Edit Mode / Play Mode / back to Normal
+#
 #     aq ingest FILE…         make camera files editable
 #     aq ingest watch on      watch ~/Videos/Ingest and do it automatically
 #
@@ -175,6 +177,18 @@ USAGE
                         keyboard should work, which creator apps you want, and
                         a page of tips. Safe to run any time; it changes
                         nothing until you press something.
+
+    aq mode edit        Edit Mode: full power, Do Not Disturb, background
+                        updates wait, and the computer will not go to sleep by
+                        itself — for editing and long renders.
+    aq mode play        Play Mode: the same, and the screen stays on too — for
+                        games on the desktop. (Not Game Mode: that is 'aq game',
+                        which hands the whole screen to Steam.)
+    aq mode normal      Put every setting back exactly as it was before.
+    aq mode status      Which mode is on, and what that changed.
+                        The same three are icons in the app grid: "Edit Mode",
+                        "Play Mode" and "Normal Mode". A restart always ends a
+                        mode.
 
     aq update           Open the "Check for Update" window: which version of
                         AquariusOS you have, whether there is a newer one, and
@@ -4093,6 +4107,29 @@ drive() {
     esac
 }
 
+# =============================================================================
+# aq mode — Edit Mode, Play Mode, Normal (docs/restart/modes.md)
+# =============================================================================
+# All the work is in /usr/libexec/aquarius-mode, which the three app-grid
+# launchers run too. This only passes the word along.
+AQ_MODE_HELPER="/usr/libexec/aquarius-mode"
+mode() {
+    if [ ! -x "${AQ_MODE_HELPER}" ]; then
+        echo "aq: ${AQ_MODE_HELPER} is missing. That is a fault in the operating" >&2
+        echo "    system, not in anything you typed." >&2
+        return 1
+    fi
+    case "${1:-status}" in
+        edit | play | normal | status) "${AQ_MODE_HELPER}" "${1:-status}" ;;
+        -h | --help | help) "${AQ_MODE_HELPER}" --help ;;
+        *)
+            # A preset added by hand in ~/.config/aquarius/modes/ works
+            # too; the helper says so if the name is unknown.
+            "${AQ_MODE_HELPER}" "$1"
+            ;;
+    esac
+}
+
 # -----------------------------------------------------------------------------
 # Which subcommand?
 # -----------------------------------------------------------------------------
@@ -4146,6 +4183,10 @@ case "${1:-}" in
     update)
         shift
         update "$@"
+        ;;
+    mode)
+        shift
+        mode "$@"
         ;;
     usb4)
         shift

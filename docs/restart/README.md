@@ -100,6 +100,7 @@ this is starting from an empty room.
 | ~~Steam, Proton, MangoHud — desktop gaming~~ | **shipped in R4** — see [`gaming.md`](gaming.md) |
 | ~~Game Mode — Steam on the whole screen, and the switch both ways~~ | **shipped in G1** (2026-09-17) — see [`game-mode.md`](game-mode.md) |
 | ~~A handheld: the ROG Xbox Ally X, booting straight into Game Mode~~ | **shipped in G2** (2026-09-19) as a THIRD image, `aquarius-os-handheld` — see [`handheld.md`](handheld.md) |
+| ~~Edit Mode / Play Mode — one click for full power, Do Not Disturb and no background updates~~ | **shipped 2026-12-18** (step 86, `aq mode`) — see [`modes.md`](modes.md) |
 
 Two smaller absences, so they are not mistaken for bugs:
 

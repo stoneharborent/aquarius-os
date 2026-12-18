@@ -1,0 +1,596 @@
+#!/usr/bin/python3
+# =============================================================================
+# aquarius-mode — Edit Mode, Play Mode and Normal: one click each
+# =============================================================================
+# PLAIN ENGLISH
+#
+# This is the program behind `aq mode …` and behind the three launchers
+# "Edit Mode", "Play Mode" and "Normal Mode" in the app grid. It flips a handful
+# of ordinary desktop settings in one go, writes down what they were first, and
+# puts every one of them back exactly when you choose Normal.
+#
+# What a mode can change (each preset says which, in
+# /usr/share/aquarius/modes/<name>.conf — read the comments in there):
+#
+#   * the power profile — the same Balanced / Performance switch as the menu at
+#     the top-right of the screen;
+#   * notifications — GNOME's own "Do Not Disturb";
+#   * background chores — AquariusOS's own weekly/daily jobs (Homebrew's
+#     catalogue refresh, the DaVinci Resolve update check, the automatic OS
+#     update if it is switched on) wait until you go back to Normal;
+#   * GNOME Software's automatic downloads of app updates;
+#   * keeping the computer awake — no automatic suspend (and, in Play Mode, no
+#     screen blanking either) for as long as the mode is on.
+#
+# ⚠️ A MODE NEVER OUTLIVES A RESTART OR A LOG OUT. The "which mode am I in"
+# note lives in $XDG_RUNTIME_DIR, a folder that is emptied when you log out and
+# does not exist after a restart. The settings themselves DO stick on their own
+# (GNOME remembers Do Not Disturb), so a small service runs at every login and,
+# if it finds the saved "what it was before" values but no mode, puts them back.
+# That is `aquarius-mode login`.
+#
+# ⚠️ ENTERING A SECOND MODE NEVER OVERWRITES WHAT WAS SAVED. Edit → Play →
+# Normal must land you where you were before EDIT, not where Edit left you. So
+# "what it was before" is written only when no mode is on.
+#
+# USAGE
+#   aquarius-mode edit [--notify]     switch Edit Mode on
+#   aquarius-mode play [--notify]     switch Play Mode on
+#   aquarius-mode normal [--notify]   put everything back
+#   aquarius-mode status              say, in plain English, what is on
+#   aquarius-mode login               (the login service) tidy up after a restart
+#   aquarius-mode keep-awake          (the keep-awake service) hold the inhibitor
+#   aquarius-mode --dry-run           the build's rehearsal: load every preset,
+#                                     change nothing
+#
+# --notify shows a desktop notification saying what changed. The launchers use
+# it; the terminal does not need it, because it prints the same lines.
+#
+# Plain-English guide: docs/restart/modes.md
+# Tests: tests/test-modes.py (fake settings, fake power profile — no real system)
+# =============================================================================
+import datetime
+import json
+import os
+import pathlib
+import shutil
+import subprocess
+import sys
+
+PRESET_DIR = pathlib.Path(os.environ.get("AQ_MODES_DIR", "/usr/share/aquarius/modes"))
+
+# Our own background jobs that check the "hold" flag before they do anything.
+# Each has a drop-in (…service.d/50-aquarius-mode-hold.conf) with a
+# ConditionPathExists=! line, so while the flag exists systemd simply skips the
+# run. On going back to Normal, any of them that was skipped is started once.
+HELD_USER_UNITS = (
+    "aquarius-brew-update.service",
+    "aquarius-resolve-update-check.service",
+)
+
+KEEP_AWAKE_UNIT = "aquarius-mode-awake.service"
+
+# The two GNOME settings a mode may change: (schema, key, dconf path).
+BANNERS = ("org.gnome.desktop.notifications", "show-banners",
+           "/org/gnome/desktop/notifications/show-banners")
+SOFTWARE = ("org.gnome.software", "download-updates",
+            "/org/gnome/software/download-updates")
+
+POWER_CHOICES = ("performance", "balanced", "power-saver", "keep")
+AWAKE_CHOICES = ("no", "suspend", "screen")
+NORMAL_ICON = "aquarius-settings"
+
+
+# -----------------------------------------------------------------------------
+# Where things are kept
+# -----------------------------------------------------------------------------
+def _home():
+    return pathlib.Path(os.environ.get("HOME") or "/tmp")
+
+
+def runtime_dir():
+    """$XDG_RUNTIME_DIR/aquarius — emptied at logout, gone after a restart."""
+    base = os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}"
+    return pathlib.Path(base) / "aquarius"
+
+
+def mode_file():
+    return runtime_dir() / "mode"
+
+
+def hold_file():
+    return runtime_dir() / "hold-background"
+
+
+def awake_file():
+    return runtime_dir() / "keep-awake"
+
+
+def saved_file():
+    """~/.local/state/aquarius/mode/saved.json — what things were BEFORE."""
+    base = os.environ.get("XDG_STATE_HOME") or str(_home() / ".local/state")
+    return pathlib.Path(base) / "aquarius" / "mode" / "saved.json"
+
+
+def user_preset_dir():
+    base = os.environ.get("XDG_CONFIG_HOME") or str(_home() / ".config")
+    return pathlib.Path(base) / "aquarius" / "modes"
+
+
+# -----------------------------------------------------------------------------
+# Presets
+# -----------------------------------------------------------------------------
+def _parse_conf(path, into):
+    """KEY=value lines. # starts a comment. Quotes around a value are dropped."""
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        value = value.strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+            value = value[1:-1]
+        into[key.strip().upper()] = value
+
+
+def _yes(value):
+    return str(value).strip().lower() in ("yes", "true", "on", "1")
+
+
+def preset_names():
+    names = set()
+    for folder in (PRESET_DIR, user_preset_dir()):
+        if folder.is_dir():
+            names.update(p.stem for p in folder.glob("*.conf"))
+    names.discard("normal")
+    return sorted(names)
+
+
+def load_preset(name):
+    """The shipped preset, with the person's own file laid over it key by key."""
+    values = {}
+    shipped = PRESET_DIR / f"{name}.conf"
+    own = user_preset_dir() / f"{name}.conf"
+    if not shipped.is_file() and not own.is_file():
+        raise KeyError(name)
+    for path in (shipped, own):
+        if path.is_file():
+            _parse_conf(path, values)
+    power = values.get("POWER_PROFILE", "keep").lower()
+    awake = values.get("KEEP_AWAKE", "no").lower()
+    return {
+        "name": name,
+        "title": values.get("NAME", f"{name.capitalize()} Mode"),
+        "icon": values.get("ICON", NORMAL_ICON),
+        "power": power if power in POWER_CHOICES else "keep",
+        "quiet": _yes(values.get("QUIET_NOTIFICATIONS", "no")),
+        "hold": _yes(values.get("HOLD_BACKGROUND", "no")),
+        "pause_downloads": _yes(values.get("PAUSE_APP_DOWNLOADS", "no")),
+        "awake": awake if awake in AWAKE_CHOICES else "no",
+    }
+
+
+# -----------------------------------------------------------------------------
+# The system — every outside command goes through here, so the tests can swap
+# it for a fake one.
+# -----------------------------------------------------------------------------
+class System:
+    def _run(self, argv, check=False):
+        try:
+            done = subprocess.run(argv, capture_output=True, text=True, timeout=20)
+        except (OSError, subprocess.TimeoutExpired):
+            return None
+        if check and done.returncode != 0:
+            return None
+        return done
+
+    # --- GNOME settings ------------------------------------------------------
+    # Saved as the RAW dconf value, or None for "never set, so GNOME's default".
+    # Restoring None RESETS the key rather than writing the default down, so
+    # Normal really is exactly as before — including "you never touched it".
+    def setting_get(self, setting):
+        schema, key, path = setting
+        if shutil.which("dconf"):
+            done = self._run(["dconf", "read", path], check=True)
+            if done is not None:
+                return done.stdout.strip() or None
+        done = self._run(["gsettings", "get", schema, key], check=True)
+        return done.stdout.strip() if done is not None else None
+
+    def setting_set(self, setting, value):
+        schema, key, path = setting
+        if value is None:
+            if shutil.which("dconf"):
+                return self._run(["dconf", "reset", path], check=True) is not None
+            return self._run(["gsettings", "reset", schema, key], check=True) is not None
+        return self._run(["gsettings", "set", schema, key, value], check=True) is not None
+
+    def setting_exists(self, setting):
+        schema, key, _ = setting
+        done = self._run(["gsettings", "list-keys", schema], check=True)
+        return done is not None and key in done.stdout.split()
+
+    # --- power profile -------------------------------------------------------
+    # powerprofilesctl if it is here; otherwise ask the power-profile service
+    # on the system bus directly (tuned-ppd answers there under both names).
+    _BUSES = (
+        ("org.freedesktop.UPower.PowerProfiles", "/org/freedesktop/UPower/PowerProfiles",
+         "org.freedesktop.UPower.PowerProfiles"),
+        ("net.hadess.PowerProfiles", "/net/hadess/PowerProfiles", "net.hadess.PowerProfiles"),
+    )
+
+    def power_get(self):
+        if shutil.which("powerprofilesctl"):
+            done = self._run(["powerprofilesctl", "get"], check=True)
+            if done is not None and done.stdout.strip():
+                return done.stdout.strip()
+        for name, obj, iface in self._BUSES:
+            done = self._run(["busctl", "get-property", name, obj, iface, "ActiveProfile"],
+                             check=True)
+            if done is not None:
+                # The answer looks like:  s "balanced"
+                return done.stdout.strip().split(" ", 1)[-1].strip('"') or None
+        return None
+
+    def power_list(self):
+        if shutil.which("powerprofilesctl"):
+            done = self._run(["powerprofilesctl", "list"], check=True)
+            if done is not None:
+                found = []
+                for line in done.stdout.splitlines():
+                    word = line.strip().lstrip("*").strip().rstrip(":")
+                    if word in ("performance", "balanced", "power-saver"):
+                        found.append(word)
+                if found:
+                    return found
+        # Without the list, assume the standard three; setting one that is not
+        # offered simply fails and is reported as such.
+        return ["performance", "balanced", "power-saver"]
+
+    def power_set(self, profile):
+        if shutil.which("powerprofilesctl"):
+            if self._run(["powerprofilesctl", "set", profile], check=True) is not None:
+                return True
+        for name, obj, iface in self._BUSES:
+            if self._run(["busctl", "set-property", name, obj, iface, "ActiveProfile",
+                          "s", profile], check=True) is not None:
+                return True
+        return False
+
+    # --- user services -------------------------------------------------------
+    def unit_start(self, unit, block=True):
+        argv = ["systemctl", "--user", "start", unit]
+        if not block:
+            argv.insert(3, "--no-block")
+        return self._run(argv, check=True) is not None
+
+    def unit_restart(self, unit):
+        return self._run(["systemctl", "--user", "restart", unit], check=True) is not None
+
+    def unit_stop(self, unit):
+        return self._run(["systemctl", "--user", "stop", unit], check=True) is not None
+
+    def unit_active(self, unit):
+        done = self._run(["systemctl", "--user", "is-active", unit])
+        return done is not None and done.stdout.strip() == "active"
+
+    def unit_was_skipped(self, unit):
+        """True when the unit's last run was skipped because a Condition failed."""
+        done = self._run(["systemctl", "--user", "show", "-p", "ConditionResult",
+                          "-p", "ConditionTimestamp", unit], check=True)
+        if done is None:
+            return False
+        props = dict(l.split("=", 1) for l in done.stdout.splitlines() if "=" in l)
+        return props.get("ConditionResult") == "no" and bool(props.get("ConditionTimestamp"))
+
+    # --- the notification ----------------------------------------------------
+    def notify(self, title, body, icon):
+        if not shutil.which("notify-send"):
+            return False
+        return self._run(["notify-send", "--app-name=AquariusOS", f"--icon={icon}",
+                          "--hint=int:transient:1", title, body]) is not None
+
+
+# -----------------------------------------------------------------------------
+# Saved values and the runtime marker
+# -----------------------------------------------------------------------------
+def read_saved():
+    try:
+        return json.loads(saved_file().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def write_saved(data):
+    path = saved_file()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    os.replace(tmp, path)
+
+
+def current_mode():
+    try:
+        return mode_file().read_text(encoding="utf-8").strip() or None
+    except OSError:
+        return None
+
+
+def _touch(path, text=""):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+
+
+def _remove(path):
+    try:
+        path.unlink()
+    except FileNotFoundError:
+        pass
+
+
+def capture(sysm):
+    """Write down everything a mode might change, as it is right now."""
+    return {
+        "power_profile": sysm.power_get(),
+        "show_banners": sysm.setting_get(BANNERS),
+        "download_updates": sysm.setting_get(SOFTWARE),
+    }
+
+
+# -----------------------------------------------------------------------------
+# Switching a mode on
+# -----------------------------------------------------------------------------
+def enter(name, sysm, notify=False):
+    preset = load_preset(name)
+    lines = []
+
+    data = read_saved()
+    if data is None or "values" not in data:
+        # No mode is on: THIS is "before". Written down before anything changes,
+        # so a crash halfway still leaves a way back.
+        data = {"values": capture(sysm),
+                "saved_at": datetime.datetime.now().isoformat(timespec="seconds")}
+    saved = data["values"]
+    data["mode"] = name
+    write_saved(data)
+    _touch(mode_file(), name + "\n")
+
+    # 1. Power profile
+    if preset["power"] == "keep":
+        if saved.get("power_profile") and sysm.power_get() != saved["power_profile"]:
+            sysm.power_set(saved["power_profile"])
+    else:
+        want = preset["power"]
+        if want not in sysm.power_list():
+            lines.append(f"Power: this computer does not offer '{want}', so it was left as it is.")
+        elif sysm.power_set(want):
+            lines.append(f"Power: {want.replace('-', ' ').capitalize()}.")
+        else:
+            lines.append(f"Power: could not switch to '{want}' (is the power-profile service running?).")
+
+    # 2. Background chores
+    if preset["hold"]:
+        _touch(hold_file(), f"held by {name}\n")
+        lines.append("Background jobs (Homebrew, Resolve update check, automatic OS update) wait until Normal.")
+    else:
+        _remove(hold_file())
+
+    # 3. GNOME Software's automatic downloads
+    if preset["pause_downloads"] and sysm.setting_exists(SOFTWARE):
+        if sysm.setting_set(SOFTWARE, "false"):
+            lines.append("App updates: GNOME Software will not download any until Normal.")
+    elif sysm.setting_exists(SOFTWARE):
+        sysm.setting_set(SOFTWARE, saved.get("download_updates"))
+
+    # 4. Keeping awake
+    if preset["awake"] != "no":
+        _touch(awake_file(), preset["awake"] + "\n")
+        started = (sysm.unit_restart(KEEP_AWAKE_UNIT) if sysm.unit_active(KEEP_AWAKE_UNIT)
+                   else sysm.unit_start(KEEP_AWAKE_UNIT))
+        if not started:
+            lines.append("Stay awake: could not start the keep-awake service.")
+        elif preset["awake"] == "screen":
+            lines.append("Stay awake: no automatic suspend and no screen blanking.")
+        else:
+            lines.append("Stay awake: no automatic suspend (the screen may still dim).")
+    else:
+        _remove(awake_file())
+        sysm.unit_stop(KEEP_AWAKE_UNIT)
+
+    # 5. Notifications — LAST, so the notification saying what changed is
+    #    shown before Do Not Disturb would hide it.
+    if preset["quiet"]:
+        lines.append("Notifications: Do Not Disturb.")
+    if notify:
+        sysm.notify(f"{preset['title']} is on", "\n".join(lines), preset["icon"])
+    if preset["quiet"]:
+        sysm.setting_set(BANNERS, "false")
+    else:
+        sysm.setting_set(BANNERS, saved.get("show_banners"))
+
+    return [f"{preset['title']} is on."] + lines
+
+
+# -----------------------------------------------------------------------------
+# Normal — put back exactly what was saved
+# -----------------------------------------------------------------------------
+def leave(sysm, notify=False, quiet_reason=None):
+    data = read_saved()
+    was = current_mode()
+    lines = []
+
+    if data is not None and "values" in data:
+        saved = data["values"]
+        # Notifications first, so the "back to Normal" notification can show.
+        sysm.setting_set(BANNERS, saved.get("show_banners"))
+        if sysm.setting_exists(SOFTWARE):
+            sysm.setting_set(SOFTWARE, saved.get("download_updates"))
+        if saved.get("power_profile"):
+            if sysm.power_set(saved["power_profile"]):
+                lines.append(f"Power: back to {saved['power_profile'].replace('-', ' ')}.")
+            else:
+                lines.append(f"Power: could not put back '{saved['power_profile']}'.")
+        lines.append("Notifications and app-update downloads: as they were before.")
+
+    held = hold_file().exists()
+    _remove(hold_file())
+    if held:
+        kicked = [u for u in HELD_USER_UNITS if sysm.unit_was_skipped(u)]
+        for unit in kicked:
+            sysm.unit_start(unit, block=False)
+        lines.append("Background jobs: allowed again"
+                     + (f" — {len(kicked)} that had to wait {'is' if len(kicked) == 1 else 'are'} running now." if kicked else "."))
+
+    _remove(awake_file())
+    sysm.unit_stop(KEEP_AWAKE_UNIT)
+    _remove(mode_file())
+    _remove(saved_file())
+
+    if not lines and was is None:
+        lines = ["Nothing to put back: no mode was on."]
+    title = "Normal Mode" + (f" ({quiet_reason})" if quiet_reason else "")
+    if notify:
+        sysm.notify("Back to Normal", "\n".join(lines), NORMAL_ICON)
+    return [f"{title}: everything is as it was."] + lines
+
+
+# -----------------------------------------------------------------------------
+# Status, login tidy-up, keep-awake
+# -----------------------------------------------------------------------------
+def status(sysm):
+    mode = current_mode()
+    data = read_saved()
+    out = []
+    if mode:
+        try:
+            title = load_preset(mode)["title"]
+        except KeyError:
+            title = mode
+        out.append(f"{title} is ON.")
+    elif data is not None:
+        out.append("No mode is on, but values saved by an earlier mode were never put back.")
+        out.append("They will be put back at your next login, or now with: aq mode normal")
+    else:
+        out.append("Normal — no mode is on.")
+    power = sysm.power_get()
+    out.append(f"Power profile: {power or 'unknown (the power-profile service did not answer)'}.")
+    banners = sysm.setting_get(BANNERS)
+    out.append("Notifications: " + ("Do Not Disturb." if banners == "false" else "showing as usual."))
+    out.append("Background jobs: " + ("waiting until Normal." if hold_file().exists() else "running as usual."))
+    if sysm.setting_exists(SOFTWARE):
+        dl = sysm.setting_get(SOFTWARE)
+        out.append("GNOME Software automatic downloads: " + ("paused." if dl == "false" else "on as usual."))
+    awake = sysm.unit_active(KEEP_AWAKE_UNIT)
+    out.append("Stay awake: " + ("on — this computer will not suspend by itself." if awake
+                                 else "off — normal sleep settings."))
+    if data and "values" in data:
+        v = data["values"]
+        out.append(f"Saved to put back: power {v.get('power_profile') or '?'}, "
+                   f"notifications {'default' if v.get('show_banners') is None else v.get('show_banners')}, "
+                   f"app downloads {'default' if v.get('download_updates') is None else v.get('download_updates')}.")
+    return out
+
+
+def login(sysm):
+    """At every login. A mode on with no runtime note means a restart or a
+    log-out ended it: put things back. A note still there (the same login
+    carried on — e.g. Game Mode and back without the session ending) means the
+    mode is still on: make sure the keep-awake service is running again."""
+    mode = current_mode()
+    if mode is None:
+        if read_saved() is not None:
+            return leave(sysm, quiet_reason="put back after a restart or log out")
+        return ["Nothing to do."]
+    if awake_file().exists() and not sysm.unit_active(KEEP_AWAKE_UNIT):
+        sysm.unit_start(KEEP_AWAKE_UNIT)
+    return [f"{mode} is still on in this session; left as it is."]
+
+
+def keep_awake_argv(kind):
+    """What the keep-awake service runs. Two holds, one inside the other:
+
+    * gnome-session-inhibit — GNOME's own "don't suspend (and don't blank the
+      screen)" request. This is the one GNOME's automatic suspend listens to.
+      It does NOT stop you choosing Suspend yourself from the menu.
+    * systemd-inhibit --what=idle — the system's own idle hold, so nothing
+      below GNOME decides the machine is idle either. 'idle' only, never
+      'sleep': a 'sleep' block would make the menu's Suspend ask for a password.
+    """
+    what = "suspend:idle" if kind == "screen" else "suspend"
+    why = "Play Mode is on" if kind == "screen" else "A mode (Edit or Play) is on"
+    inner = ["sleep", "infinity"]
+    if shutil.which("gnome-session-inhibit"):
+        inner = ["gnome-session-inhibit", "--inhibit", what, "--reason", why, "--inhibit-only"]
+    return ["systemd-inhibit", "--what=idle", "--who=AquariusOS", f"--why={why}",
+            "--mode=block"] + inner
+
+
+def keep_awake():
+    try:
+        kind = awake_file().read_text(encoding="utf-8").strip()
+    except OSError:
+        print("aquarius-mode: no mode asked to stay awake; stopping.")
+        return 0
+    argv = keep_awake_argv(kind)
+    os.execvp(argv[0], argv)
+    return 1  # not reached
+
+
+def dry_run():
+    print("aquarius-mode rehearsal — nothing is changed.")
+    print(f"  presets in {PRESET_DIR}: {', '.join(preset_names()) or 'NONE'}")
+    rc = 0
+    for name in ("edit", "play"):
+        try:
+            p = load_preset(name)
+        except KeyError:
+            print(f"  MISSING preset: {name}")
+            rc = 1
+            continue
+        print(f"  {p['title']}: power={p['power']} quiet={'yes' if p['quiet'] else 'no'} "
+              f"hold={'yes' if p['hold'] else 'no'} pause-downloads={'yes' if p['pause_downloads'] else 'no'} "
+              f"keep-awake={p['awake']} icon={p['icon']}")
+    print(f"  remembers 'before' in: {saved_file()}")
+    print(f"  mode note, hold flag: {mode_file()}, {hold_file()} (gone after a restart)")
+    print(f"  keep-awake runs: {' '.join(keep_awake_argv('screen'))}")
+    return rc
+
+
+def main(argv):
+    args = [a for a in argv if a != "--notify"]
+    notify = "--notify" in argv
+    cmd = args[0] if args else "status"
+    sysm = System()
+    try:
+        if cmd in ("-h", "--help", "help"):
+            print("Usage: aquarius-mode edit|play|normal|status [--notify]")
+            print("Edit Mode and Play Mode: performance power, Do Not Disturb, background")
+            print("jobs held, no automatic suspend. Normal puts back exactly what was there.")
+            print("Guide: docs/restart/modes.md")
+            return 0
+        if cmd == "--dry-run":
+            return dry_run()
+        if cmd == "keep-awake":
+            return keep_awake()
+        if cmd == "status":
+            out = status(sysm)
+        elif cmd == "normal":
+            out = leave(sysm, notify=notify)
+        elif cmd == "login":
+            out = login(sysm)
+        else:
+            try:
+                out = enter(cmd, sysm, notify=notify)
+            except KeyError:
+                print(f"aquarius-mode: there is no mode called '{cmd}'. "
+                      f"Try: {', '.join(preset_names() + ['normal', 'status'])}.", file=sys.stderr)
+                return 2
+    except OSError as err:
+        print(f"aquarius-mode: could not write its notes ({err}).", file=sys.stderr)
+        return 1
+    print("\n".join(out))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -1008,6 +1008,17 @@ RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     --mount=type=cache,dst=/var/cache/libdnf5 \
     /ctx/build_files/84-swift.sh
 
+# 7p. Edit Mode, Play Mode and Normal — one click each (2026-12-18). Three
+#     app-grid icons and `aq mode edit|play|normal|status`: performance power
+#     profile, Do Not Disturb, our background jobs held, no automatic suspend,
+#     and Normal puts every setting back exactly. "Play Mode", not "Game Mode",
+#     because Game Mode is already Steam on the whole screen (7f). Plain files
+#     from step 50; this step checks them and runs tests/test-modes*.
+#     Guide: docs/restart/modes.md
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    --mount=type=cache,dst=/var/cache/libdnf5 \
+    /ctx/build_files/86-modes.sh
+
 # 8. The boot path: the Aquarius splash screen, the name in the boot menu, the
 #    text login banners, and then a rebuild of the boot ramdisk so that all of
 #    it is really used.

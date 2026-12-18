@@ -1,0 +1,15 @@
+# Edit Mode — one click: runs `aq mode edit` and shows a notification of what changed.
+# Built by build_files/86-modes.sh. Guide: docs/restart/modes.md
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Edit Mode
+GenericName=Performance Profile
+Comment=Full power, Do Not Disturb, background updates paused, no automatic sleep — for editing and rendering
+Exec=/usr/libexec/aquarius-mode edit --notify
+TryExec=/usr/libexec/aquarius-mode
+Icon=aquarius-editor
+Terminal=false
+StartupNotify=false
+Categories=Settings;
+Keywords=edit;editing;render;export;resolve;performance;focus;do not disturb;dnd;quiet;mode;power;
