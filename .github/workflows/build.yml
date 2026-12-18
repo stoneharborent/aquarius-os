@@ -480,6 +480,10 @@ on:
       # note) to fedora-45. Same arrangement as every side branch: builds and
       # checks, never publishes.
       - fix/f45-port-sushi
+      # Fedora 45 feature branches (2026-12-18): GNOME 51 defaults and the new
+      # creator features. Same arrangement as every side branch: builds and
+      # checks, never publishes.
+      - 'feat/f45-*'
     paths-ignore:
       - '**/*.md'
   workflow_dispatch:
@@ -522,6 +526,12 @@ jobs:
     steps:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # What's New (2026-12-18): the image carries the last ~40 changes on
+          # the main line of history (build_files/release-notes-source.py).
+          # The default checkout has ONE commit, so the notes would only ever
+          # list the newest change. 60 generations always contains 40 of them.
+          fetch-depth: 60
 
       # GitHub's runners come with a lot of software we do not need, and the
       # image being built is several gigabytes. Without this the build runs out

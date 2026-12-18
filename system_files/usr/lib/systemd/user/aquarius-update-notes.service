@@ -1,0 +1,36 @@
+# ==============================================================================
+# AquariusOS — "Update ready — see what's new", once per update
+# ==============================================================================
+# PLAIN ENGLISH
+#
+# The job the 20-minute timer next door starts. It asks the system (no
+# password) whether a new AquariusOS is downloaded and waiting for a restart —
+# whoever downloaded it: GNOME Software, the Check for Update window, or
+# `aq update apply`. If one is waiting and has not been announced yet, it sends
+# ONE notification, "Update ready — see what's new", whose button opens the
+# What's New window. Then it stops.
+#
+# It says nothing when nothing is waiting, when the question cannot be answered,
+# or when this exact update was already announced (it remembers the update's
+# fingerprint in ~/.local/state/aquarius/update-notes-announced).
+#
+# TO TURN IT OFF for good on one machine:
+#     systemctl --user mask aquarius-update-notes.timer
+# `disable` will not do it: the "switched on" link is shipped in /usr. The long
+# explanation is in build_files/aq-lib.sh.
+#
+# Guide: docs/restart/updater.md ("See what changed before you restart")
+# ==============================================================================
+
+[Unit]
+Description=Tell me when an AquariusOS update is ready, and what is new in it
+Documentation=https://github.com/stoneharborent/aquarius-os/blob/main/docs/restart/updater.md
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/aquarius-update-notes --notify
+Nice=10
+IOSchedulingClass=idle
+# The notification's button only works while notify-send waits for a click; the
+# script caps that wait at an hour. This is simply longer than that cap.
+TimeoutStartSec=2h

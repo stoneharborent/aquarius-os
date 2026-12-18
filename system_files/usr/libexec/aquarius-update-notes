@@ -1,0 +1,770 @@
+#!/usr/bin/python3
+# =============================================================================
+# aquarius-update-notes — "What's New in AquariusOS"
+# =============================================================================
+# PLAIN ENGLISH
+#
+# When an AquariusOS update has been downloaded (by GNOME Software, by the
+# "Check for Update" window, or by `aq update apply`), it waits beside the
+# version you are using and takes over the next time you restart. This window
+# shows you what is in it BEFORE you restart:
+#
+#   * which version you have now, and which one you will restart into
+#   * the list of changes made since the version you have now
+#   * which programs inside the system changed — how many, and the ones worth
+#     knowing about (the Linux kernel, the graphics drivers, GNOME itself,
+#     ffmpeg, the sound system, Flatpak)
+#   * a "Restart now" button, and a "Later" button that really means later
+#
+# If nothing is waiting, it shows the notes of the version you are using:
+# "You're up to date — here's what's in this version".
+#
+# ⚠️ VIEWING NEVER NEEDS A PASSWORD. Everything here is a read that any account
+# is allowed to do: what the system booted and what is waiting
+# (`rpm-ostree status --json`), the notes file inside the waiting version, and
+# which packages differ (`rpm-ostree db diff`). Restarting goes through the
+# same "the person at the screen may restart their own machine" rule the
+# Check for Update window uses.
+#
+# WHERE THE NOTES COME FROM
+# Every image carries /usr/share/aquarius/release-notes.json, written at build
+# time by build_files/77-update-notes.sh from the project's recent history. A
+# waiting update is a complete system sitting in its own folder on the disk:
+#
+#     /ostree/deploy/<osname>/deploy/<checksum>.<serial>/
+#
+# (the three names come straight from `rpm-ostree status --json`), so the NEW
+# version's notes are simply that folder's usr/share/aquarius/release-notes.json.
+#
+# =============================================================================
+# HOW IT IS RUN
+# =============================================================================
+#   aquarius-update-notes              open the window (the app-grid entry
+#                                      "What's New in AquariusOS", the
+#                                      notification button, `aq update notes`)
+#   aquarius-update-notes --print      no window: print the same thing as text
+#   aquarius-update-notes --notify     what the 20-minute timer runs: if an
+#                                      update is waiting and has not been
+#                                      announced yet, send ONE notification
+#                                      "Update ready — see what's new"
+#   aquarius-update-notes --dry-run    no window, no system questions: print
+#                                      this image's own notes and describe what
+#                                      the real thing does. The build runs this.
+#   aquarius-update-notes --notify --dry-run
+#                                      describe the notification, send nothing
+#   aquarius-update-notes --help       this header
+#
+# Plain-English guide: docs/restart/updater.md ("See what changed before you
+# restart").
+# =============================================================================
+
+import datetime
+import json
+import os
+import re
+import subprocess
+import sys
+
+APP_ID = "org.aquariusos.UpdateNotes"
+SELF = "/usr/libexec/aquarius-update-notes"
+
+NOTES_REL = "usr/share/aquarius/release-notes.json"
+BOOTED_NOTES = "/" + NOTES_REL
+IMAGE_INFO = "/usr/share/aquarius/image-info.json"
+OSTREE_DEPLOY = "/ostree/deploy"
+OSTREE_REPO = "/ostree/repo"
+
+RPM_OSTREE = "/usr/bin/rpm-ostree"
+OSTREE = "/usr/bin/ostree"
+
+# Where the notifier remembers which update it already announced, so it never
+# says the same thing twice. Per person, in their own home folder.
+STATE_DIR = os.path.join(
+    os.environ.get("XDG_STATE_HOME") or os.path.join(os.path.expanduser("~"), ".local", "state"),
+    "aquarius",
+)
+ANNOUNCED = os.path.join(STATE_DIR, "update-notes-announced")
+
+STAGED = "staged"      # downloaded, and applied at the next restart
+PENDING = "pending"    # the next restart starts a different version (not staged)
+
+# Programs worth naming when they change, in the order they are shown, with the
+# words a person reads. Matching rule: see _family_member().
+NOTABLE = (
+    ("kernel", "Linux kernel"),
+    ("mesa", "Graphics drivers (Mesa)"),
+    ("nvidia", "NVIDIA driver"),
+    ("gnome-shell", "GNOME Shell (the desktop)"),
+    ("mutter", "Mutter (the window manager)"),
+    ("ffmpeg", "FFmpeg (video and audio codecs)"),
+    ("pipewire", "PipeWire (sound and screen sharing)"),
+    ("flatpak", "Flatpak (the app system)"),
+)
+
+
+# =============================================================================
+# THE FACTS — pure functions, no system underneath. tests/test-update-notes.py
+# feeds these canned answers.
+# =============================================================================
+def _deployment(entry):
+    """The few fields we use from one entry of `rpm-ostree status --json`."""
+    serial = entry.get("serial")
+    return {
+        "osname": entry.get("osname") or "",
+        "checksum": entry.get("checksum") or "",
+        "serial": serial if isinstance(serial, int) else None,
+        "version": entry.get("version") or "",
+        "booted": bool(entry.get("booted")),
+        "staged": bool(entry.get("staged")),
+    }
+
+
+def parse_status(code, out):
+    """Read `rpm-ostree status --json`. Returns None if it cannot be read, else
+
+    {"booted": deployment, "next": deployment or None, "kind": STAGED, PENDING or None}
+
+    "next" is the version the NEXT restart starts, if that is not the one
+    running now: a staged deployment ("staged": true) first; otherwise the
+    first deployment in the list when it is not the booted one (the list is in
+    boot order, so entry 0 is what the next boot picks).
+    """
+    if code != 0 or not out:
+        return None
+    try:
+        data = json.loads(out)
+    except ValueError:
+        return None
+    if not isinstance(data, dict) or not isinstance(data.get("deployments"), list):
+        return None
+    entries = [e for e in data["deployments"] if isinstance(e, dict)]
+    booted = next((e for e in entries if e.get("booted")), None)
+    if booted is None:
+        return None
+    result = {"booted": _deployment(booted), "next": None, "kind": None}
+    staged = next((e for e in entries if e.get("staged")), None)
+    if staged is not None and not staged.get("booted"):
+        result["next"] = _deployment(staged)
+        result["kind"] = STAGED
+    elif entries and not entries[0].get("booted"):
+        result["next"] = _deployment(entries[0])
+        result["kind"] = PENDING
+    return result
+
+
+_SAFE_NAME = re.compile(r"^[A-Za-z0-9._-]+$")
+_HEX = re.compile(r"^[0-9a-f]{64}$")
+
+
+def deployment_root(dep, deploy_dir=OSTREE_DEPLOY):
+    """/ostree/deploy/<osname>/deploy/<checksum>.<serial>, or None if the three
+    names are missing or not the shape they must be (so a strange answer can
+    never point us somewhere else on the disk)."""
+    if not dep:
+        return None
+    osname, checksum, serial = dep.get("osname"), dep.get("checksum"), dep.get("serial")
+    if not osname or not _SAFE_NAME.match(osname) or osname in (".", ".."):
+        return None
+    if not checksum or not _HEX.match(checksum):
+        return None
+    if not isinstance(serial, int) or serial < 0:
+        return None
+    return os.path.join(deploy_dir, osname, "deploy", "%s.%d" % (checksum, serial))
+
+
+def parse_notes(text):
+    """Release notes as written by 77-update-notes.sh, or None if not that."""
+    try:
+        data = json.loads(text)
+    except (TypeError, ValueError):
+        return None
+    if not isinstance(data, dict) or not isinstance(data.get("changes"), list):
+        return None
+    clean = []
+    for item in data["changes"]:
+        if isinstance(item, dict) and item.get("subject") and item.get("commit"):
+            clean.append({
+                "commit": str(item["commit"]),
+                "date": str(item.get("date") or ""),
+                "subject": str(item["subject"]),
+                "pr": item.get("pr") if isinstance(item.get("pr"), int) else None,
+            })
+    data["changes"] = clean
+    return data
+
+
+def _when(text):
+    """An ISO date/time as an aware datetime, or None."""
+    if not text:
+        return None
+    text = str(text).strip()
+    if text.endswith("Z"):
+        text = text[:-1] + "+00:00"
+    try:
+        value = datetime.datetime.fromisoformat(text)
+    except ValueError:
+        try:
+            value = datetime.datetime.strptime(text[:10], "%Y-%m-%d")
+        except ValueError:
+            return None
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=datetime.timezone.utc)
+    return value
+
+
+# How changes_since() decided — the window words its heading by this.
+SINCE_COMMIT = "since-commit"    # found the version you have in the new list
+SINCE_DATE = "since-date"        # did not find it; used its build date instead
+SAME = "same"                    # the new version is built from the same commit
+UNKNOWN_BASE = "unknown-base"    # the version you have has no notes at all
+NO_NOTES = "no-notes"            # the NEW version has no notes
+
+
+def changes_since(new_notes, booted_notes):
+    """The entries of the NEW notes that are not in the version you have.
+
+    Returns (entries, how). Newest first, as the notes are written.
+    """
+    if not new_notes or not new_notes.get("changes"):
+        return [], NO_NOTES
+    entries = new_notes["changes"]
+    base_commit = (booted_notes or {}).get("commit") or ""
+    if not booted_notes or not (base_commit or booted_notes.get("built")):
+        return list(entries), UNKNOWN_BASE
+    if base_commit and new_notes.get("commit") == base_commit:
+        return [], SAME
+    if base_commit:
+        for index, item in enumerate(entries):
+            if item["commit"] == base_commit:
+                return entries[:index], SINCE_COMMIT
+    # The version you have is not in the list (it is older than the list goes
+    # back, or came from a side branch). Fall back to dates.
+    base_when = _when(booted_notes.get("commit-date")) or _when(booted_notes.get("built"))
+    if base_when is None:
+        return list(entries), UNKNOWN_BASE
+    newer = [e for e in entries if (_when(e["date"]) or base_when) > base_when]
+    return newer, SINCE_DATE
+
+
+def parse_pkg_diff(code, out):
+    """Read `rpm-ostree db diff --format=json`. Returns None if unreadable, else
+    {"added": [...], "removed": [...], "upgraded": [...], "downgraded": [...]}
+    where each item is {"name", "old", "new"} (versions as "1.2-3.fc45").
+
+    The real shape (rpm-ostree, checked 2026-12-18):
+      {"pkgdiff": [["name", 0, {"NewPackage": [name, evr, arch]}],
+                   ["name", 2, {"PreviousPackage": [...], "NewPackage": [...]}], ...]}
+    0 = added, 1 = removed, 2 = upgraded, 3 = downgraded. The keys present are
+    what we trust first; the number only separates upgrade from downgrade.
+    """
+    if code != 0 or not out:
+        return None
+    try:
+        data = json.loads(out)
+    except ValueError:
+        return None
+    if not isinstance(data, dict) or not isinstance(data.get("pkgdiff"), list):
+        return None
+    result = {"added": [], "removed": [], "upgraded": [], "downgraded": []}
+
+    def evr(value):
+        if isinstance(value, list) and len(value) >= 2:
+            return str(value[1])
+        return ""
+
+    for row in data["pkgdiff"]:
+        if not isinstance(row, list) or len(row) < 3 or not isinstance(row[2], dict):
+            continue
+        name, kind, detail = str(row[0]), row[1], row[2]
+        old = evr(detail.get("PreviousPackage"))
+        new = evr(detail.get("NewPackage"))
+        item = {"name": name, "old": old, "new": new}
+        if new and not old:
+            result["added"].append(item)
+        elif old and not new:
+            result["removed"].append(item)
+        elif old and new:
+            (result["downgraded"] if kind == 3 else result["upgraded"]).append(item)
+    return result
+
+
+def _family_member(name, family):
+    if name == family or name.startswith(family + "-"):
+        return True
+    return family == "nvidia" and "nvidia" in name
+
+
+def notable_changes(diff):
+    """[(label, "old → new")] for the programs in NOTABLE that changed, one line
+    per family (the package named exactly like the family if it changed, else
+    the shortest-named member)."""
+    if not diff:
+        return []
+    every = [(i, "upgraded") for i in diff["upgraded"]] + \
+            [(i, "downgraded") for i in diff["downgraded"]] + \
+            [(i, "added") for i in diff["added"]] + \
+            [(i, "removed") for i in diff["removed"]]
+    lines = []
+    for family, label in NOTABLE:
+        members = [(i, how) for i, how in every if _family_member(i["name"], family)]
+        if not members:
+            continue
+        members.sort(key=lambda pair: (pair[0]["name"] != family, len(pair[0]["name"]), pair[0]["name"]))
+        item, how = members[0]
+        if how == "added":
+            text = "new: %s" % item["new"]
+        elif how == "removed":
+            text = "removed (was %s)" % item["old"]
+        else:
+            text = "%s → %s" % (_short(item["old"]), _short(item["new"]))
+        lines.append((label, text))
+    return lines
+
+
+def _short(evr):
+    """'1:24.3.1-2.fc45' → '24.3.1'. The epoch and the build suffix mean nothing
+    to a person; the version number does."""
+    evr = evr.split(":", 1)[-1]
+    return evr.rsplit("-", 1)[0] if "-" in evr else evr
+
+
+def summary_counts(diff):
+    if not diff:
+        return ""
+    parts = []
+    for key, word in (("upgraded", "updated"), ("added", "added"),
+                      ("removed", "removed"), ("downgraded", "went back a version")):
+        if diff[key]:
+            parts.append("%d %s" % (len(diff[key]), word))
+    return ", ".join(parts) if parts else "No programs changed"
+
+
+def friendly_version(notes, dep=None, fallback=""):
+    if notes and notes.get("version-pretty"):
+        return notes["version-pretty"]
+    if dep and dep.get("version"):
+        return "AquariusOS %s" % dep["version"]
+    return fallback or "AquariusOS (version unknown)"
+
+
+def change_line(item):
+    """'Quick Look with Sushi' + ' · 17 Dec 2026 · #45'."""
+    bits = []
+    when = _when(item.get("date"))
+    if when:
+        bits.append(when.strftime("%-d %b %Y"))
+    if item.get("pr"):
+        bits.append("#%d" % item["pr"])
+    return item["subject"], " · ".join(bits)
+
+
+# =============================================================================
+# THE REAL THING — the system questions, all of them password-free
+# =============================================================================
+def _run(cmd, timeout=60):
+    try:
+        proc = subprocess.run(cmd, capture_output=True, text=True, errors="replace", timeout=timeout)
+    except FileNotFoundError:
+        return 127, "", "%s is not installed" % cmd[0]
+    except subprocess.SubprocessError as exc:
+        return 1, "", str(exc)
+    return proc.returncode, proc.stdout, proc.stderr
+
+
+def read_file(path):
+    try:
+        with open(path, "r", errors="replace") as handle:
+            return handle.read()
+    except OSError:
+        return None
+
+
+def read_new_notes(dep, log):
+    """The waiting version's notes: from its folder on disk, or — if that folder
+    cannot be read — straight out of the system's store with `ostree cat`."""
+    root = deployment_root(dep)
+    if root:
+        path = os.path.join(root, NOTES_REL)
+        text = read_file(path)
+        log.append("new version's notes: %s (%s)" % (path, "read" if text else "not readable"))
+        if text:
+            return parse_notes(text)
+    if dep and dep.get("checksum") and _HEX.match(dep["checksum"]):
+        code, out, err = _run([OSTREE, "cat", "--repo=%s" % OSTREE_REPO, dep["checksum"], BOOTED_NOTES], timeout=30)
+        log.append("$ ostree cat %s %s  (exit %d)" % (dep["checksum"][:12], BOOTED_NOTES, code))
+        if code == 0:
+            return parse_notes(out)
+        if err.strip():
+            log.append(err.strip())
+    return None
+
+
+def gather():
+    """Everything the window and --print show, in one dict."""
+    log = []
+    booted_notes = parse_notes(read_file(BOOTED_NOTES) or "")
+    code, out, err = _run([RPM_OSTREE, "status", "--json"], timeout=30)
+    log.append("$ rpm-ostree status --json  (exit %d)" % code)
+    if err.strip():
+        log.append(err.strip())
+    status = parse_status(code, out)
+
+    model = {
+        "status-readable": status is not None,
+        "kind": None,
+        "current": friendly_version(booted_notes, status and status["booted"], _image_info_version()),
+        "new": "",
+        "booted_notes": booted_notes,
+        "new_notes": None,
+        "changes": (booted_notes or {}).get("changes", []),
+        "how": None,
+        "diff": None,
+        "log": log,
+    }
+    if status is None or status["next"] is None:
+        return model
+
+    nxt = status["next"]
+    model["kind"] = status["kind"]
+    new_notes = read_new_notes(nxt, log)
+    model["new_notes"] = new_notes
+    model["new"] = friendly_version(new_notes, nxt)
+    model["changes"], model["how"] = changes_since(new_notes, booted_notes)
+
+    booted_sum = status["booted"].get("checksum") or ""
+    next_sum = nxt.get("checksum") or ""
+    if _HEX.match(booted_sum) and _HEX.match(next_sum):
+        dcode, dout, derr = _run([RPM_OSTREE, "db", "diff", "--format=json", booted_sum, next_sum], timeout=120)
+        log.append("$ rpm-ostree db diff --format=json <booted> <new>  (exit %d)" % dcode)
+        if derr.strip():
+            log.append(derr.strip()[:2000])
+        model["diff"] = parse_pkg_diff(dcode, dout)
+    return model
+
+
+def _image_info_version():
+    try:
+        with open(IMAGE_INFO) as handle:
+            info = json.load(handle)
+        return info.get("version-pretty") or ""
+    except (OSError, ValueError):
+        return ""
+
+
+def headline(model):
+    """(title, blurb) — the same words in the window and in the terminal."""
+    if model["kind"]:
+        return ("Update ready — here's what's new",
+                "A new version of AquariusOS is downloaded and waits for a restart. "
+                "Nothing changes until you restart, and your files are never touched.")
+    if not model["status-readable"]:
+        return ("What's in this version",
+                "AquariusOS could not ask whether an update is waiting, so this "
+                "shows the version you are using now.")
+    return ("You're up to date — here's what's in this version",
+            "No update is waiting. These are the most recent changes in the "
+            "version you are using.")
+
+
+def changes_heading(model):
+    how = model["how"]
+    count = len(model["changes"])
+    if how is None:
+        return "Recent changes in this version"
+    if how == SAME:
+        return "No AquariusOS changes — this update refreshes the programs underneath"
+    if how == NO_NOTES:
+        return "The new version has no change notes"
+    if how == UNKNOWN_BASE:
+        return "Recent changes (your current version has no notes, so some may already be on your computer)"
+    if how == SINCE_DATE:
+        return "%d change(s) since your version was built" % count
+    return "%d change(s) since your version" % count
+
+
+# =============================================================================
+# HEADLESS: --print, --dry-run, --notify
+# =============================================================================
+def print_model(model, out=sys.stdout):
+    title, blurb = headline(model)
+    print(title, file=out)
+    print("", file=out)
+    print("This version: %s" % model["current"], file=out)
+    if model["kind"]:
+        print("New version:  %s  (applies at the next restart)" % model["new"], file=out)
+    print("", file=out)
+    print(changes_heading(model) + ":", file=out)
+    if model["changes"]:
+        for item in model["changes"]:
+            subject, extra = change_line(item)
+            print("  • %s%s" % (subject, ("  (%s)" % extra) if extra else ""), file=out)
+    elif model["how"] not in (SAME, NO_NOTES):
+        notes = model["new_notes"] if model["kind"] else model["booted_notes"]
+        reason = (notes or {}).get("reason") or "No notes were found."
+        print("  (none listed) %s" % reason, file=out)
+    if model["kind"]:
+        print("", file=out)
+        if model["diff"] is None:
+            print("Programs inside the system: details not available.", file=out)
+        else:
+            print("Programs inside the system: %s." % summary_counts(model["diff"]), file=out)
+            for label, text in notable_changes(model["diff"]):
+                print("  • %s: %s" % (label, text), file=out)
+        print("", file=out)
+        print("Restart to finish:  systemctl reboot   (or press Restart now in the window)", file=out)
+
+
+def dry_run():
+    notes = parse_notes(read_file(BOOTED_NOTES) or "")
+    print("aquarius-update-notes --dry-run")
+    print("Nothing is asked of the system and nothing is changed. This is the")
+    print("rehearsal the build runs, with no screen and no real system.")
+    print("")
+    print("This version: %s" % friendly_version(notes, None, _image_info_version()))
+    print("Its notes are read from: %s" % BOOTED_NOTES)
+    if notes is None:
+        print("  (that file is missing or unreadable)")
+    elif notes.get("changes"):
+        print("  %d change(s) recorded, newest: %s" % (len(notes["changes"]), notes["changes"][0]["subject"]))
+    else:
+        print("  notes unavailable: %s" % notes.get("reason", ""))
+    print("")
+    print("What the window does for real, never asking for a password:")
+    print("  * asks 'rpm-ostree status --json' whether a new version is waiting")
+    print("  * reads the waiting version's notes from")
+    print("    /ostree/deploy/<osname>/deploy/<checksum>.<serial>/%s" % NOTES_REL)
+    print("  * lists the changes newer than this version, and asks")
+    print("    'rpm-ostree db diff' which programs changed")
+    print("  * offers Restart now (systemctl reboot) or Later")
+    return 0
+
+
+def _already_announced():
+    try:
+        with open(ANNOUNCED) as handle:
+            return handle.read().strip()
+    except OSError:
+        return ""
+
+
+def notify(dry=False):
+    """Send "Update ready — see what's new" once per waiting update."""
+    if dry:
+        print("aquarius-update-notes --notify --dry-run")
+        print("For real, this asks whether an update is downloaded and waiting. If one")
+        print("is, and it has not been announced before, it sends ONE notification:")
+        print("  Update ready — see what's new")
+        print("with a button that opens this window. It remembers the update in")
+        print("  %s" % ANNOUNCED)
+        print("so the same update is never announced twice. Nothing was sent.")
+        return 0
+    code, out, _err = _run([RPM_OSTREE, "status", "--json"], timeout=30)
+    status = parse_status(code, out)
+    if status is None or status["next"] is None:
+        return 0  # nothing waiting, or nothing readable: say nothing
+    checksum = status["next"]["checksum"]
+    if not checksum or _already_announced() == checksum:
+        return 0
+    new_notes = read_new_notes(status["next"], [])
+    booted_notes = parse_notes(read_file(BOOTED_NOTES) or "")
+    changes, how = changes_since(new_notes, booted_notes)
+    new_version = friendly_version(new_notes, status["next"])
+    if changes:
+        body = "%s is ready. %d change(s), including: %s" % (new_version, len(changes), changes[0]["subject"])
+    else:
+        body = "%s is ready. Restart when it suits you." % new_version
+
+    # Remember BEFORE sending, the same rule as the Resolve notifier: the worst
+    # case is one missed notification, never the same one every 20 minutes.
+    try:
+        os.makedirs(STATE_DIR, exist_ok=True)
+        with open(ANNOUNCED, "w") as handle:
+            handle.write(checksum + "\n")
+    except OSError:
+        pass
+
+    code, help_text, help_err = _run(["notify-send", "--help"], timeout=10)
+    if code == 127:
+        print("aquarius-update-notes: Update ready — %s" % body)
+        return 0
+    if "--action" in (help_text + help_err):
+        code, clicked, _ = _run(
+            ["timeout", "3600", "notify-send", "--app-name=AquariusOS", "--icon=aquarius-logo",
+             "--wait", "--action=open=See what's new", "Update ready — see what's new", body],
+            timeout=3700,
+        )
+        if clicked.strip() == "open":
+            os.execv(SELF, [SELF])
+    else:
+        _run(["notify-send", "--app-name=AquariusOS", "--icon=aquarius-logo",
+              "Update ready — see what's new",
+              body + " Open \"What's New in AquariusOS\" in your apps."], timeout=30)
+    return 0
+
+
+# =============================================================================
+# THE WINDOW
+# =============================================================================
+# Imported late, and only when a window is wanted, so that --dry-run, --print
+# and --notify work with no GTK and no screen.
+def gui():
+    import threading
+
+    import gi
+
+    gi.require_version("Gtk", "4.0")
+    gi.require_version("Adw", "1")
+    from gi.repository import Adw, GLib, Gtk  # noqa: E402
+
+    sys.path.insert(0, "/usr/lib/aquarius/python")
+    import aquarius_ui  # noqa: E402
+
+    class NotesWindow(Adw.ApplicationWindow):
+        def __init__(self, app):
+            super().__init__(application=app)
+            self.set_title("What's New in AquariusOS")
+            self.set_default_size(620, 720)
+
+            self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE,
+                                   transition_duration=180, vexpand=True)
+            self.stack.add_named(self._build_loading_page(), "loading")
+            self.result_holder = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, vexpand=True)
+            self.stack.add_named(self.result_holder, "result")
+
+            header = Adw.HeaderBar()
+            header.set_title_widget(Adw.WindowTitle(title="What's New", subtitle=""))
+            toolbar = Adw.ToolbarView()
+            toolbar.add_top_bar(header)
+            toolbar.set_content(self.stack)
+            self.set_content(toolbar)
+
+            self.stack.set_visible_child_name("loading")
+            threading.Thread(target=self._worker, daemon=True).start()
+
+        def _build_loading_page(self):
+            mark, title, blurb = aquarius_ui.hero(
+                "Reading what's new",
+                "Looking at the version you have and any update that is waiting. "
+                "This takes a moment.",
+            )
+            spinner = Gtk.Spinner(spinning=True)
+            spinner.set_size_request(32, 32)
+            return aquarius_ui.page([mark, title, blurb, spinner])
+
+        def _worker(self):
+            try:
+                model = gather()
+            except Exception as exc:  # never leave the window spinning
+                model = {"status-readable": False, "kind": None, "current": _image_info_version(),
+                         "new": "", "booted_notes": None, "new_notes": None, "changes": [],
+                         "how": None, "diff": None, "log": ["error: %s" % exc]}
+            GLib.idle_add(self._show, model)
+
+        def _show(self, model):
+            title, blurb = headline(model)
+            mark, title_label, blurb_label = aquarius_ui.hero(title, blurb, style="title-2")
+            widgets = [mark, title_label, blurb_label]
+
+            if model["kind"]:
+                versions = aquarius_ui.body_label("%s  →  %s" % (model["current"], model["new"]), dim=False)
+                versions.add_css_class("heading")
+            else:
+                versions = aquarius_ui.body_label("This version: %s" % model["current"], dim=False)
+            widgets.append(versions)
+
+            if model["kind"]:
+                restart = aquarius_ui.pill_button("Restart now", suggested=True)
+                restart.connect("clicked", self._on_restart)
+                later = aquarius_ui.pill_button("Later")
+                later.connect("clicked", lambda _b: self.close())
+                widgets.append(aquarius_ui.button_row([later, restart]))
+            else:
+                close = aquarius_ui.pill_button("Close")
+                close.connect("clicked", lambda _b: self.close())
+                widgets.append(aquarius_ui.button_row([close]))
+
+            group = Adw.PreferencesGroup(title=changes_heading(model))
+            if model["changes"]:
+                for item in model["changes"]:
+                    subject, extra = change_line(item)
+                    row = Adw.ActionRow(title=GLib.markup_escape_text(subject))
+                    row.set_title_lines(0)
+                    if extra:
+                        row.set_subtitle(GLib.markup_escape_text(extra))
+                    group.add(row)
+            elif model["how"] != SAME:
+                notes = model["new_notes"] if model["kind"] else model["booted_notes"]
+                reason = (notes or {}).get("reason") or "No change notes were found for this version."
+                row = Adw.ActionRow(title=GLib.markup_escape_text(reason))
+                row.set_title_lines(0)
+                group.add(row)
+            widgets.append(group)
+
+            if model["kind"]:
+                pkgs = Adw.PreferencesGroup(title="Programs inside the system")
+                if model["diff"] is None:
+                    pkgs.set_description("The detailed list of changed programs is not available.")
+                else:
+                    pkgs.set_description(summary_counts(model["diff"]))
+                    for label, text in notable_changes(model["diff"]):
+                        row = Adw.ActionRow(title=GLib.markup_escape_text(label),
+                                            subtitle=GLib.markup_escape_text(text))
+                        pkgs.add(row)
+                widgets.append(pkgs)
+
+            log = aquarius_ui.LogPane("Details")
+            for line in model.get("log") or []:
+                log.append(line)
+            widgets.append(log.widget)
+
+            child = self.result_holder.get_first_child()
+            if child is not None:
+                self.result_holder.remove(child)
+            self.result_holder.append(aquarius_ui.page(widgets, maximum_size=600))
+            self.stack.set_visible_child_name("result")
+            return GLib.SOURCE_REMOVE
+
+        def _on_restart(self, _button):
+            # logind lets the person at the screen restart their own machine, so
+            # this needs no password. If it is ever refused, the polkit agent asks.
+            subprocess.Popen(["systemctl", "reboot"])
+
+    class App(Adw.Application):
+        def __init__(self):
+            super().__init__(application_id=APP_ID)
+
+        def do_activate(self):
+            window = self.get_active_window() or NotesWindow(self)
+            window.present()
+
+    return App().run([sys.argv[0]])
+
+
+def main(argv):
+    args = argv[1:]
+    if "--notify" in args:
+        return notify(dry="--dry-run" in args)
+    if "--dry-run" in args:
+        return dry_run()
+    if "--print" in args or "--text" in args:
+        print_model(gather())
+        return 0
+    if any(a in ("-h", "--help", "help") for a in args):
+        with open(os.path.abspath(__file__)) as handle:
+            for line in handle.readlines()[1:60]:
+                if line.startswith("#"):
+                    print(line[2:].rstrip() if line.startswith("# ") else line[1:].rstrip())
+        return 0
+    unknown = [a for a in args if a not in ("--gui",)]
+    if unknown:
+        print("aquarius-update-notes: I do not understand '%s'." % unknown[0], file=sys.stderr)
+        return 1
+    if "--gui" not in args and not (os.environ.get("WAYLAND_DISPLAY") or os.environ.get("DISPLAY")):
+        # No screen (a plain terminal, an SSH session): print instead.
+        print_model(gather())
+        return 0
+    return gui()
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
