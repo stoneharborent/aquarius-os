@@ -488,11 +488,21 @@ aq_installed \
     ntfs-3g
 
 # Intel's video driver is a file VA-API loads by name; check the FILE, because
-# that is what a machine actually needs.
-if [ -e /usr/lib64/dri/iHD_drv_video.so ]; then
-    ok "Intel's VA-API driver is on disk (/usr/lib64/dri/iHD_drv_video.so)"
+# that is what a machine actually needs. Its folder is asked of the package
+# rather than written here: on Fedora 45 it is not /usr/lib64/dri, where it
+# lived for years (build 50411199412, 2026-12-18, failed on exactly that). The
+# folder it is in must be one libva searches, so that is checked too.
+aq_ihd="$(rpm -ql intel-media-driver 2> /dev/null | grep '/iHD_drv_video\.so$' | head -n 1 || true)"
+if [ -n "${aq_ihd}" ] && [ -e "${aq_ihd}" ]; then
+    ok "Intel's VA-API driver is on disk (${aq_ihd})"
+    aq_ihd_dir="$(dirname "${aq_ihd}")"
+    aq_libva_dirs="$(grep -aoE '/usr/lib[0-9a-z/_-]*(dri|va)[0-9a-z/_-]*' "$(ldconfig -p | awk '/libva\.so\.2 .*x86-64/ {print $NF; exit}')" 2> /dev/null | sort -u | tr '\n' ' ' || true)"
+    case " ${aq_libva_dirs} " in
+        *"${aq_ihd_dir}"*) ok "and libva looks in ${aq_ihd_dir}" ;;
+        *) echo "  NOTE libva's built-in search folders (${aq_libva_dirs:-could not read them}) do not obviously include ${aq_ihd_dir} — check \`vainfo\` on an Intel machine" ;;
+    esac
 else
-    bad "/usr/lib64/dri/iHD_drv_video.so is missing — Intel graphics would have no hardware video"
+    bad "intel-media-driver has no iHD_drv_video.so on disk — Intel graphics would have no hardware video"
 fi
 
 # ------------------------------------------------------------------------------

@@ -153,7 +153,7 @@ icon.**
 ## How the build proves it (for whoever maintains this)
 
 - `build_files/20-hardware-media.sh` installs `intel-media-driver` and checks
-  `iHD_drv_video.so` is on disk.
+  `iHD_drv_video.so` is on disk (wherever the package puts it).
 - `build_files/87-pro-media-colour.sh` asks the finished ffmpeg for decoders
   prores, dnxhd, hevc, h264, AV1 (libdav1d or native) and encoders prores_ks,
   dnxhd, hevc/h264/av1_nvenc, hevc/h264_vaapi; asks GStreamer for
