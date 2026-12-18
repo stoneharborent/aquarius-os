@@ -1008,7 +1008,7 @@ RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     --mount=type=cache,dst=/var/cache/libdnf5 \
     /ctx/build_files/84-swift.sh
 
-# 7o. Pro media and colour (2026-12-18). Proves the professional codecs are
+# 7q. Pro media and colour (2026-12-18). Proves the professional codecs are
 #     really in the finished ffmpeg and GStreamer (ProRes, DNxHR, NVENC,
 #     VA-API…), adds the picture maker for RED .R3D clips in Files and the
 #     colour-profile tools (colord, ArgyllCMS) — and reads every piece back.
@@ -1016,7 +1016,7 @@ RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
 #     read in folder order. See docs/restart/pro-media.md and colour.md.
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     --mount=type=cache,dst=/var/cache/libdnf5 \
-    /ctx/build_files/85-pro-media-colour.sh
+    /ctx/build_files/87-pro-media-colour.sh
 
 # 8. The boot path: the Aquarius splash screen, the name in the boot menu, the
 #    text login banners, and then a rebuild of the boot ramdisk so that all of

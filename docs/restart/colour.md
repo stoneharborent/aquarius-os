@@ -138,7 +138,7 @@ same mode. HDR grading in Resolve needs the monitoring-card route above.
 
 ## For whoever maintains this
 
-- `build_files/85-pro-media-colour.sh` installs `colord`,
+- `build_files/87-pro-media-colour.sh` installs `colord`,
   `colord-extra-profiles`, `argyllcms`, and `gnome-color-manager` only if this
   Fedora still packages it; then reads back the packages, `colormgr`,
   `colord.service` and its D-Bus start file, ArgyllCMS's `dispcal`, the
