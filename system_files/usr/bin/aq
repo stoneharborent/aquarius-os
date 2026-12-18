@@ -40,6 +40,9 @@
 #
 #     aq welcome              see the AquariusOS welcome again
 #
+#     aq snapshot status      hourly snapshots of your files (Time Machine)
+#     aq snapshot restore F   get a deleted or saved-over file back
+#
 #     aq ingest FILE…         make camera files editable
 #     aq ingest watch on      watch ~/Videos/Ingest and do it automatically
 #
@@ -235,6 +238,18 @@ USAGE
                         run at any time; it leaves a working chip alone. If it
                         does not help, the next thing to try is a full
                         power-off — shut down, wait ten seconds, switch on.
+
+    aq snapshot status  Automatic snapshots of your files, like Time Machine:
+                        is your home folder snapshotted every hour, how many
+                        snapshots there are, and how much room is left.
+    aq snapshot restore FILE
+                        Get a deleted or saved-over file back. The copy appears
+                        BESIDE the original as "<name> (restored from <date>)";
+                        nothing is ever overwritten. 'aq snapshot list FILE'
+                        shows every version there is; '--from N' picks one.
+                        'aq snapshot --help' has the rest (add a project
+                        folder, take one now, switch them off).
+                        ⚠️ Snapshots are on the same disk: not a backup.
 
     aq --help           This message.
     aq --version        Which AquariusOS this is.
@@ -4094,6 +4109,153 @@ drive() {
 }
 
 # -----------------------------------------------------------------------------
+# aq snapshot — automatic snapshots of your files (Time Machine)
+# -----------------------------------------------------------------------------
+# The work is all in /usr/libexec/aquarius-snapshots, which is ALSO the program
+# the boot-time service runs, so there is one implementation. Looking, taking a
+# snapshot and restoring run as you, with no password (snapper lets the
+# administrators' group, `wheel`, do those). Changing the set-up goes through
+# pkexec — one password box — exactly like 'aq game boot'.
+# Plain-English guide: docs/restart/snapshots.md
+AQ_SNAPSHOTS="/usr/libexec/aquarius-snapshots"
+
+snapshot_usage() {
+    cat << 'EOF'
+aq snapshot — automatic snapshots of your files, like Time Machine
+
+Every hour AquariusOS takes a snapshot of your home folder: a frozen copy of
+every file as it was at that moment. Delete a file or save over it by
+mistake, and you can copy the old version back.
+
+LOOKING AND GETTING THINGS BACK (no password)
+    aq snapshot status            Is it on? How many snapshots, how much room?
+    aq snapshot list              Every snapshot of your home folder.
+    aq snapshot list FILE         Every snapshot that has this file, with its
+                                  size and when it was last changed in each.
+    aq snapshot restore FILE      Copy the file (or folder) back from the most
+                                  recent snapshot whose copy is DIFFERENT from
+                                  what you have now. It appears beside the
+                                  original as "<name> (restored from <date>)".
+                                  Nothing is ever overwritten.
+    aq snapshot restore FILE --from N
+                                  The same, from snapshot number N.
+    aq snapshot now ["note"]      Take a snapshot right now — before a big
+                                  change, say. Kept until 10 newer ones exist.
+    aq snapshot delete N          Delete snapshot number N.
+
+    Or without a terminal: in Files press Ctrl+L, type /var/home/.snapshots
+    and press Enter. Each numbered folder is one snapshot; inside it,
+    snapshot/<your name>/ is your home folder as it was.
+
+CHANGING THE SET-UP (asks for your password once)
+    aq snapshot off               Stop taking hourly snapshots. Old ones are
+                                  kept until they age out.
+    aq snapshot on                Start again.
+    aq snapshot add FOLDER        Snapshot a project folder too (for example
+                                  on a second inside drive). It must be a btrfs
+                                  "subvolume"; if it is not, this explains how
+                                  to make it one, step by step, and does
+                                  nothing.
+    aq snapshot remove FOLDER     Stop snapshotting that folder and DELETE its
+                                  snapshots. The folder itself is untouched.
+    aq snapshot off FOLDER / on FOLDER
+                                  The same switch for a project folder.
+    aq snapshot explain [FOLDER]  Why a folder can or cannot be snapshotted.
+
+HOW MANY ARE KEPT
+    The last 12 hours, 7 days, 4 weeks and 3 months — one of each. When the
+    disk is more than 80% full, the oldest are deleted early to make room.
+
+⚠️ A SNAPSHOT IS NOT A BACKUP. It is on the same disk as your files; if that
+   disk fails, both are gone. Keep a copy of anything important on another
+   drive too. Guide: docs/restart/snapshots.md
+EOF
+}
+
+snapshot_have_helper() {
+    if [ ! -x "${AQ_SNAPSHOTS}" ]; then
+        echo "aq: ${AQ_SNAPSHOTS} is missing from this copy of AquariusOS." >&2
+        echo "    That is a fault in the operating system, not in what you typed." >&2
+        return 1
+    fi
+}
+
+snapshot() {
+    local job="${1:-status}"
+    shift || true
+    case "${job}" in
+        -h | --help | help)
+            snapshot_usage
+            return 0
+            ;;
+    esac
+    snapshot_have_helper || return 1
+    local folder kind answer
+    case "${job}" in
+        status) "${AQ_SNAPSHOTS}" status ;;
+        list | ls) "${AQ_SNAPSHOTS}" list "$@" ;;
+        now | take) "${AQ_SNAPSHOTS}" now "$@" ;;
+        restore) "${AQ_SNAPSHOTS}" restore "$@" ;;
+        delete | rm) "${AQ_SNAPSHOTS}" delete "$@" ;;
+        explain)
+            folder="$("${AQ_SNAPSHOTS}" abspath "${1:-/var/home}")"
+            if [ "${folder}" = "/var/home" ]; then
+                echo "Your home folder can only be snapshotted if it is its own btrfs"
+                echo "\"subvolume\". Right now it is: $("${AQ_SNAPSHOTS}" classify /var/home)"
+                echo
+                echo "Changing that means moving every file in every account, so"
+                echo "AquariusOS never does it by itself, and it must not be done while"
+                echo "you are logged in. docs/restart/snapshots.md, \"When your home"
+                echo "folder cannot be snapshotted\", explains the choices."
+            else
+                "${AQ_SNAPSHOTS}" explain-add "${folder}"
+            fi
+            ;;
+        add)
+            if [ -z "${1:-}" ]; then
+                echo "aq: which folder? For example:  aq snapshot add ~/Projects" >&2
+                return 1
+            fi
+            folder="$("${AQ_SNAPSHOTS}" abspath "$1")"
+            kind="$("${AQ_SNAPSHOTS}" classify "${folder}")"
+            if [ "${kind}" != "subvolume" ]; then
+                # Explain, and change nothing — no password box for a no.
+                "${AQ_SNAPSHOTS}" explain-add "${folder}"
+                return 1
+            fi
+            pkexec "${AQ_SNAPSHOTS}" add "${folder}"
+            ;;
+        remove)
+            if [ -z "${1:-}" ]; then
+                echo "aq: which folder? 'aq snapshot status' lists them." >&2
+                return 1
+            fi
+            folder="$("${AQ_SNAPSHOTS}" abspath "$1")"
+            echo "This stops snapshotting ${folder} and DELETES every snapshot of it."
+            echo "The folder and the files in it are not touched."
+            printf 'Type yes to go ahead: '
+            read -r answer
+            if [ "${answer}" != "yes" ]; then
+                echo "Nothing changed."
+                return 1
+            fi
+            pkexec "${AQ_SNAPSHOTS}" remove "${folder}"
+            ;;
+        off | on)
+            folder="home"
+            [ -n "${1:-}" ] && folder="$("${AQ_SNAPSHOTS}" abspath "$1")"
+            pkexec "${AQ_SNAPSHOTS}" timeline "${job}" "${folder}"
+            ;;
+        *)
+            echo "aq: '${job}' is not something 'aq snapshot' knows how to do." >&2
+            echo >&2
+            snapshot_usage >&2
+            return 1
+            ;;
+    esac
+}
+
+# -----------------------------------------------------------------------------
 # Which subcommand?
 # -----------------------------------------------------------------------------
 case "${1:-}" in
@@ -4154,6 +4316,10 @@ case "${1:-}" in
     drive | drives)
         shift
         drive "$@"
+        ;;
+    snapshot | snapshots)
+        shift
+        snapshot "$@"
         ;;
     keys)
         case "${2:-}" in

@@ -1008,6 +1008,28 @@ RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     --mount=type=cache,dst=/var/cache/libdnf5 \
     /ctx/build_files/84-swift.sh
 
+# 7o. Snapshots of your files — like Time Machine.
+#
+#     Royce approved this on 2026-12-18 (FEATURES 014's deferred "home
+#     snapshots"). Every hour a frozen, read-only picture of the home folder
+#     is taken, so a file deleted or saved over by mistake can be copied back:
+#     `aq snapshot restore FILE`, or browse /var/home/.snapshots in Files.
+#     This installs snapper, switches its hourly and cleanup timers on from
+#     /usr, and adds the boot-time service that tells snapper about the home
+#     folder — only if the home folder is its own btrfs subvolume. If it is
+#     not, the service changes NOTHING and `aq snapshot status` says why.
+#
+#     ⚠️ YOUR FILES ONLY. The operating system already rolls back with bootc.
+#     ⚠️ NOT A BACKUP: a snapshot lives on the same disk as the files.
+#     ⚠️ No snapper config is baked in (a config names one machine's disk);
+#     the step fails the build if one appears.
+#
+#     Nothing here touches the kernel, so it sits before step 8. See
+#     docs/restart/snapshots.md.
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    --mount=type=cache,dst=/var/cache/libdnf5 \
+    /ctx/build_files/85-snapshots.sh
+
 # 8. The boot path: the Aquarius splash screen, the name in the boot menu, the
 #    text login banners, and then a rebuild of the boot ramdisk so that all of
 #    it is really used.

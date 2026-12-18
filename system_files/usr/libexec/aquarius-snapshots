@@ -1,0 +1,937 @@
+#!/usr/bin/bash
+# ==============================================================================
+# aquarius-snapshots — automatic snapshots of your files, like Time Machine
+# ==============================================================================
+# PLAIN ENGLISH
+#
+# Every hour, AquariusOS quietly takes a SNAPSHOT of your home folder: a frozen,
+# read-only picture of every file in it at that moment. If you delete a file, or
+# save over it by mistake, the version from an hour ago (or yesterday, or last
+# week) is still sitting in the snapshot, and you can copy it back.
+#
+# The tool doing the real work is `snapper`, the standard Linux snapshot
+# manager (openSUSE's, used by Fedora too). It works because AquariusOS installs
+# onto btrfs, a kind of disk format that can take a snapshot of a folder in a
+# fraction of a second and stores only what CHANGES afterwards — so a snapshot
+# of a 500 GB home folder costs almost nothing until files start changing.
+#
+# ⚠️ A SNAPSHOT IS NOT A BACKUP. It lives on the SAME disk as the files. If that
+# disk dies, is stolen, or the computer burns, the snapshots go with it. It
+# protects you from mistakes, not from losing the disk. Keep a real backup too.
+#
+# WHAT THIS ONE PROGRAM DOES
+#
+# It is both halves of the feature, so the logic lives in exactly one place:
+#
+#   As the ADMINISTRATOR (root), started by aquarius-snapshots-setup.service at
+#   every boot, or by `aq snapshot …` through pkexec (one password box):
+#
+#     boot-setup              set up snapshots of /var/home if they can be, and
+#                             write down what happened for `aq snapshot status`
+#     add FOLDER              snapshot a project folder too (it must be its own
+#                             btrfs "subvolume" — see explain-add)
+#     remove FOLDER           stop snapshotting a project folder, AND DELETE ITS
+#                             SNAPSHOTS (the folder itself is untouched)
+#     timeline on|off FOLDER  switch the hourly snapshots on or off
+#
+#   As YOU (no password — snapper lets members of `wheel`, the administrators'
+#   group, look at and use these snapshots directly):
+#
+#     status                  what is being snapshotted, and why or why not
+#     list [PATH]             the snapshots; with a file, which ones have it
+#     now ["note"] [FOLDER]   take a snapshot right now
+#     restore PATH [--from N] copy a file or folder back out of a snapshot,
+#                             BESIDE the original — never over it
+#     delete N [FOLDER]       delete one snapshot
+#     classify FOLDER         can this folder be snapshotted? (one word)
+#     explain-add FOLDER      the plain-English answer to the same question
+#     settings                the retention settings this program applies
+#
+# ⚠️ THE RULES THIS PROGRAM NEVER BREAKS
+#
+#   1. It never converts, moves or re-creates anybody's folder. If /var/home (or
+#      a project folder) is not set up so that it can be snapshotted, it says so
+#      and explains how — and does nothing.
+#   2. Restoring never overwrites. The copy arrives beside the original, named
+#      "<name> (restored from YYYY-MM-DD HH.MM)", with " 2", " 3"… added if that
+#      name is somehow already taken.
+#   3. The boot-time setup is safe to run on every boot. If snapshots are
+#      already set up it changes nothing — in particular it never switches the
+#      hourly snapshots back on after somebody ran `aq snapshot off`.
+#
+# THE RETENTION (how many snapshots are kept) — changeable, see AQS_* below:
+#
+#     hourly   keep 12 (at least 4)        the last half day, hour by hour
+#     daily    keep 7  (at least 3)        the last week, day by day
+#     weekly   keep 4  (at least 0)        the last month, week by week
+#     monthly  keep 3  (at least 0)        the last quarter, month by month
+#     yearly   keep 0
+#     taken by hand (`aq snapshot now`): keep the newest 10 (at least 2)
+#
+# The "at least" numbers matter. Snapper is told to keep a fifth of the disk
+# free (FREE_LIMIT=0.2). When the disk gets fuller than that, the hourly
+# cleanup deletes older snapshots — down to the "at least" number, never below
+# it — until there is room again. That is what stops snapshots quietly eating a
+# video editor's disk.
+#
+# SPACE_LIMIT=0.3 is set too, but snapper only obeys it when btrfs "quota" is
+# switched on, and we deliberately do NOT switch quota on: on a disk full of
+# large, constantly-rewritten video files it makes deleting snapshots slow.
+# FREE_LIMIT needs no quota, and it is the limit that actually protects you.
+#
+# Plain-English guide: docs/restart/snapshots.md
+# ==============================================================================
+
+set -uo pipefail
+
+# ------------------------------------------------------------------------------
+# Places and settings. Every one can be overridden from the environment, which
+# is how tests/test-snapshots.sh runs this against a fake folder tree with a
+# fake snapper and no root.
+# ------------------------------------------------------------------------------
+AQS_HOME_SUBVOL="${AQS_HOME_SUBVOL:-/var/home}"
+AQS_STATE_DIR="${AQS_STATE_DIR:-/var/lib/aquarius/snapshots}"
+AQS_STATE_FILE="${AQS_STATE_DIR}/home.state"
+AQS_SNAPPER="${AQS_SNAPPER:-snapper}"
+AQS_ADMIN_GROUP="${AQS_ADMIN_GROUP:-wheel}"
+
+# The retention, as snapper settings. "min-max" ranges are what let the
+# free-space cleanup trim down to the minimum when the disk gets full.
+AQS_SETTINGS=(
+    "TIMELINE_CREATE=yes"
+    "TIMELINE_CLEANUP=yes"
+    "TIMELINE_MIN_AGE=1800"
+    "TIMELINE_LIMIT_HOURLY=4-12"
+    "TIMELINE_LIMIT_DAILY=3-7"
+    "TIMELINE_LIMIT_WEEKLY=0-4"
+    "TIMELINE_LIMIT_MONTHLY=0-3"
+    "TIMELINE_LIMIT_QUARTERLY=0"
+    "TIMELINE_LIMIT_YEARLY=0"
+    "NUMBER_CLEANUP=yes"
+    "NUMBER_MIN_AGE=1800"
+    "NUMBER_LIMIT=2-10"
+    "NUMBER_LIMIT_IMPORTANT=2-10"
+    "SPACE_LIMIT=0.3"
+    "FREE_LIMIT=0.2"
+    "ALLOW_GROUPS=${AQS_ADMIN_GROUP}"
+    "SYNC_ACL=yes"
+)
+
+say_err() { echo "aquarius-snapshots: $*" >&2; }
+
+# ==============================================================================
+# PART 1 — PURE DECISIONS (no disk, no snapper; tests/test-snapshots.sh tests
+# every one of these directly)
+# ==============================================================================
+
+# aqs_classify <filesystem type> <inode number> <is-a-folder: 1|0>
+#   → subvolume | btrfs-folder | not-btrfs | missing
+#
+# How we tell a btrfs "subvolume" from an ordinary folder WITHOUT root: on
+# btrfs, the top folder of every subvolume has inode number 256 (btrfs calls it
+# BTRFS_FIRST_FREE_OBJECTID). An ordinary folder never does. `btrfs subvolume
+# show` gives the same answer but needs root, and `aq snapshot status` must not
+# ask for a password just to look.
+aqs_classify() {
+    local fstype="$1" inode="$2" isdir="$3"
+    if [ "${isdir}" != "1" ]; then
+        echo missing
+    elif [ "${fstype}" != "btrfs" ]; then
+        echo not-btrfs
+    elif [ "${inode}" = "256" ]; then
+        echo subvolume
+    else
+        echo btrfs-folder
+    fi
+}
+
+# aqs_refused <absolute path> → exit 0 (and a reason on stdout) if this path
+# must never get a snapshot config of its own through `aq snapshot add`.
+aqs_refused() {
+    local p="$1"
+    case "${p}" in
+        "" | / | /usr | /usr/* | /etc | /etc/* | /boot | /boot/* | /sysroot | /sysroot/* \
+            | /ostree | /ostree/* | /proc | /proc/* | /sys | /sys/* | /dev | /dev/* | /run | /tmp | /tmp/* \
+            | /var | /var/lib | /var/lib/* | /var/log | /var/log/* | /var/cache | /var/cache/*)
+            echo "that is part of the operating system, which already rolls back on its own"
+            return 0
+            ;;
+        */.snapshots | */.snapshots/*)
+            echo "that is inside a snapshot folder"
+            return 0
+            ;;
+    esac
+    if [ "${p}" = "${AQS_HOME_SUBVOL}" ] || [ "${p}" = "/home" ]; then
+        echo "your home folder is already looked after (see 'aq snapshot status')"
+        return 0
+    fi
+    return 1
+}
+
+# aqs_config_name <absolute folder path> → a snapper config name
+#
+#   /var/home                         → home
+#   /var/home/royce/Projects          → folder-projects
+#   /run/media/royce/Footage SSD      → drive-footage-ssd
+#   /run/media/royce/Footage SSD/Job  → drive-footage-ssd-job
+#   /mnt/work                         → folder-mnt-work
+#
+# Only lowercase letters, digits and dashes (snapper puts the name in a file
+# name and on command lines). At most 48 characters. "home" and "root" are
+# never produced for anything but /var/home — "root" is the name snapper uses
+# for the operating system, which AquariusOS deliberately does not snapshot.
+aqs_config_name() {
+    local p="$1" prefix="folder" rest
+    if [ "${p}" = "${AQS_HOME_SUBVOL}" ]; then
+        echo home
+        return
+    fi
+    case "${p}" in
+        /run/media/*/*)
+            prefix="drive"
+            rest="${p#/run/media/}"
+            rest="${rest#*/}"
+            ;;
+        /var/home/*/*)
+            rest="${p#/var/home/}"
+            rest="${rest#*/}"
+            ;;
+        /home/*/*)
+            rest="${p#/home/}"
+            rest="${rest#*/}"
+            ;;
+        *)
+            rest="${p#/}"
+            ;;
+    esac
+    rest="$(printf '%s' "${rest}" | LC_ALL=C tr '[:upper:]' '[:lower:]' | LC_ALL=C tr -c 'a-z0-9' '-' | LC_ALL=C tr -s '-')"
+    rest="${rest#-}"
+    rest="${rest%-}"
+    [ -n "${rest}" ] || rest="unnamed"
+    local name="${prefix}-${rest}"
+    name="${name:0:48}"
+    name="${name%-}"
+    echo "${name}"
+}
+
+# aqs_restored_name <file or folder name> <stamp "YYYY-MM-DD HH.MM"> <is-folder 1|0> [<counter>]
+#
+#   report.docx   → report (restored from 2026-12-18 14.00).docx
+#   clip.tar.gz   → clip (restored from 2026-12-18 14.00).tar.gz
+#   .bashrc       → .bashrc (restored from 2026-12-18 14.00)
+#   Notes         → Notes (restored from 2026-12-18 14.00)
+#   report.docx, counter 2 → report (restored from 2026-12-18 14.00 2).docx
+#
+# The extension stays at the END so the copy still opens in the right app when
+# you double-click it. Folders never have their name split.
+aqs_restored_name() {
+    local name="$1" stamp="$2" isdir="$3" n="${4:-1}"
+    local tag="restored from ${stamp}"
+    [ "${n}" -gt 1 ] && tag="${tag} ${n}"
+    local stem="${name}" ext=""
+    if [ "${isdir}" != "1" ]; then
+        local lower
+        lower="$(printf '%s' "${name}" | LC_ALL=C tr '[:upper:]' '[:lower:]')"
+        case "${lower}" in
+            ?*.tar.gz | ?*.tar.xz | ?*.tar.zst | ?*.tar.bz2)
+                ext=".${name#"${name%.*.*}".}"
+                stem="${name%.*.*}"
+                ;;
+            .*.*)
+                # .something.ext — a hidden file with an extension
+                stem="${name%.*}"
+                ext=".${name##*.}"
+                ;;
+            .*) ;;
+            ?*.*)
+                ext=".${name##*.}"
+                stem="${name%.*}"
+                ;;
+        esac
+        # An "extension" with a space in it, or a long one, is just part of
+        # the name ("Meeting 2026.12.18 final cut" has no extension).
+        case "${ext}" in
+            *" "*) stem="${name}"; ext="" ;;
+        esac
+        if [ "${#ext}" -gt 9 ]; then
+            stem="${name}"
+            ext=""
+        fi
+    fi
+    printf '%s (%s)%s\n' "${stem}" "${tag}" "${ext}"
+}
+
+# aqs_stamp "<snapper date>" → "YYYY-MM-DD HH.MM"
+# snapper's machine-readable dates look like "2026-12-18 14:00:01". Colons are
+# swapped for dots because a colon in a file name upsets Windows and some Mac
+# programs when the file is later copied to a USB drive.
+aqs_stamp() {
+    local d="$1"
+    d="${d:0:16}"
+    printf '%s\n' "${d//:/.}"
+}
+
+# aqs_rel_path <subvolume> <absolute path> → the path inside the subvolume
+# (empty for the subvolume itself); exit 1 if the path is not inside it.
+aqs_rel_path() {
+    local sub="${1%/}" p="$2"
+    if [ "${p}" = "${sub}" ]; then
+        echo ""
+        return 0
+    fi
+    case "${p}" in
+        "${sub}"/*)
+            echo "${p#"${sub}"/}"
+            return 0
+            ;;
+    esac
+    return 1
+}
+
+# aqs_abspath <path> → absolute, with /home turned into /var/home, without
+# needing the last part to exist (it may be the file you deleted).
+aqs_abspath() {
+    local p="$1" dir base
+    case "${p}" in
+        /*) ;;
+        *) p="${PWD}/${p}" ;;
+    esac
+    p="${p%/}"
+    [ -n "${p}" ] || p="/"
+    dir="$(dirname -- "${p}")"
+    base="$(basename -- "${p}")"
+    if [ -d "${dir}" ]; then
+        dir="$(cd -- "${dir}" 2> /dev/null && pwd -P)" || dir="$(dirname -- "${p}")"
+    fi
+    if [ "${dir}" = "/" ]; then
+        p="/${base}"
+    else
+        p="${dir}/${base}"
+    fi
+    # The real folder behind /home on this kind of operating system.
+    case "${p}" in
+        /home) p="/var/home" ;;
+        /home/*) p="/var/home/${p#/home/}" ;;
+    esac
+    printf '%s\n' "${p}"
+}
+
+# ==============================================================================
+# PART 2 — LOOKING AT THE DISK AND AT SNAPPER
+# ==============================================================================
+
+# aqs_classify_path <folder> → one word, see aqs_classify
+aqs_classify_path() {
+    local p="$1"
+    if [ ! -d "${p}" ]; then
+        echo missing
+        return
+    fi
+    aqs_classify "$(stat -f -c %T -- "${p}" 2> /dev/null)" "$(stat -c %i -- "${p}" 2> /dev/null)" 1
+}
+
+# aqs_configs → lines of "<config><TAB><subvolume>"
+aqs_configs() {
+    "${AQS_SNAPPER}" --csvout --no-headers list-configs --columns config,subvolume 2> /dev/null \
+        | python3 -c 'import csv, sys
+for row in csv.reader(sys.stdin):
+    if len(row) >= 2:
+        print(row[0] + "\t" + row[1])'
+}
+
+# aqs_config_for <absolute path> → "<config><TAB><subvolume>" of the config
+# whose subvolume holds that path most closely; exit 1 if none.
+aqs_config_for() {
+    local p="$1" best="" bestlen=0 c s
+    while IFS=$'\t' read -r c s; do
+        [ -n "${c}" ] || continue
+        if aqs_rel_path "${s}" "${p}" > /dev/null; then
+            if [ "${#s}" -gt "${bestlen}" ]; then
+                best="${c}"$'\t'"${s}"
+                bestlen="${#s}"
+            fi
+        fi
+    done < <(aqs_configs)
+    [ -n "${best}" ] || return 1
+    printf '%s\n' "${best}"
+}
+
+# aqs_config_named <name> → its subvolume, or exit 1
+aqs_config_named() {
+    local want="$1" c s
+    while IFS=$'\t' read -r c s; do
+        if [ "${c}" = "${want}" ]; then
+            printf '%s\n' "${s}"
+            return 0
+        fi
+    done < <(aqs_configs)
+    return 1
+}
+
+# aqs_snapshots <config> → lines of "<number><TAB><date><TAB><description>",
+# oldest first, without snapshot 0 (which is just "now", not a snapshot).
+aqs_snapshots() {
+    "${AQS_SNAPPER}" --csvout --no-headers -c "$1" list --disable-used-space \
+        --columns number,date,description 2> /dev/null \
+        | python3 -c 'import csv, sys
+for row in csv.reader(sys.stdin):
+    if len(row) >= 3 and row[0].strip().rstrip("-+*") not in ("", "0"):
+        print(row[0].strip().rstrip("-+*") + "\t" + row[1] + "\t" + row[2].replace("\t", " "))'
+}
+
+# aqs_get_setting <config> <KEY> → value
+aqs_get_setting() {
+    "${AQS_SNAPPER}" --csvout --no-headers -c "$1" get-config --columns key,value 2> /dev/null \
+        | python3 -c 'import csv, sys
+for row in csv.reader(sys.stdin):
+    if len(row) >= 2 and row[0] == sys.argv[1]:
+        print(row[1])' "$2"
+}
+
+aqs_write_state() { # aqs_write_state <STATE> "<detail>"
+    mkdir -p "${AQS_STATE_DIR}" 2> /dev/null || return 0
+    {
+        echo "# Written by /usr/libexec/aquarius-snapshots at boot. Read by 'aq snapshot status'."
+        echo "STATE=$1"
+        echo "DETAIL=$2"
+        echo "FOLDER=${AQS_HOME_SUBVOL}"
+    } > "${AQS_STATE_FILE}.tmp" && mv -f "${AQS_STATE_FILE}.tmp" "${AQS_STATE_FILE}"
+}
+
+aqs_need_root() {
+    # AQS_TEST_AS_ROOT lets tests/test-snapshots.sh walk these paths as an
+    # ordinary user against a fake snapper. It grants nothing: without real
+    # root, the real snapper still refuses every change.
+    [ -n "${AQS_TEST_AS_ROOT:-}" ] && return 0
+    if [ "$(id -u)" -ne 0 ]; then
+        say_err "'$1' changes system settings and must be run as the administrator."
+        say_err "Use 'aq snapshot $1 …', which asks for your password once."
+        exit 1
+    fi
+}
+
+# ==============================================================================
+# PART 3 — THE ADMINISTRATOR'S JOBS
+# ==============================================================================
+
+# aqs_create <config name> <subvolume> [<extra user>]
+aqs_create() {
+    local name="$1" sub="$2" user="${3:-}"
+    if [ -e "${sub}/.snapshots" ]; then
+        echo "a folder called .snapshots already exists in ${sub}, so snapper will not set up there (we never delete it for you)"
+        return 1
+    fi
+    local out
+    if ! out="$("${AQS_SNAPPER}" -c "${name}" create-config "${sub}" 2>&1)"; then
+        echo "snapper could not set up ${sub}: ${out}"
+        return 1
+    fi
+    local settings=("${AQS_SETTINGS[@]}")
+    [ -n "${user}" ] && settings+=("ALLOW_USERS=${user}")
+    if ! out="$("${AQS_SNAPPER}" -c "${name}" set-config "${settings[@]}" 2>&1)"; then
+        echo "snapper set up ${sub} but refused the retention settings: ${out}"
+        return 1
+    fi
+    return 0
+}
+
+# boot-setup — run by aquarius-snapshots-setup.service at every boot.
+# Always exits 0: snapshots are a convenience, and nothing about them may ever
+# make a boot look failed. What happened is written to the state file instead.
+aqs_boot_setup() {
+    aqs_need_root boot-setup
+    local kind sub
+    if ! command -v "${AQS_SNAPPER}" > /dev/null 2>&1; then
+        aqs_write_state no-snapper "the snapper program is missing from this copy of AquariusOS"
+        return 0
+    fi
+    if sub="$(aqs_config_named home)"; then
+        local tl
+        tl="$(aqs_get_setting home TIMELINE_CREATE)"
+        if [ "${tl}" = "no" ]; then
+            aqs_write_state off "set up for ${sub}, hourly snapshots switched off with 'aq snapshot off'"
+        else
+            aqs_write_state on "set up for ${sub}"
+        fi
+        echo "Snapshots of ${sub} are already set up. Nothing to do."
+        return 0
+    fi
+    kind="$(aqs_classify_path "${AQS_HOME_SUBVOL}")"
+    case "${kind}" in
+        subvolume)
+            local why
+            if why="$(aqs_create home "${AQS_HOME_SUBVOL}")"; then
+                aqs_write_state on "set up for ${AQS_HOME_SUBVOL}"
+                echo "Snapshots of ${AQS_HOME_SUBVOL} are set up: hourly, kept as described in docs/restart/snapshots.md."
+            else
+                aqs_write_state failed "${why}"
+                say_err "${why}"
+            fi
+            ;;
+        btrfs-folder)
+            aqs_write_state not-subvolume "${AQS_HOME_SUBVOL} is on btrfs but is an ordinary folder, not its own subvolume, so it cannot be snapshotted on its own. Nothing was changed."
+            echo "${AQS_HOME_SUBVOL} is not a btrfs subvolume. Nothing was changed."
+            ;;
+        not-btrfs)
+            aqs_write_state not-btrfs "${AQS_HOME_SUBVOL} is not on btrfs, and only btrfs can take snapshots. Nothing was changed."
+            echo "${AQS_HOME_SUBVOL} is not on btrfs. Nothing was changed."
+            ;;
+        *)
+            aqs_write_state no-home "${AQS_HOME_SUBVOL} does not exist"
+            ;;
+    esac
+    return 0
+}
+
+# add <folder> — through pkexec; PKEXEC_UID says who asked.
+aqs_add() {
+    aqs_need_root add
+    local p user="" kind why name base line n=2
+    p="$(aqs_abspath "${1:-}")"
+    if why="$(aqs_refused "${p}")"; then
+        say_err "not adding ${p}: ${why}."
+        return 1
+    fi
+    kind="$(aqs_classify_path "${p}")"
+    if [ "${kind}" != "subvolume" ]; then
+        aqs_explain_add "${p}" >&2
+        return 1
+    fi
+    if line="$(aqs_config_for "${p}")" && [ "${line#*$'\t'}" = "${p}" ]; then
+        echo "${p} is already being snapshotted (as \"${line%%$'\t'*}\"). Nothing to do."
+        return 0
+    fi
+    if [ -n "${PKEXEC_UID:-}" ]; then
+        user="$(id -nu "${PKEXEC_UID}" 2> /dev/null || true)"
+    fi
+    base="$(aqs_config_name "${p}")"
+    name="${base}"
+    while aqs_config_named "${name}" > /dev/null; do
+        name="${base}-${n}"
+        n=$((n + 1))
+    done
+    if why="$(aqs_create "${name}" "${p}" "${user}")"; then
+        echo "Done. ${p} now gets a snapshot every hour, kept the same way as your home folder."
+        echo "Its snapshots are in ${p}/.snapshots/<number>/snapshot/."
+        return 0
+    fi
+    say_err "${why}"
+    return 1
+}
+
+# remove <folder> — deletes the config AND its snapshots, never the folder.
+aqs_remove() {
+    aqs_need_root remove
+    local p line name sub
+    p="$(aqs_abspath "${1:-}")"
+    if ! line="$(aqs_config_for "${p}")"; then
+        say_err "${p} is not being snapshotted. Nothing to remove."
+        return 1
+    fi
+    name="${line%%$'\t'*}"
+    sub="${line#*$'\t'}"
+    if [ "${sub}" != "${p}" ]; then
+        say_err "${p} is inside ${sub}, which is snapshotted as a whole. Name that folder instead."
+        return 1
+    fi
+    if [ "${name}" = "home" ]; then
+        say_err "your home folder's snapshots are not removed this way. 'aq snapshot off' stops new ones."
+        return 1
+    fi
+    if "${AQS_SNAPPER}" -c "${name}" delete-config; then
+        echo "Done. ${p} is no longer snapshotted, and its old snapshots are deleted. The folder itself is untouched."
+        return 0
+    fi
+    say_err "snapper could not remove the snapshots of ${p}."
+    return 1
+}
+
+# timeline on|off <folder or config name>
+aqs_timeline() {
+    aqs_need_root timeline
+    local want="${1:-}" target="${2:-home}" name sub line
+    case "${want}" in
+        on) want=yes ;;
+        off) want=no ;;
+        *)
+            say_err "timeline takes 'on' or 'off'."
+            return 1
+            ;;
+    esac
+    if sub="$(aqs_config_named "${target}")"; then
+        name="${target}"
+    elif line="$(aqs_config_for "$(aqs_abspath "${target}")")"; then
+        name="${line%%$'\t'*}"
+        sub="${line#*$'\t'}"
+    else
+        say_err "${target} is not being snapshotted."
+        return 1
+    fi
+    if ! "${AQS_SNAPPER}" -c "${name}" set-config "TIMELINE_CREATE=${want}"; then
+        say_err "snapper refused the change."
+        return 1
+    fi
+    if [ "${name}" = "home" ]; then
+        if [ "${want}" = "yes" ]; then
+            aqs_write_state on "set up for ${sub}"
+        else
+            aqs_write_state off "set up for ${sub}, hourly snapshots switched off with 'aq snapshot off'"
+        fi
+    fi
+    if [ "${want}" = "yes" ]; then
+        echo "Hourly snapshots of ${sub} are ON."
+    else
+        echo "Hourly snapshots of ${sub} are OFF. The ones already taken are kept until they"
+        echo "age out, and 'aq snapshot now' still works. 'aq snapshot on' switches them back on."
+    fi
+}
+
+# ==============================================================================
+# PART 4 — YOUR JOBS (no password)
+# ==============================================================================
+
+aqs_explain_add() {
+    local p="$1" kind
+    kind="$(aqs_classify_path "${p}")"
+    case "${kind}" in
+        subvolume)
+            echo "${p} can be snapshotted. 'aq snapshot add \"${p}\"' sets it up (it asks for your password once)."
+            ;;
+        missing)
+            echo "There is no folder at ${p}."
+            ;;
+        not-btrfs)
+            cat << EOF
+${p} cannot be snapshotted.
+
+It is on a drive that is not formatted btrfs (it may be exFAT, NTFS, ext4 or a
+Mac drive). Snapshots are a feature of btrfs itself, so there is no way to add
+them to this drive without reformatting it, which would erase it.
+
+What to do instead: back it up. Copy the folder to a second drive regularly,
+or use the "Backups" app (Déjà Dup) from Flathub, which can copy a folder to
+another drive or to the cloud on a schedule. A backup on a DIFFERENT drive is
+the protection a snapshot can never be.
+EOF
+            ;;
+        btrfs-folder)
+            cat << EOF
+${p} cannot be snapshotted on its own — yet.
+
+It is on btrfs, which can take snapshots, but it is an ordinary folder rather
+than a "subvolume", and btrfs only snapshots whole subvolumes. AquariusOS will
+never convert a folder for you, because doing it means moving every file in it.
+If you want to do it yourself, this is how. Close every app using the folder
+first, and READ ALL OF IT before typing anything.
+
+  1. Rename the folder out of the way (nothing is copied or deleted yet):
+         mv "${p}" "${p}.old"
+  2. Make a new, empty subvolume with the original name:
+         btrfs subvolume create "${p}"
+     (If that says "Permission denied", put 'sudo ' in front of it and then run
+         sudo chown "\$USER": "${p}"   )
+  3. Copy everything across. On btrfs, --reflink makes this nearly instant and
+     uses no extra space, because the copies share the same data on the disk:
+         cp -a --reflink=always "${p}.old/." "${p}/"
+  4. Open the new folder in Files and check your work is all there.
+  5. Only then, delete the old one:
+         rm -rf "${p}.old"
+  6. And switch snapshots on for it:
+         aq snapshot add "${p}"
+
+⚠️ THE RISK: until step 5, two copies of the name exist and it is easy to
+delete the wrong one. Step 5 is permanent — 'rm -rf' does not go to the Trash.
+If anything in steps 1-4 looks wrong, stop, and put the folder back with:
+     rmdir "${p}" ; mv "${p}.old" "${p}"
+(rmdir only works on an EMPTY folder, which is exactly the safety you want.)
+EOF
+            ;;
+    esac
+}
+
+aqs_status() {
+    local c s tl n last num date desc
+    echo "Snapshots on this computer"
+    echo
+    if [ -r "${AQS_STATE_FILE}" ]; then
+        local state detail
+        state="$(sed -n 's/^STATE=//p' "${AQS_STATE_FILE}")"
+        detail="$(sed -n 's/^DETAIL=//p' "${AQS_STATE_FILE}")"
+        case "${state}" in
+            on) echo "  Your home folder: ON — a snapshot every hour." ;;
+            off) echo "  Your home folder: set up, but hourly snapshots are OFF ('aq snapshot on' to resume)." ;;
+            not-subvolume)
+                echo "  Your home folder: NOT snapshotted."
+                echo "    ${detail}"
+                echo "    That depends on how the disk was set up when AquariusOS was installed."
+                echo "    'aq snapshot explain' says what it means and what the choices are."
+                ;;
+            not-btrfs)
+                echo "  Your home folder: NOT snapshotted."
+                echo "    ${detail}"
+                ;;
+            failed)
+                echo "  Your home folder: setting up snapshots FAILED at the last boot."
+                echo "    ${detail}"
+                echo "    Details: journalctl -b -u aquarius-snapshots-setup.service"
+                ;;
+            *) echo "  Your home folder: ${state} — ${detail}" ;;
+        esac
+    else
+        echo "  The boot-time setup has not run yet (it runs at every start-up)."
+        echo "  Right now ${AQS_HOME_SUBVOL} is: $(aqs_classify_path "${AQS_HOME_SUBVOL}")"
+    fi
+    echo
+    local any=0
+    while IFS=$'\t' read -r c s; do
+        [ -n "${c}" ] || continue
+        any=1
+        tl="$(aqs_get_setting "${c}" TIMELINE_CREATE)"
+        n=0
+        last=""
+        while IFS=$'\t' read -r num date desc; do
+            n=$((n + 1))
+            last="${date} (#${num})"
+        done < <(aqs_snapshots "${c}")
+        printf '  %-22s %s\n' "${c}" "${s}"
+        printf '  %-22s hourly: %s · %d snapshot(s) · newest: %s\n' "" \
+            "$([ "${tl}" = "no" ] && echo off || echo on)" "${n}" "${last:-none yet}"
+        printf '  %-22s browse them in Files: %s/.snapshots\n' "" "${s%/}"
+    done < <(aqs_configs)
+    if [ "${any}" -eq 0 ]; then
+        echo "  No folder is being snapshotted."
+    fi
+    echo
+    if [ -d "${AQS_HOME_SUBVOL}" ]; then
+        echo "  Free space on the home disk: $(df -h --output=avail "${AQS_HOME_SUBVOL}" 2> /dev/null | tail -n 1 | tr -d ' ')" \
+            "of $(df -h --output=size "${AQS_HOME_SUBVOL}" 2> /dev/null | tail -n 1 | tr -d ' ')."
+        echo "  Old snapshots are deleted automatically when free space drops below 20%."
+    fi
+    echo
+    echo "  ⚠️ Snapshots live on the same disk as your files. They are not a backup."
+}
+
+aqs_list() {
+    local target="${1:-${AQS_HOME_SUBVOL}}" p line name sub rel any=0
+    p="$(aqs_abspath "${target}")"
+    if ! line="$(aqs_config_for "${p}")"; then
+        echo "${p} is not inside any folder that is being snapshotted. 'aq snapshot status' lists those." >&2
+        return 1
+    fi
+    name="${line%%$'\t'*}"
+    sub="${line#*$'\t'}"
+    rel="$(aqs_rel_path "${sub}" "${p}")"
+    if [ -z "${rel}" ]; then
+        echo "Snapshots of ${sub}:"
+        echo
+        printf '  %5s  %-19s  %s\n' "#" "taken" "note"
+        while IFS=$'\t' read -r num date desc; do
+            any=1
+            printf '  %5s  %-19s  %s\n' "${num}" "${date:0:19}" "${desc}"
+        done < <(aqs_snapshots "${name}")
+        [ "${any}" -eq 1 ] || echo "  (none yet — the first arrives within the hour)"
+        echo
+        echo "Browse one in Files: ${sub%/}/.snapshots/<#>/snapshot/"
+        return 0
+    fi
+    echo "Snapshots that have ${p}:"
+    echo
+    printf '  %5s  %-19s  %-12s  %s\n' "#" "taken" "size" "last changed"
+    local f size mod
+    while IFS=$'\t' read -r num date desc; do
+        f="${sub%/}/.snapshots/${num}/snapshot/${rel}"
+        if [ -e "${f}" ]; then
+            any=1
+            size="$(du -sh -- "${f}" 2> /dev/null | cut -f1)"
+            mod="$(date -r "${f}" '+%Y-%m-%d %H:%M' 2> /dev/null)"
+            printf '  %5s  %-19s  %-12s  %s\n' "${num}" "${date:0:19}" "${size}" "${mod}"
+        fi
+    done < <(aqs_snapshots "${name}")
+    if [ "${any}" -eq 0 ]; then
+        echo "  (none of the snapshots has it — it may be newer than the oldest one, or"
+        echo "   it was created and deleted within the same hour)"
+        return 1
+    fi
+    echo
+    echo "Get one back:  aq snapshot restore \"${p}\" --from <#>"
+}
+
+aqs_now() {
+    local note="${1:-}" target="${2:-${AQS_HOME_SUBVOL}}" p line name sub num
+    [ -n "${note}" ] || note="taken by hand"
+    p="$(aqs_abspath "${target}")"
+    if ! line="$(aqs_config_for "${p}")"; then
+        echo "${p} is not being snapshotted. 'aq snapshot status' lists what is." >&2
+        return 1
+    fi
+    name="${line%%$'\t'*}"
+    sub="${line#*$'\t'}"
+    if ! num="$("${AQS_SNAPPER}" -c "${name}" create --print-number --cleanup-algorithm number \
+        --description "${note}" --userdata "by=aq" 2>&1)"; then
+        echo "Could not take a snapshot of ${sub}: ${num}" >&2
+        return 1
+    fi
+    echo "Snapshot #${num} of ${sub} taken (\"${note}\")."
+    echo "It is kept until 10 newer hand-made snapshots exist, or space runs short."
+}
+
+aqs_restore() {
+    local target="" from=""
+    while [ "$#" -gt 0 ]; do
+        case "$1" in
+            --from)
+                from="${2:-}"
+                shift 2 || shift
+                ;;
+            --from=*)
+                from="${1#--from=}"
+                shift
+                ;;
+            *)
+                target="$1"
+                shift
+                ;;
+        esac
+    done
+    if [ -z "${target}" ]; then
+        echo "Which file? For example:  aq snapshot restore ~/Documents/script.docx" >&2
+        return 1
+    fi
+    case "${from}" in
+        "" | *[!0-9]*)
+            if [ -n "${from}" ]; then
+                echo "--from needs a snapshot number, like --from 42 ('aq snapshot list FILE' shows them)." >&2
+                return 1
+            fi
+            ;;
+    esac
+    local p line name sub rel dir base
+    p="$(aqs_abspath "${target}")"
+    if ! line="$(aqs_config_for "${p}")"; then
+        echo "${p} is not inside any folder that is being snapshotted." >&2
+        return 1
+    fi
+    name="${line%%$'\t'*}"
+    sub="${line#*$'\t'}"
+    rel="$(aqs_rel_path "${sub}" "${p}")"
+    if [ -z "${rel}" ]; then
+        echo "That is the whole snapshotted folder. Restore a file or a folder inside it." >&2
+        return 1
+    fi
+    dir="$(dirname -- "${p}")"
+    base="$(basename -- "${p}")"
+    if [ ! -d "${dir}" ]; then
+        echo "The folder it lived in (${dir}) is gone too. Restore that folder first:" >&2
+        echo "    aq snapshot restore \"${dir}\"" >&2
+        return 1
+    fi
+
+    # Which snapshot. With --from, that one. Without, the newest snapshot that
+    # has the file AND whose copy differs from the file as it is now — so for a
+    # file you saved over, you get the last version before the bad save, not an
+    # identical copy of the bad one.
+    local num date desc pick="" pickdate="" src
+    while IFS=$'\t' read -r num date desc; do
+        src="${sub%/}/.snapshots/${num}/snapshot/${rel}"
+        if [ -n "${from}" ]; then
+            if [ "${num}" = "${from}" ]; then
+                pick="${num}"
+                pickdate="${date}"
+            fi
+            continue
+        fi
+        [ -e "${src}" ] || continue
+        if [ -e "${p}" ] && [ -f "${p}" ] && [ -f "${src}" ] && cmp -s -- "${src}" "${p}"; then
+            continue
+        fi
+        pick="${num}"
+        pickdate="${date}"
+    done < <(aqs_snapshots "${name}")
+
+    if [ -z "${pick}" ]; then
+        if [ -n "${from}" ]; then
+            echo "There is no snapshot #${from} of ${sub}. 'aq snapshot list \"${p}\"' shows the ones that have it." >&2
+        else
+            echo "No snapshot has a different copy of ${p}." >&2
+            echo "'aq snapshot list \"${p}\"' shows every snapshot that has it." >&2
+        fi
+        return 1
+    fi
+    src="${sub%/}/.snapshots/${pick}/snapshot/${rel}"
+    if [ ! -e "${src}" ]; then
+        echo "Snapshot #${pick} does not have ${rel}." >&2
+        return 1
+    fi
+
+    local isdir=0 n=1 newname dest
+    [ -d "${src}" ] && isdir=1
+    while :; do
+        newname="$(aqs_restored_name "${base}" "$(aqs_stamp "${pickdate}")" "${isdir}" "${n}")"
+        dest="${dir}/${newname}"
+        [ -e "${dest}" ] || [ -L "${dest}" ] || break
+        n=$((n + 1))
+    done
+    # --reflink=auto: on btrfs the copy shares the same data on the disk, so it
+    # is instant and uses no extra space until one of the two is changed.
+    # --update=none (never overwrite) as a second guard behind the loop above.
+    if ! cp -R --update=none --preserve=mode,timestamps --reflink=auto -- "${src}" "${dest}"; then
+        echo "The copy did not complete. Nothing was overwritten." >&2
+        return 1
+    fi
+    echo "Restored from snapshot #${pick} (taken ${pickdate:0:16}):"
+    echo "    ${dest}"
+    if [ -e "${p}" ]; then
+        echo "Your current ${base} was not touched."
+    fi
+}
+
+aqs_delete() {
+    local num="${1:-}" target="${2:-${AQS_HOME_SUBVOL}}" line name
+    case "${num}" in
+        "" | *[!0-9-]*)
+            echo "Which snapshot? 'aq snapshot list' shows the numbers." >&2
+            return 1
+            ;;
+    esac
+    if ! line="$(aqs_config_for "$(aqs_abspath "${target}")")"; then
+        echo "${target} is not being snapshotted." >&2
+        return 1
+    fi
+    name="${line%%$'\t'*}"
+    "${AQS_SNAPPER}" -c "${name}" delete "${num}" && echo "Snapshot ${num} deleted."
+}
+
+aqs_settings() {
+    printf '%s\n' "${AQS_SETTINGS[@]}"
+}
+
+aqs_main() {
+    local cmd="${1:-}"
+    shift || true
+    case "${cmd}" in
+        boot-setup) aqs_boot_setup ;;
+        add) aqs_add "$@" ;;
+        remove) aqs_remove "$@" ;;
+        timeline) aqs_timeline "$@" ;;
+        status) aqs_status ;;
+        list) aqs_list "$@" ;;
+        now) aqs_now "$@" ;;
+        restore) aqs_restore "$@" ;;
+        delete) aqs_delete "$@" ;;
+        classify) aqs_classify_path "$(aqs_abspath "${1:-.}")" ;;
+        abspath) aqs_abspath "${1:-.}" ;;
+        config-for) aqs_config_for "$(aqs_abspath "${1:-.}")" ;;
+        explain-add) aqs_explain_add "$(aqs_abspath "${1:-.}")" ;;
+        settings) aqs_settings ;;
+        *)
+            say_err "unknown job '${cmd}'. Use 'aq snapshot --help'."
+            return 2
+            ;;
+    esac
+}
+
+# Run only when executed, not when sourced by tests/test-snapshots.sh.
+if [ "${BASH_SOURCE[0]}" = "$0" ]; then
+    aqs_main "$@"
+    exit $?
+fi

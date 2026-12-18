@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC
+ "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<!--
+  ===========================================================================
+  org.aquariusos.snapshots.policy — changing what is snapshotted
+  ===========================================================================
+  PLAIN ENGLISH
+
+  Looking at snapshots, taking one by hand and copying a file back out of one
+  need no password at all: snapper lets members of the administrators' group
+  (`wheel`) do those directly.
+
+  CHANGING the set-up does need one, because it writes system settings in
+  /etc/snapper: adding a project folder (`aq snapshot add`), removing one and
+  deleting its snapshots (`aq snapshot remove`), and switching the hourly
+  snapshots on or off (`aq snapshot on` / `aq snapshot off`).
+
+  All of those go through ONE program, /usr/libexec/aquarius-snapshots, which
+  refuses any folder that is part of the operating system and never converts,
+  moves or deletes a folder of yours. This file is what makes the password box
+  say what it is for, instead of polkit's generic "run a program as root".
+
+  An ordinary administrator's password, remembered for a few minutes
+  (auth_admin_keep), the same as every other privileged job AquariusOS adds —
+  except Game Mode's switch, which explains its own exception.
+  ===========================================================================
+-->
+<policyconfig>
+
+  <vendor>AquariusOS</vendor>
+  <vendor_url>https://github.com/stoneharborent</vendor_url>
+
+  <action id="org.aquariusos.snapshots.manage">
+    <description>Change which folders get automatic snapshots</description>
+    <message>Authentication is required to change the snapshot settings</message>
+    <icon_name>document-revert</icon_name>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/aquarius-snapshots</annotate>
+  </action>
+
+</policyconfig>
