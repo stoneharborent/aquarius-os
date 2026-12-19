@@ -1022,6 +1022,50 @@ fi
 AQ_SCHEMA_TEST="$(mktemp -d)"
 cp "${SCHEMA_DIR}"/*.gschema.xml "${AQ_SCHEMA_TEST}/"
 cp "${SCHEMA_DIR}"/*.enums.xml "${AQ_SCHEMA_TEST}/" 2> /dev/null || true
+
+# ------------------------------------------------------------------------------
+# The GNOME 51 defaults (2026-12-18): do these settings really exist HERE?
+# ------------------------------------------------------------------------------
+# zz1-aquarius-50-gnome51 names two settings that are new or newly used in
+# GNOME 51. If one is missing, --strict below would stop the build with a
+# message that names the setting but not what to do about it. So the copy is
+# compiled ONCE WITHOUT our files first and asked directly, and a missing
+# setting gets a sentence naming the fallback. Full story:
+# docs/restart/gnome-51-defaults.md.
+glib-compile-schemas "${AQ_SCHEMA_TEST}"
+# aq_g51_need <schema> <key> "<fallback>" [<word the setting must accept>...]
+aq_g51_need() {
+    local schema="$1" key="$2" fallback="$3" keys range word
+    shift 3
+    keys="$(gsettings --schemadir "${AQ_SCHEMA_TEST}" list-keys "${schema}" 2> /dev/null || true)"
+    if ! grep -qx -- "${key}" <<< "${keys}"; then
+        bad "GNOME 51 default: ${schema} has no setting called '${key}' in this image. Fallback: ${fallback}"
+        return
+    fi
+    range="$(gsettings --schemadir "${AQ_SCHEMA_TEST}" range "${schema}" "${key}" 2> /dev/null || true)"
+    for word in "$@"; do
+        if grep -qx -- "'${word}'" <<< "${range}"; then
+            ok "${schema} ${key} accepts '${word}'"
+        else
+            bad "GNOME 51 default: ${schema} ${key} does not accept '${word}' (it accepts: $(tr '\n' ' ' <<< "${range}")). Fallback: ${fallback}"
+        fi
+    done
+    ok "${schema} really has '${key}'"
+}
+if aq_have gsettings; then
+    aq_g51_need org.gnome.desktop.peripherals.touchpad send-events \
+        "delete the [org.gnome.desktop.peripherals.touchpad] block from zz1-aquarius-50-gnome51.gschema.override" \
+        enabled disabled disabled-on-external-mouse
+    aq_g51_need org.gnome.desktop.a11y.interface reduced-motion \
+        "delete the [org.gnome.desktop.a11y.interface] blocks from zz1-aquarius-50-gnome51 and zz1-aquarius-91-gnome51-handheld, and on the handheld set org.gnome.desktop.interface enable-animations=false instead (the old, all-or-nothing switch)" \
+        no-preference reduce
+    aq_g51_need org.gnome.desktop.interface enable-animations \
+        "delete the enable-animations line from zz1-aquarius-50-gnome51.gschema.override"
+else
+    bad "gsettings is not in this image, so the GNOME 51 settings could not be looked up"
+fi
+rm -f "${AQ_SCHEMA_TEST}/gschemas.compiled"
+
 cp "${SCHEMA_DIR}"/zz1-aquarius-*.gschema.override "${AQ_SCHEMA_TEST}/"
 if ! glib-compile-schemas --strict "${AQ_SCHEMA_TEST}"; then
     echo "AQUARIUS ERROR: one of the AquariusOS override files is wrong." >&2
@@ -1068,6 +1112,12 @@ if aq_have gsettings; then
     want org.gnome.shell.extensions.dash-to-dock dock-fixed "true"
     want org.gnome.shell.extensions.dash-to-dock intellihide "false"
     want org.gnome.shell.extensions.dash-to-dock extend-height "false"
+    # The GNOME 51 defaults (zz1-aquarius-50-gnome51, 2026-12-18). The handheld
+    # changes reduced-motion to 'reduce' later, in 78-handheld.sh, and checks
+    # that there; at this point in the build every image says no-preference.
+    want org.gnome.desktop.peripherals.touchpad send-events "'disabled-on-external-mouse'"
+    want org.gnome.desktop.a11y.interface reduced-motion "'no-preference'"
+    want org.gnome.desktop.interface enable-animations "true"
 
     echo "  ---- for the log ----"
     GSETTINGS_BACKEND=memory gsettings get org.gnome.desktop.background picture-uri || true
@@ -1251,7 +1301,49 @@ for tool in ffmpeg ffprobe; do
 done
 
 # ==============================================================================
-# 7b. Card offload — copy a camera card, check every file, sort it by day
+# 7b. PDFs open in Papers (GNOME 51 default, Royce 2026-12-18)
+# ==============================================================================
+# Papers is GNOME's PDF reader (installed in step 40), and in GNOME 51 it can
+# put a drawn signature on a document. /etc/xdg/mimeapps.list names it as the
+# app for PDFs so a double-click never lands in a browser or an image viewer
+# that happens to claim PDFs too.
+#
+# Like step 65 does for the installer, this asks the desktop's OWN tool what a
+# double-click would open, with a throwaway home folder so nobody's personal
+# choice gets in the way — reading our own file back would prove nothing.
+say "Double-clicking a PDF opens Papers"
+AQ_PAPERS_ENTRY=org.gnome.Papers.desktop
+if [ -r "/usr/share/applications/${AQ_PAPERS_ENTRY}" ]; then
+    ok "/usr/share/applications/${AQ_PAPERS_ENTRY} is installed"
+else
+    bad "/usr/share/applications/${AQ_PAPERS_ENTRY} does not exist — the papers package names its menu entry differently now. It ships: $(rpm -ql papers 2> /dev/null | grep '/applications/.*\.desktop$' | tr '\n' ' '). Put that name in /etc/xdg/mimeapps.list and here."
+fi
+aq_file_has /etc/xdg/mimeapps.list "^application/pdf=${AQ_PAPERS_ENTRY}$" \
+    "/etc/xdg/mimeapps.list names Papers for PDFs"
+if aq_have xdg-mime; then
+    AQ_PDF_HOME="$(mktemp -d)"
+    AQ_PDF_DATA="$(mktemp -d)"
+    # application/pdf only: application/x-pdf (also in mimeapps.list) is an
+    # old alias the desktop folds into application/pdf before it looks.
+    aq_answer="$(XDG_CURRENT_DESKTOP=GNOME \
+        XDG_CONFIG_HOME="${AQ_PDF_HOME}" \
+        XDG_DATA_HOME="${AQ_PDF_DATA}" \
+        XDG_CONFIG_DIRS=/etc/xdg \
+        XDG_DATA_DIRS=/usr/local/share:/usr/share \
+        HOME="${AQ_PDF_HOME}" \
+        xdg-mime query default application/pdf 2> /dev/null || true)"
+    if [ "${aq_answer}" = "${AQ_PAPERS_ENTRY}" ]; then
+        ok "application/pdf opens with Papers"
+    else
+        bad "application/pdf opens with '${aq_answer:-nothing}', not ${AQ_PAPERS_ENTRY}"
+    fi
+    rm -rf "${AQ_PDF_HOME}" "${AQ_PDF_DATA}"
+else
+    bad "xdg-mime is not in this image, so the PDF default could not be asked"
+fi
+
+# ==============================================================================
+# 7c. Card offload — copy a camera card, check every file, sort it by day
 # ==============================================================================
 # Added 2026-12-18 (Royce approved). Plug in the card from the Nikon ZR, the
 # RED Komodo-X, a phone or a drone, and it is copied into

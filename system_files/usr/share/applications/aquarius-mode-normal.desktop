@@ -1,0 +1,15 @@
+# Normal Mode — one click: runs `aq mode normal` and shows a notification of what changed.
+# Built by build_files/86-modes.sh. Guide: docs/restart/modes.md
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Normal Mode
+GenericName=Default Profile
+Comment=Leave Edit Mode or Play Mode and put every setting back as it was
+Exec=/usr/libexec/aquarius-mode normal --notify
+TryExec=/usr/libexec/aquarius-mode
+Icon=aquarius-settings
+Terminal=false
+StartupNotify=false
+Categories=Settings;
+Keywords=normal;balanced;default;reset;restore;leave;mode;power;notifications;
