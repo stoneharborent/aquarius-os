@@ -1,0 +1,37 @@
+# =============================================================================
+# aquarius-mode-awake.service — keep the computer awake while a mode is on
+# =============================================================================
+# PLAIN ENGLISH
+#
+# Edit Mode and Play Mode both promise "this computer will not go to sleep by
+# itself while I am in the middle of something". This service is how. It holds
+# two "please don't" requests for as long as it runs — one to GNOME (no
+# automatic suspend, and in Play Mode no screen blanking) and one to the system
+# itself — and lets go of both the moment it stops.
+#
+# It is started and stopped by /usr/libexec/aquarius-mode (`aq mode …`), never
+# by itself. It is a service, rather than something the terminal runs, so that
+# closing the terminal or the launcher does not end the hold.
+#
+# ⚠️ IT CANNOT OUTLIVE YOUR LOGIN. PartOf=graphical-session.target stops it when
+# you log out, and nothing starts it at boot. ConditionPathExists makes it
+# refuse to start at all unless a mode wrote its "keep awake" note in
+# $XDG_RUNTIME_DIR (%t), which is emptied at logout and gone after a restart.
+#
+# ⚠️ It never blocks YOU. Choosing Suspend or Power Off from the menu still
+# works straight away, with no password — see keep_awake_argv() in
+# /usr/libexec/aquarius-mode for why it holds 'idle' and not 'sleep'.
+#
+# Guide: docs/restart/modes.md
+# =============================================================================
+[Unit]
+Description=Keep this computer awake while Edit Mode or Play Mode is on
+Documentation=https://github.com/stoneharborent/aquarius-os/blob/main/docs/restart/modes.md
+PartOf=graphical-session.target
+After=graphical-session.target
+ConditionPathExists=%t/aquarius/keep-awake
+
+[Service]
+Type=simple
+ExecStart=/usr/libexec/aquarius-mode keep-awake
+Restart=no
