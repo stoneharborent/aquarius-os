@@ -1,0 +1,32 @@
+# ==============================================================================
+# AquariusOS — look every 20 minutes for a downloaded update
+# ==============================================================================
+# PLAIN ENGLISH
+#
+# This WAITS, and starts aquarius-update-notes.service now and then. That job
+# asks the computer itself (not the internet) whether a new version is waiting
+# for a restart — a question that costs a fraction of a second — and sends one
+# notification per new version.
+#
+#   OnStartupSec=3min      Not the moment you log in; a little after.
+#   OnUnitActiveSec=20min  Then every 20 minutes. GNOME Software downloads
+#                          updates in the background at any time of day, so a
+#                          once-a-day check would tell you hours late.
+#
+# ⚠️ SWITCHED ON FROM /usr, NOT /etc — see build_files/aq-lib.sh,
+# aq_unit_is_on_from_usr. To turn it off on one machine:
+#     systemctl --user mask aquarius-update-notes.timer
+# ==============================================================================
+
+[Unit]
+Description=Look every 20 minutes for a downloaded AquariusOS update
+Documentation=https://github.com/stoneharborent/aquarius-os/blob/main/docs/restart/updater.md
+
+[Timer]
+OnStartupSec=3min
+OnUnitActiveSec=20min
+RandomizedDelaySec=30s
+Unit=aquarius-update-notes.service
+
+[Install]
+WantedBy=timers.target

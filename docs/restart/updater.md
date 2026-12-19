@@ -140,6 +140,130 @@ updates replace the system, not your work.
 
 ---
 
+## See what changed before you restart
+
+*Added 2026-12-18.*
+
+### What it does
+
+When an update has been downloaded — by GNOME Software, by **Check for
+Update**, or by `aq update apply` — it waits on the disk and only takes over
+when you restart. **What's New in AquariusOS** shows you what is in it *before*
+you restart:
+
+* the version you have now, an arrow, and the version you will restart into;
+* the list of changes made since the version you have now (newest first, each
+  with its date and its change number, like `#45`);
+* which programs inside the system changed: how many were updated, added or
+  removed, and a line for each of the ones worth knowing about — the Linux
+  kernel, the graphics drivers (Mesa, and NVIDIA on the NVIDIA image), GNOME
+  Shell, Mutter, FFmpeg, PipeWire and Flatpak;
+* two buttons: **Restart now** and **Later**.
+
+If nothing is waiting, it says **"You're up to date — here's what's in this
+version"** and shows the recent changes in the version you are using.
+
+**Looking never asks for a password.** It only reads.
+
+### How to use it, click by click
+
+**When a notification appears:**
+
+1. A notification slides in at the top of the screen: **"Update ready — see
+   what's new"**. (It comes at most once for each update, a few minutes after
+   the update finishes downloading.)
+2. Click **See what's new** on the notification. If you missed it, click the
+   clock at the top of the screen — it stays in the list there, and its button
+   works, for an hour. After that, open What's New from the apps (below).
+3. Read the window. Scroll down for the list of programs that changed.
+4. Click **Restart now** to finish the update straight away, or **Later** to
+   carry on working. Later is a real option: the update simply waits, and
+   applies the next time the computer restarts for any reason.
+
+**Any time, from the apps:**
+
+1. Press the **Super** key (the one with the Windows or Command symbol) to see
+   your apps.
+2. Type **What's New** and press **Enter**.
+
+**From Check for Update:** when it says **Update ready**, there is a **See
+what's new** button under **Restart now**.
+
+**In a terminal:** `aq update notes` opens the window;
+`aq update notes --print` prints the same thing as text.
+
+### Where the list comes from
+
+Every AquariusOS image carries a small file,
+`/usr/share/aquarius/release-notes.json` (and a readable copy beside it,
+`release-notes.md`), written when the image is built. It holds the image's
+version, the exact change it was built from, and the titles of the last ~40
+changes. The window reads that file from **inside the waiting update** and
+lists only the entries newer than the version you have.
+
+Three honest messages you may see instead of a list:
+
+| It says | It means |
+| --- | --- |
+| **No AquariusOS changes — this update refreshes the programs underneath** | The update was built from the same AquariusOS change as yours; only Fedora's packages inside it are newer. The program list below still shows those. |
+| **Recent changes (your current version has no notes, so some may already be on your computer)** | You are on a version from before What's New existed (before 18 December 2026). After this update it will be exact. |
+| **Notes unavailable** | That image was built on a computer without the project's history (for example a local test build). Nothing is wrong with it. |
+
+### How to turn the notification off (and back on)
+
+The window itself is never in the way — it only opens when you open it. To stop
+the **notification**:
+
+```
+systemctl --user mask aquarius-update-notes.timer
+```
+
+To turn it back on:
+
+```
+systemctl --user unmask aquarius-update-notes.timer
+```
+
+(`disable` will not work — the switch is part of the operating system, so an
+update would put it back. `mask` is the off switch that sticks.)
+
+### Bench list — check after updating to an image that has this
+
+1. Press **Super**, type **What's New**, press **Enter**. The window opens and
+   says **"You're up to date — here's what's in this version"**, with your
+   version and a list of recent changes (not "Notes unavailable").
+2. In a terminal, run `cat /usr/share/aquarius/release-notes.md` — it starts
+   with `# What's new in AquariusOS` and lists changes with dates.
+3. When the next update downloads (GNOME Software → Updates → Download, or
+   `aq update apply`), wait up to ~20 minutes: **one** "Update ready — see
+   what's new" notification appears. Click **See what's new**.
+4. The window shows *your version → the new version*, only the changes newer
+   than yours, and a **Programs inside the system** section with counts (and a
+   **Linux kernel** line if the kernel changed). No password was asked for at
+   any point.
+5. Click **Later**. Wait another 20+ minutes: **no second notification** for
+   the same update.
+6. Open **Check for Update** from the Aquarius logo menu: on **Update ready**
+   there is a **See what's new** button that opens the same window. Then
+   **Restart now** and confirm the new version boots.
+
+### Troubleshooting
+
+* **No notification ever came.** Run `systemctl --user status
+  aquarius-update-notes.timer` — it should say `active (waiting)`. If it says
+  `masked`, unmask it (above). Run `aq update notes --print`: if it says
+  "Update ready", the update is there and the notification was already shown
+  once (it is never repeated — see the clock's notification list).
+* **"The detailed list of changed programs is not available."** The system
+  would not answer the package comparison. The change list above it is still
+  right. The **Details** section at the bottom of the window shows the exact
+  question and answer.
+* **The window says "What's in this version" instead of "Update ready", but
+  GNOME Software says an update is waiting.** Open **Details** at the bottom of
+  the window and send Claude what it says.
+
+---
+
 ## For whoever maintains this
 
 * The window and the terminal are **one program**:
@@ -154,5 +278,18 @@ updates replace the system, not your work.
 * Applying is unchanged and stays unchanged: `pkexec bootc upgrade`, one prompt.
 * Step `build_files/77-updater.sh` checks all of it in the image and runs the
   test there.
+* **What's New** (2026-12-18) is `system_files/usr/libexec/aquarius-update-notes`
+  (window, `--print`, `--notify`, `--dry-run`), its menu entry
+  `aquarius-update-notes.desktop`, and the user timer/service
+  `aquarius-update-notes.{timer,service}` (every 20 minutes; remembers the
+  announced update's checksum in `~/.local/state/aquarius/update-notes-announced`).
+  The notes are made on the build machine by `build_files/release-notes-source.py`
+  (`git log --first-parent`, merge commits shown by their pull-request title),
+  passed by `just build` as the build setting `AQ_RELEASE_NOTES`, and written and
+  read back by `build_files/77-update-notes.sh`. CI checks out 60 commits so the
+  list is full. The waiting version's notes are read from
+  `/ostree/deploy/<osname>/deploy/<checksum>.<serial>/usr/share/aquarius/release-notes.json`
+  (falling back to `ostree cat`); programs from `rpm-ostree db diff --format=json`.
+  Tests: `tests/test-update-notes.py` with the `rpm-ostree-*.fixture` files.
 * Nothing a person reads may name another Linux or the tools underneath. Those
   names belong only in the collapsed **Details** log.
