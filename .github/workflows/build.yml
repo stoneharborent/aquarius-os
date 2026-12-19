@@ -480,6 +480,10 @@ on:
       # note) to fedora-45. Same arrangement as every side branch: builds and
       # checks, never publishes.
       - fix/f45-port-sushi
+      # Fedora 45 feature branches (2026-12-18): GNOME 51 defaults and the new
+      # creator features. Same arrangement as every side branch: builds and
+      # checks, never publishes.
+      - 'feat/f45-*'
     paths-ignore:
       - '**/*.md'
   workflow_dispatch:
@@ -648,6 +652,18 @@ jobs:
       # finished image; "it appears and it flips the setting" is a bench test.
       - name: Check the Mac-or-Windows switch
         run: ./tests/test-keys-toggle.sh
+
+      # ------------------------------------------------------------------------
+      # The five GNOME 51 defaults (2026-12-18)
+      # ------------------------------------------------------------------------
+      # Seconds: the override files compile with --strict and layer the right
+      # way (the handheld's file wins), Bazaar is on both app lists, and PDFs
+      # go to Papers. The build itself checks the settings exist in GNOME 51.
+      # Guide: docs/restart/gnome-51-defaults.md.
+      - name: Check the GNOME 51 defaults
+        run: |
+          sudo apt-get install -y libglib2.0-bin
+          ./tests/test-gnome51-defaults.sh
 
       # ------------------------------------------------------------------------
       # `aq decky` tells the truth before it changes anything
@@ -7217,6 +7233,7 @@ jobs:
                      /usr/libexec/aquarius-handheld-status \
                      /usr/share/aquarius/gaming/handheld.txt \
                      /usr/share/glib-2.0/schemas/zz1-aquarius-90-handheld.gschema.override \
+                     /usr/share/glib-2.0/schemas/zz1-aquarius-91-gnome51-handheld.gschema.override \
                      /etc/xdg/autostart/aquarius-handheld-input.desktop \
                      /usr/libexec/aquarius-handheld-input \
                      /usr/libexec/aquarius-ally-rings \

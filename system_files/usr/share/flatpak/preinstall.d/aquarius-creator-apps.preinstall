@@ -254,6 +254,18 @@ Branch=stable
 [Flatpak Preinstall com.google.Chrome]
 Branch=stable
 
+# Bazaar — a second app store, for Flatpak apps only (GNOME 51, Royce
+# 2026-12-18). It joined GNOME Circle in GNOME 51: fast, built for browsing
+# Flathub, and good at showing what an app is allowed to touch before you
+# install it. It sits BESIDE GNOME Software, not instead of it: GNOME Software
+# stays the place that updates AquariusOS itself (docs/restart/updater.md), and
+# both stores see and update the same Flatpak apps. Ticked in the chooser.
+# Not pinned to the dock — a Flatpak's menu entry does not exist while the image
+# is built (see the note in zz1-aquarius-20-shell.gschema.override).
+# Id checked against Flathub on 2026-12-18 (runtime org.gnome.Platform 51).
+[Flatpak Preinstall io.github.kolunmi.Bazaar]
+Branch=stable
+
 
 # ==============================================================================
 # GAMING

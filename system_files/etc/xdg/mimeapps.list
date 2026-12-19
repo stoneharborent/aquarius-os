@@ -64,3 +64,11 @@ application/x-aquarius-run-installer=aquarius-installer.desktop
 application/vnd.snap=aquarius-installer.desktop
 application/x-apple-diskimage=aquarius-installer.desktop
 application/x-apple-installer-package=aquarius-installer.desktop
+
+# PDFs open in Papers, GNOME's PDF reader — which in GNOME 51 can also put a
+# drawn signature on a document (right-click the page → signature). Named here
+# so a browser or other app that also claims PDFs never wins the double-click.
+# Checked by build_files/50-aquarius-desktop.sh; guide:
+# docs/restart/gnome-51-defaults.md. (application/x-pdf is an old alias.)
+application/pdf=org.gnome.Papers.desktop
+application/x-pdf=org.gnome.Papers.desktop

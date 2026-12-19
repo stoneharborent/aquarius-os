@@ -40,6 +40,8 @@ you're already on it.
 
 Tick each one. If any fails, stop and say which one.
 
+> **Also:** the five GNOME 51 defaults have their own short list — see the bench list in [`gnome-51-defaults.md`](gnome-51-defaults.md).
+
 | # | What to do | It passes when |
 |---|---|---|
 | 1 | Run `~/ComfyUI/venv/bin/python "/run/media/rorobeckley/Internal Drive/Workflow/Branches/Animation/MoCap/Processing/gpu_stress.py"` | it prints **PASS** |
