@@ -1,0 +1,15 @@
+# Play Mode — one click: runs `aq mode play` and shows a notification of what changed.
+# Built by build_files/86-modes.sh. Guide: docs/restart/modes.md
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Play Mode
+GenericName=Gaming Profile
+Comment=Full power, Do Not Disturb, background updates paused, screen stays on — for games on the desktop
+Exec=/usr/libexec/aquarius-mode play --notify
+TryExec=/usr/libexec/aquarius-mode
+Icon=aquarius-console
+Terminal=false
+StartupNotify=false
+Categories=Settings;
+Keywords=play;game;gaming;steam;performance;do not disturb;dnd;quiet;mode;power;

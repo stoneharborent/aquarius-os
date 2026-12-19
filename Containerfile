@@ -1029,6 +1029,16 @@ RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     --mount=type=cache,dst=/var/cache/libdnf5 \
     /ctx/build_files/85-snapshots.sh
+# 7p. Edit Mode, Play Mode and Normal — one click each (2026-12-18). Three
+#     app-grid icons and `aq mode edit|play|normal|status`: performance power
+#     profile, Do Not Disturb, our background jobs held, no automatic suspend,
+#     and Normal puts every setting back exactly. "Play Mode", not "Game Mode",
+#     because Game Mode is already Steam on the whole screen (7f). Plain files
+#     from step 50; this step checks them and runs tests/test-modes*.
+#     Guide: docs/restart/modes.md
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    --mount=type=cache,dst=/var/cache/libdnf5 \
+    /ctx/build_files/86-modes.sh
 
 # 8. The boot path: the Aquarius splash screen, the name in the boot menu, the
 #    text login banners, and then a rebuild of the boot ramdisk so that all of
@@ -1044,6 +1054,20 @@ RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     --mount=type=cache,dst=/var/cache/libdnf5 \
     /ctx/build_files/80-boot-branding.sh
+
+# 8b. What's New (2026-12-18). Writes this image's release notes — the recent
+#     changes, handed in by `just build` as AQ_RELEASE_NOTES (empty with no git
+#     history: the notes then say "notes unavailable") — to
+#     /usr/share/aquarius/release-notes.json, and checks the What's New window,
+#     its menu entry, its notification timer and `aq update notes`.
+#
+#     ⚠️ KEEP THIS NEAR THE END. AQ_RELEASE_NOTES changes with every commit, and
+#     every step after the ARG line is redone when it changes. Here, that is
+#     only this step and the cleanup. After step 7 (image-info.json) and step 5
+#     (its files).
+ARG AQ_RELEASE_NOTES=
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    AQ_RELEASE_NOTES="${AQ_RELEASE_NOTES}" /ctx/build_files/77-update-notes.sh
 
 # 9. Cleanup. Every temporary file the build made is swept up.
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \

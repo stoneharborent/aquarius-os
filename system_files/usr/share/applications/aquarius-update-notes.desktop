@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=What's New in AquariusOS
+GenericName=Release Notes
+Comment=See what changed in AquariusOS, and in an update before you restart into it
+Exec=/usr/libexec/aquarius-update-notes
+TryExec=/usr/libexec/aquarius-update-notes
+Icon=aquarius-settings
+Terminal=false
+StartupNotify=true
+StartupWMClass=org.aquariusos.UpdateNotes
+Categories=System;
+Keywords=update;updates;release;notes;changes;changelog;new;version;

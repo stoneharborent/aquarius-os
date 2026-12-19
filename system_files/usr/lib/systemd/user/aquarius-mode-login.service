@@ -1,0 +1,40 @@
+# =============================================================================
+# aquarius-mode-login.service — a mode never survives a restart
+# =============================================================================
+# PLAIN ENGLISH
+#
+# When you switch Edit Mode or Play Mode on, AquariusOS writes down what your
+# settings were so that Normal can put them back. If you restart (or log out)
+# while a mode is on, GNOME remembers Do Not Disturb and the power profile on
+# its own — so without this, you would come back to a computer that is still
+# half in Edit Mode with nothing saying so.
+#
+# This runs once at every login. If it finds those written-down values but no
+# mode switched on (the "which mode" note lives in a folder a restart empties),
+# it puts everything back, exactly as `aq mode normal` would. Otherwise it does
+# nothing. It takes a fraction of a second.
+#
+# ⚠️ Switched on from /usr, like every AquariusOS service — see the note in
+# build_files/aq-lib.sh. To stop it on one machine:
+#     systemctl --user mask aquarius-mode-login.service
+#
+# ConditionUser lines: keep the login screen itself (a GNOME Shell too, run as
+# `gdm-greeter` on GDM 50+) from running it — the same two lines and the same
+# reason as aquarius-game-tidy.service.
+# =============================================================================
+[Unit]
+Description=Put back settings a restart left in Edit Mode or Play Mode
+Documentation=https://github.com/stoneharborent/aquarius-os/blob/main/docs/restart/modes.md
+After=graphical-session.target
+PartOf=graphical-session.target
+ConditionUser=!@system
+ConditionUser=!gdm-greeter
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/aquarius-mode login
+# Never a red "failed" at login for something this small.
+SuccessExitStatus=0 1
+
+[Install]
+WantedBy=graphical-session.target
