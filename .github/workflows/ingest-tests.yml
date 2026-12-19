@@ -69,6 +69,13 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ffmpeg libheif-examples
 
+      # The card offload uses xxHash64 when the xxhash library is there (the
+      # AquariusOS image ships python3-xxhash) and BLAKE2b otherwise. Installed
+      # here so the xxh64 path is tested too; the BLAKE2b path is forced by the
+      # tests themselves.
+      - name: Install the xxhash library (card offload checksums)
+        run: python3 -m pip install xxhash
+
       - name: Show tool versions
         run: |
           ffmpeg -version | head -1

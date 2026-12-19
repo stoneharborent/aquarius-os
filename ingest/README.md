@@ -60,6 +60,27 @@ helper behind it is `/usr/libexec/aquarius-ingest-watch`, and the one thing wort
 in it is the stability check — nothing is touched until its size has stopped changing for
 three seconds, because a folder "changes" the moment a copy *starts*.
 
+**Offloading a camera card** (added 2026-12-18). A separate job of the same tool:
+copy a whole card to `~/Videos/Offload/<day filmed>/<card name>/`, read every copy
+back and compare its checksum with the card, and write `offload-manifest.csv` plus an
+`xxhsum -c`/`b2sum -c` checksum list beside it. The card is never written to;
+nothing on the computer is overwritten (identical → skipped, different → `-2`); a
+RED `.RDC` clip folder is always copied whole. Plugging a card in asks *"Camera card
+detected — Offload?"* (it never copies without a click), and Files offers **Offload
+Card** on a card's top folder.
+
+```bash
+aq ingest offload /run/media/$USER/NIKON_ZR
+aq ingest offload --dry-run --to /run/media/$USER/Shuttle /run/media/$USER/RED_A001
+aq ingest offload --then-editor-ready /run/media/$USER/PHONE
+aq ingest offload auto on|off|status
+```
+
+The pieces: `aq_ingest/offload.py` (tests: `tests/test_offload.py`), the
+notification watcher `/usr/libexec/aquarius-card-offload-watch` and its user service
+`aquarius-card-offload.service`, and the "Offload Card" item in the Files extension.
+Beginner guide: [`../docs/restart/card-offload.md`](../docs/restart/card-offload.md).
+
 **The terminal way**, which is the same tool with the same options:
 
 ```bash

@@ -44,6 +44,7 @@
 #
 #     aq ingest FILE…         make camera files editable
 #     aq ingest watch on      watch ~/Videos/Ingest and do it automatically
+#     aq ingest offload CARD  copy a camera card here, verified, sorted by day
 #
 #     aq codecs               which pro video formats this machine can open/make
 #     aq red status|setup     pictures for RED .R3D clips in Files
@@ -131,6 +132,16 @@ USAGE
     aq ingest watch off Stop watching.
     aq ingest watch status
                         Is it watching, what, and what happened last.
+
+    aq ingest offload CARD
+                        Copy a camera card to ~/Videos/Offload, sorted by the
+                        day it was filmed, checking every file against the
+                        card. The card is never changed. Add --dry-run to see
+                        what it would copy, --to FOLDER to put it elsewhere.
+    aq ingest offload auto on|off|status
+                        The "Camera card detected — Offload?" question when
+                        you plug a card in. On by default; it never copies
+                        anything until you click.
 
     aq apps list        Every app on this computer, and the ones AquariusOS
                         suggests. 'aq apps install <id>' adds one you skipped.
@@ -1425,7 +1436,16 @@ aq ingest — make camera files open in a video editor
     aq ingest watch off        Stop watching.
     aq ingest watch status     Is it watching, what, and what happened last.
 
-    The same job is on the right-click menu in Files, as "Make Editor-Ready".
+    aq ingest offload CARD     Copy a camera card to ~/Videos/Offload/<day>/,
+                               checking every file. The card is never changed.
+                               Options: --dry-run, --to FOLDER,
+                               --then-editor-ready.
+    aq ingest offload auto on|off|status
+                               Ask "Camera card detected — Offload?" when a
+                               card is plugged in (on by default).
+
+    The same jobs are on the right-click menu in Files, as "Make Editor-Ready"
+    and (on a camera card) "Offload Card".
     For everything aq-ingest can do:  aq-ingest --help
 EOF
 }
@@ -1473,6 +1493,14 @@ ingest() {
         watch)
             shift
             ingest_watch "$@"
+            return
+            ;;
+        offload)
+            # The card offload. aq-ingest has its own "offload" job with its
+            # own options (and "offload auto on|off|status"), so this is a
+            # plain hand-over, written out only so it is easy to find.
+            shift
+            "${AQ_INGEST_CMD}" offload "$@"
             return
             ;;
     esac

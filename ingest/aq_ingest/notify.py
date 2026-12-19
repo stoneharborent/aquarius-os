@@ -299,6 +299,11 @@ class Notifier:
     desktop anywhere in sight.
     """
 
+    #: The tag that makes a desktop collapse this run's messages into one. The card
+    #: offload uses its own, so that "Offloaded — you can eject it" is not swallowed by
+    #: the Make Editor-Ready run that may follow it straight away.
+    sync_tag = SYNCHRONOUS_TAG
+
     def __init__(
         self,
         *,
@@ -545,7 +550,7 @@ class Notifier:
             # notification asks never to expire, so it would have sat there at 60%
             # for ever with the "editor-ready" message beside it. Tagged, the last
             # message replaces the bar, exactly as it does through --replace-id.
-            argv.append(f"--hint=string:{SYNCHRONOUS_HINT}:{SYNCHRONOUS_TAG}")
+            argv.append(f"--hint=string:{SYNCHRONOUS_HINT}:{self.sync_tag}")
             if progress is not None:
                 argv.append(f"--hint=int:{VALUE_HINT}:{max(0, min(100, int(progress)))}")
         if self._notification_id:

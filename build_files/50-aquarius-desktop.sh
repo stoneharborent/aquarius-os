@@ -1343,6 +1343,204 @@ else
 fi
 
 # ==============================================================================
+# 7c. Card offload — copy a camera card, check every file, sort it by day
+# ==============================================================================
+# Added 2026-12-18 (Royce approved). Plug in the card from the Nikon ZR, the
+# RED Komodo-X, a phone or a drone, and it is copied into
+# ~/Videos/Offload/<day filmed>/<card>/, every copy READ BACK and compared with
+# the card before it gets its real name, and a manifest of checksums written
+# beside it. The card itself is never written to. Four pieces:
+#
+#   1. aq_ingest/offload.py — the copying and checking, reached as
+#      `aq-ingest offload` and `aq ingest offload`. It arrived with the rest of
+#      the package in section 7.
+#   2. python3-xxhash — the fast checksum (xxHash64, the one the film
+#      industry's ASC MHL uses). Without it offload still works, with BLAKE2b
+#      from Python's own library, just several times slower on a big card —
+#      so it is installed here and its absence stops the build.
+#   3. /usr/libexec/aquarius-card-offload-watch and its user service — the
+#      "Camera card detected — Offload?" notification. ON by default, because
+#      it only ever ASKS: nothing is copied until a button is clicked.
+#   4. "Offload Card" in the Files right-click menu, in the same extension file
+#      as "Make Editor-Ready" (checked in section 7 above).
+#
+# Beginner guide: docs/restart/card-offload.md
+say "Card offload: the fast checksum library"
+aq_dnf install python3-xxhash
+aq_installed python3-xxhash
+if python3 -c 'import xxhash; assert xxhash.xxh64(b"aquarius").hexdigest()' 2> /dev/null; then
+    ok "Python can use xxHash64"
+else
+    bad "python3-xxhash is installed but 'import xxhash' fails — offload would fall back to the slow checksum"
+fi
+if python3 -c 'from aq_ingest import offload; import sys; sys.exit(0 if offload.best_algorithm() == "xxh64" else 1)'; then
+    ok "offload chooses xxh64 in this image"
+else
+    bad "aq_ingest.offload does not choose xxh64 here — see the line above"
+fi
+
+say "Card offload: a real offload of two fake cards, read back"
+if /usr/bin/aq-ingest offload --help > /dev/null; then
+    ok "'aq-ingest offload --help' runs"
+else
+    bad "'aq-ingest offload --help' fails — the offload job cannot start"
+fi
+AQ_OFF="$(mktemp -d)"
+aq_off_put() { # <file> <text> <date>
+    mkdir -p "$(dirname "$1")"
+    printf '%s' "$2" > "$1"
+    touch -d "$3" "$1"
+}
+AQ_NIKON="${AQ_OFF}/cards/NIKON_ZR"
+AQ_RED="${AQ_OFF}/cards/RED_A001"
+AQ_CLIP="A001_1218AB.RDM/A001_C001_1218XY.RDC"
+aq_off_put "${AQ_NIKON}/DCIM/100NZ_ZR/DSC_0001.NEV" "nraw one" "2026-12-01 12:00"
+aq_off_put "${AQ_NIKON}/DCIM/100NZ_ZR/DSC_0002.MOV" "mov two" "2026-12-02 12:00"
+aq_off_put "${AQ_NIKON}/NIKON/SETTINGS.BIN" "settings" "2026-12-01 12:00"
+aq_off_put "${AQ_RED}/${AQ_CLIP}/A001_C001_1218XY_001.R3D" "r3d part one" "2026-12-01 23:50"
+aq_off_put "${AQ_RED}/${AQ_CLIP}/A001_C001_1218XY_002.R3D" "r3d part two" "2026-12-02 00:10"
+find "${AQ_OFF}/cards" -printf '%p %s %T@ %m\n' | sort > "${AQ_OFF}/cards-before.txt"
+AQ_OFF_DEST="${AQ_OFF}/Offload"
+aq_off_run() {
+    XDG_STATE_HOME="${AQ_OFF}/state" XDG_CONFIG_HOME="${AQ_OFF}/config" \
+        /usr/bin/aq-ingest offload "$@" > "${AQ_OFF}/out.txt" 2>&1
+}
+
+if aq_off_run --dry-run --to "${AQ_OFF_DEST}" "${AQ_NIKON}" && [ ! -e "${AQ_OFF_DEST}" ]; then
+    ok "--dry-run copies nothing and makes no folder"
+else
+    bad "--dry-run failed, or wrote ${AQ_OFF_DEST}:"
+    sed 's/^/       /' "${AQ_OFF}/out.txt"
+fi
+
+for aq_card in "${AQ_NIKON}" "${AQ_RED}"; do
+    if aq_off_run --to "${AQ_OFF_DEST}" "${aq_card}"; then
+        ok "offloaded $(basename "${aq_card}")"
+    else
+        bad "offloading $(basename "${aq_card}") failed:"
+        sed 's/^/       /' "${AQ_OFF}/out.txt"
+    fi
+done
+
+# Each copy must be byte-for-byte the card's file, in the right day folder.
+for aq_pair in \
+    "${AQ_NIKON}/DCIM/100NZ_ZR/DSC_0001.NEV|2026-12-01/NIKON_ZR/DCIM/100NZ_ZR/DSC_0001.NEV" \
+    "${AQ_NIKON}/DCIM/100NZ_ZR/DSC_0002.MOV|2026-12-02/NIKON_ZR/DCIM/100NZ_ZR/DSC_0002.MOV" \
+    "${AQ_RED}/${AQ_CLIP}/A001_C001_1218XY_001.R3D|2026-12-01/RED_A001/${AQ_CLIP}/A001_C001_1218XY_001.R3D" \
+    "${AQ_RED}/${AQ_CLIP}/A001_C001_1218XY_002.R3D|2026-12-01/RED_A001/${AQ_CLIP}/A001_C001_1218XY_002.R3D"; do
+    aq_src="${aq_pair%%|*}"
+    aq_dst="${AQ_OFF_DEST}/${aq_pair##*|}"
+    if cmp -s "${aq_src}" "${aq_dst}"; then
+        ok "  ${aq_pair##*|} is an exact copy"
+    else
+        bad "  ${aq_pair##*|} is missing or differs from the card"
+    fi
+done
+# The RED clip ran past midnight. Both pieces must be in ONE clip folder, on the
+# day it started — never split across two days.
+if [ ! -e "${AQ_OFF_DEST}/2026-12-02/RED_A001" ]; then
+    ok "the RED clip that ran past midnight was kept whole, on the day it started"
+else
+    bad "part of the RED clip went to the next day's folder — clips must never be split"
+fi
+aq_file_has "${AQ_OFF_DEST}/2026-12-01/NIKON_ZR/offload-manifest.csv" '^DCIM/100NZ_ZR/DSC_0001.NEV,.*,xxh64,' \
+    "the manifest lists each file with its xxh64 checksum"
+aq_file_has "${AQ_OFF_DEST}/2026-12-01/NIKON_ZR/offload-checksums.xxh64" '^[0-9a-f]{16}  DCIM/100NZ_ZR/DSC_0001.NEV$' \
+    "and the checksum list is in the 'xxhsum -c' format"
+if python3 - "${AQ_OFF_DEST}/2026-12-01/NIKON_ZR" << 'PY'; then
+import sys, xxhash
+from pathlib import Path
+folder = Path(sys.argv[1])
+for line in (folder / "offload-checksums.xxh64").read_text().splitlines():
+    digest, name = line.split("  ", 1)
+    assert xxhash.xxh64((folder / name).read_bytes()).hexdigest() == digest, name
+PY
+    ok "every checksum in the list matches the copied file"
+else
+    bad "a checksum in offload-checksums.xxh64 does not match its file"
+fi
+
+# Run it again: nothing new is copied, nothing gets a -2.
+if aq_off_run --to "${AQ_OFF_DEST}" "${AQ_NIKON}" && grep -q '3 already offloaded, 0 failed' "${AQ_OFF}/out.txt"; then
+    ok "a second offload of the same card copies nothing (3 already offloaded)"
+else
+    bad "a second offload of the same card did not recognise its own copies:"
+    sed 's/^/       /' "${AQ_OFF}/out.txt"
+fi
+if [ -n "$(find "${AQ_OFF_DEST}" -name '*-2.*' -o -name '.aq-offload-*')" ]; then
+    bad "a re-run left a renamed or half-finished copy behind"
+else
+    ok "  …and left no renamed or half-finished copies"
+fi
+
+# And the cards: exactly as they were — names, sizes, timestamps, permissions.
+find "${AQ_OFF}/cards" -printf '%p %s %T@ %m\n' | sort > "${AQ_OFF}/cards-after.txt"
+if cmp -s "${AQ_OFF}/cards-before.txt" "${AQ_OFF}/cards-after.txt"; then
+    ok "the cards were not changed in any way (names, sizes, timestamps)"
+else
+    bad "offload CHANGED a card — it must only ever read from it:"
+    diff "${AQ_OFF}/cards-before.txt" "${AQ_OFF}/cards-after.txt" | sed 's/^/       /'
+fi
+rm -rf "${AQ_OFF}"
+
+say "Card offload: the 'Camera card detected — Offload?' notification"
+AQ_OFF_WATCH="/usr/libexec/aquarius-card-offload-watch"
+AQ_OFF_UNIT="/usr/lib/systemd/user/aquarius-card-offload.service"
+AQ_OFF_LINK="/usr/lib/systemd/user/graphical-session.target.wants/aquarius-card-offload.service"
+if [ -x "${AQ_OFF_WATCH}" ]; then
+    ok "${AQ_OFF_WATCH} is present and runnable"
+else
+    bad "${AQ_OFF_WATCH} is missing or not runnable — plugging in a card would ask nothing"
+fi
+if python3 -c 'import py_compile, sys; py_compile.compile(sys.argv[1], cfile="/tmp/aq-offload-watch.pyc", doraise=True)' "${AQ_OFF_WATCH}" 2> /tmp/aq-offload-watch.txt; then
+    ok "the watcher is valid Python"
+else
+    bad "the watcher has a syntax error:"
+    sed 's/^/       /' /tmp/aq-offload-watch.txt
+fi
+rm -f /tmp/aq-offload-watch.pyc /tmp/aq-offload-watch.txt
+# Its rehearsal loads GLib/Gio and the ingest helper, states its rules, and
+# touches nothing. If it fails here it would fail at every login.
+if HOME=/tmp/aq-offload-home "${AQ_OFF_WATCH}" --dry-run > /tmp/aq-offload-dry.txt 2>&1; then
+    ok "'aquarius-card-offload-watch --dry-run' runs"
+    sed 's/^/       /' /tmp/aq-offload-dry.txt
+else
+    bad "'aquarius-card-offload-watch --dry-run' failed — the watcher cannot load in this image:"
+    sed 's/^/       /' /tmp/aq-offload-dry.txt
+fi
+aq_file_has /tmp/aq-offload-dry.txt 'never copies without a click' \
+    "the watcher states that it never copies without a click"
+aq_file_has /tmp/aq-offload-dry.txt '/run/media' \
+    "  …and that it only asks about drives you plugged in"
+rm -rf /tmp/aq-offload-dry.txt /tmp/aq-offload-home
+aq_file_has "${AQ_OFF_UNIT}" '^ExecStart=/usr/libexec/aquarius-card-offload-watch$' \
+    "the service runs the watcher"
+aq_file_has "${AQ_OFF_UNIT}" '^ConditionPathExists=!%h/.config/aquarius/card-offload-auto.off$' \
+    "'aq ingest offload auto off' really stops it (the off-switch file)"
+aq_file_has "${AQ_OFF_UNIT}" '^ConditionUser=!@system$' \
+    "the login screen does not run it"
+aq_file_has "${AQ_OFF_UNIT}" '^KillMode=process$' \
+    "stopping the watcher never stops an offload half way through"
+aq_file_has "${AQ_OFF_UNIT}" '^WantedBy=graphical-session\.target$' \
+    "it belongs to the desktop session"
+if [ -L "${AQ_OFF_LINK}" ] && [ -e "${AQ_OFF_LINK}" ]; then
+    ok "it is switched on by default, from /usr (the link points at a real file)"
+else
+    bad "${AQ_OFF_LINK} is missing or dangling — the question would never be asked"
+fi
+if [ -e "/etc/systemd/user/graphical-session.target.wants/aquarius-card-offload.service" ]; then
+    bad "aquarius-card-offload is ALSO switched on through /etc — a build step ran an enable. See aq-lib.sh."
+else
+    ok "nothing switches it on through /etc"
+fi
+aq_file_has "${NAUTILUS_EXT}" 'label="Offload Card"' \
+    "Files offers 'Offload Card' on a camera card"
+aq_file_has "${NAUTILUS_EXT}" 'from aq_ingest.offload import detect_card' \
+    "  …using the same card rule as the notification and the command"
+aq_file_has /usr/bin/aq 'aq ingest offload' \
+    "'aq --help' lists 'aq ingest offload'"
+
+# ==============================================================================
 # 8. Odds and ends
 # ==============================================================================
 say "The AquariusOS icon"
