@@ -312,6 +312,8 @@ thing locally. `just` with no arguments lists everything available.
 - **The creator apps: what ships, how it arrives, how to remove one:** [`creator-apps.md`](creator-apps.md)
 - **Installing anything you have downloaded — double-click it and it just installs:** [`installer-app.md`](installer-app.md)
 - **Making camera files open in an editor (the ingest helper):** [`ingest.md`](ingest.md)
+- **Pro camera files — ProRes, DNxHR, NVENC, pictures of RED .R3D clips in Files (`aq codecs`, `aq red`):** [`pro-media.md`](pro-media.md)
+- **Colour profiles for a grading monitor, and what Resolve does on its own (`aq colour`):** [`colour.md`](colour.md)
 - **Mac-style keyboard shortcuts (Copy is Command-C):** [`aquarius-keys.md`](aquarius-keys.md)
 - **⭐ Changing Mac or Windows WITHOUT a terminal — the switch in GNOME's top-right menu:** [`aquarius-keys.md`](aquarius-keys.md#-the-switch-without-a-terminal)
 - **How big things are on the screen (and why it was too small):** [`aquarius-display.md`](aquarius-display.md)
