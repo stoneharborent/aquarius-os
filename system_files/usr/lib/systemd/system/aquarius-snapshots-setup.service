@@ -1,0 +1,64 @@
+# ==============================================================================
+# AquariusOS — set up hourly snapshots of the home folder, if it can be done
+# ==============================================================================
+# PLAIN ENGLISH
+#
+# Snapshots are AquariusOS's Time Machine: every hour a frozen, read-only
+# picture of your home folder is taken, so a file you deleted or saved over can
+# be copied back. The hourly picture itself is taken by snapper's own timer
+# (snapper-timeline.timer); this service only makes sure snapper has been TOLD
+# about the home folder.
+#
+# At every boot it runs `/usr/libexec/aquarius-snapshots boot-setup`, which:
+#
+#   * does nothing at all if snapshots are already set up — including when
+#     somebody switched them off with `aq snapshot off`, which it respects;
+#   * sets them up if /var/home is its own btrfs "subvolume" (the normal shape
+#     of a disc install);
+#   * and otherwise CHANGES NOTHING and writes down why, in
+#     /var/lib/aquarius/snapshots/home.state, for `aq snapshot status` to
+#     explain. It never converts, moves or re-creates a home folder.
+#
+# It always succeeds. Snapshots are a convenience, and nothing about them may
+# ever make a start-up look failed.
+#
+# The plain-language guide: docs/restart/snapshots.md
+#
+# ------------------------------------------------------------------------------
+# HOW IT IS SWITCHED ON — and the honest cost
+# ------------------------------------------------------------------------------
+# By a link shipped in the read-only half of the system:
+#
+#     /usr/lib/systemd/system/multi-user.target.wants/aquarius-snapshots-setup.service
+#
+# NOT by `systemctl enable`, for the reason written out in build_files/aq-lib.sh
+# beside aq_unit_is_on_from_usr. multi-user.target rather than graphical.target
+# because a home folder needs protecting whether or not anybody looks at a
+# screen.
+#
+# So `systemctl disable` will not turn this off. To stop NEW snapshots, use
+# `aq snapshot off`. To stop this service ever setting snapshots up again (for
+# instance after you deleted the config by hand on purpose):
+#
+#     sudo systemctl mask aquarius-snapshots-setup.service
+# ==============================================================================
+
+[Unit]
+Description=Set up hourly snapshots of the home folder (if the disk allows it)
+Documentation=https://github.com/stoneharborent/aquarius-os/blob/main/docs/restart/snapshots.md
+
+# /var/home must really be mounted, and snapper talks to its helper (snapperd)
+# over D-Bus.
+After=local-fs.target dbus.service
+Wants=local-fs.target
+ConditionPathExists=/usr/libexec/aquarius-snapshots
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/aquarius-snapshots boot-setup
+RemainAfterExit=yes
+TimeoutStartSec=2min
+Nice=10
+IOSchedulingClass=idle
+
+# There is deliberately NO [Install] section — see "HOW IT IS SWITCHED ON".

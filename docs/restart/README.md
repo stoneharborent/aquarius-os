@@ -334,6 +334,7 @@ thing locally. `just` with no arguments lists everything available.
 - **Decky Loader — the plugins menu inside Game Mode: what it is, how to install it, where the plug tab is, that it runs as root and listens only to this computer, and what to do when the icon is not there:** [`decky.md`](decky.md)
 - **⚠️ The handheld image — what `aquarius-os-handheld` is, how to install it on the ROG Xbox Ally X (including the controller-chip firmware you must check IN WINDOWS first), what works, what does not yet, `aq handheld status`, and the bench list:** [`handheld.md`](handheld.md)
 - **Homebrew — the `brew` command, why it is unpacked at first boot rather than baked in, and what it is (and is not) for:** [`homebrew.md`](homebrew.md)
+- **Snapshots — getting back a file you deleted or saved over (hourly, like Time Machine), adding a project folder, turning it off, and why it is not a backup:** [`snapshots.md`](snapshots.md)
 - **Swift — it is already installed, the five steps to build and run something, and the honest list of what does NOT work (no SwiftUI/AppKit/UIKit, and why the Mac Aquarius apps still do not run here):** [`swift.md`](swift.md)
 - **Wi-Fi, Bluetooth and graphics firmware — what it is and how to check it:** [`hardware.md`](hardware.md)
 - **⚠️ An external drive that is not there AT ALL — the USB4 / Thunderbolt controller that did not wake up on 7 September 2026, and the retry that now ships (unverified on real hardware):** [`usb4.md`](usb4.md)
