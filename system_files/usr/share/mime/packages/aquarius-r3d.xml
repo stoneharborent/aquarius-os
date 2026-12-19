@@ -21,7 +21,7 @@
   build, so the two can never quietly fight over the same files.
 
   ⚠️ WHAT IS DELIBERATELY NOT CLAIMED: that this is a KIND of ordinary video.
-  There is no <sub-class-of type="video/..."/> line, on purpose. If there were,
+  There is no "sub-class-of video" line, on purpose. If there were,
   the video player and Quick Look (Space in Files) would try to PLAY the clip
   with GStreamer, which cannot decode RED's format, and show an error. Without
   it, Quick Look shows the clip's picture and details instead, which is the

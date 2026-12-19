@@ -165,7 +165,7 @@ else
     ok "shared-mime-info has no R3D type of its own, so ours is the only one"
 fi
 aq_file_has "${R3D_XML}" 'type="video/x-red-r3d"' "our R3D type file is in place"
-if grep -q 'sub-class-of' "${R3D_XML}" 2> /dev/null; then
+if grep -q '<sub-class-of' "${R3D_XML}" 2> /dev/null; then
     bad "${R3D_XML} claims R3D is a kind of ordinary video — players would try to PLAY it and fail"
 else
     ok "R3D is not claimed to be playable video (Quick Look shows a picture, not an error)"
