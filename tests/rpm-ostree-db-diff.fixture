@@ -1,0 +1,172 @@
+{
+  "ostree-commit-from": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "ostree-commit-to": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "pkgdiff": [
+    [
+      "boost-regex",
+      0,
+      {
+        "NewPackage": [
+          "boost-regex",
+          "1.83.0-3.fc45",
+          "x86_64"
+        ]
+      }
+    ],
+    [
+      "libfoo",
+      1,
+      {
+        "PreviousPackage": [
+          "libfoo",
+          "1.0-1.fc45",
+          "x86_64"
+        ]
+      }
+    ],
+    [
+      "kernel",
+      2,
+      {
+        "PreviousPackage": [
+          "kernel",
+          "6.17.1-300.fc45",
+          "x86_64"
+        ],
+        "NewPackage": [
+          "kernel",
+          "6.17.4-300.fc45",
+          "x86_64"
+        ]
+      }
+    ],
+    [
+      "kernel-core",
+      2,
+      {
+        "PreviousPackage": [
+          "kernel-core",
+          "6.17.1-300.fc45",
+          "x86_64"
+        ],
+        "NewPackage": [
+          "kernel-core",
+          "6.17.4-300.fc45",
+          "x86_64"
+        ]
+      }
+    ],
+    [
+      "mesa-dri-drivers",
+      2,
+      {
+        "PreviousPackage": [
+          "mesa-dri-drivers",
+          "25.3.1-1.fc45",
+          "x86_64"
+        ],
+        "NewPackage": [
+          "mesa-dri-drivers",
+          "25.3.2-1.fc45",
+          "x86_64"
+        ]
+      }
+    ],
+    [
+      "mesa-vulkan-drivers",
+      2,
+      {
+        "PreviousPackage": [
+          "mesa-vulkan-drivers",
+          "25.3.1-1.fc45",
+          "x86_64"
+        ],
+        "NewPackage": [
+          "mesa-vulkan-drivers",
+          "25.3.2-1.fc45",
+          "x86_64"
+        ]
+      }
+    ],
+    [
+      "gnome-shell",
+      2,
+      {
+        "PreviousPackage": [
+          "gnome-shell",
+          "51.1-1.fc45",
+          "x86_64"
+        ],
+        "NewPackage": [
+          "gnome-shell",
+          "51.2-1.fc45",
+          "x86_64"
+        ]
+      }
+    ],
+    [
+      "ffmpeg-libs",
+      2,
+      {
+        "PreviousPackage": [
+          "ffmpeg-libs",
+          "8.0-2.fc45",
+          "x86_64"
+        ],
+        "NewPackage": [
+          "ffmpeg-libs",
+          "8.0.1-1.fc45",
+          "x86_64"
+        ]
+      }
+    ],
+    [
+      "pipewire",
+      3,
+      {
+        "PreviousPackage": [
+          "pipewire",
+          "1.6.1-1.fc45",
+          "x86_64"
+        ],
+        "NewPackage": [
+          "pipewire",
+          "1.6.0-1.fc45",
+          "x86_64"
+        ]
+      }
+    ],
+    [
+      "flatpak",
+      2,
+      {
+        "PreviousPackage": [
+          "flatpak",
+          "1:1.16.1-1.fc45",
+          "x86_64"
+        ],
+        "NewPackage": [
+          "flatpak",
+          "1:1.16.2-1.fc45",
+          "x86_64"
+        ]
+      }
+    ],
+    [
+      "zlib-ng",
+      2,
+      {
+        "PreviousPackage": [
+          "zlib-ng",
+          "2.2-1.fc45",
+          "x86_64"
+        ],
+        "NewPackage": [
+          "zlib-ng",
+          "2.3-1.fc45",
+          "x86_64"
+        ]
+      }
+    ]
+  ]
+}

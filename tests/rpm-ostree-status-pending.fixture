@@ -1,0 +1,41 @@
+{
+  "deployments": [
+    {
+      "id": "default-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.1",
+      "osname": "default",
+      "serial": 1,
+      "checksum": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "version": "latest.20261218-bbbbbbb",
+      "timestamp": 1765000000,
+      "origin": "",
+      "container-image-reference": "ostree-unverified-registry:ghcr.io/stoneharborent/aquarius-os:latest",
+      "container-image-reference-digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "booted": false,
+      "staged": false,
+      "pinned": false,
+      "unlocked": "none",
+      "requested-packages": [],
+      "packages": []
+    },
+    {
+      "id": "default-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.0",
+      "osname": "default",
+      "serial": 0,
+      "checksum": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "version": "latest.20261210-aaaaaaa",
+      "timestamp": 1765000000,
+      "origin": "",
+      "container-image-reference": "ostree-unverified-registry:ghcr.io/stoneharborent/aquarius-os:latest",
+      "container-image-reference-digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "booted": true,
+      "staged": false,
+      "pinned": false,
+      "unlocked": "none",
+      "requested-packages": [],
+      "packages": []
+    }
+  ],
+  "transaction": null,
+  "cached-update": null,
+  "update-driver": null
+}

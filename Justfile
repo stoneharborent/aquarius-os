@@ -228,6 +228,13 @@ build $target_image=image_name $tag=default_tag $nvidia="0" $handheld="0":
     BUILD_ARGS+=("--build-arg" "NVIDIA_EXPECTED_DRIVER=${NVIDIA_EXPECTED_DRIVER}")
     BUILD_ARGS+=("--build-arg" "IMAGE_NAME=${target_image}")
     BUILD_ARGS+=("--build-arg" "IMAGE_VENDOR={{ repo_organization }}")
+    # What's New (2026-12-18): the last ~40 changes on the main line of history,
+    # baked into the image as /usr/share/aquarius/release-notes.json by
+    # build_files/77-update-notes.sh. Never stops a build: with no git history
+    # (a zip of the repo, no python3) this is empty and the notes say
+    # "notes unavailable". See docs/restart/updater.md.
+    AQ_RELEASE_NOTES="$(python3 build_files/release-notes-source.py 2> /dev/null || true)"
+    BUILD_ARGS+=("--build-arg" "AQ_RELEASE_NOTES=${AQ_RELEASE_NOTES}")
     # (The Aquarius Desktop's three pinned pieces used to be passed here. That
     # desktop was retired on 2026-09-15 — the desktop (GNOME, the only one since
     # 2026-10-19) comes from Fedora's own packages, so FEDORA_VERSION is the

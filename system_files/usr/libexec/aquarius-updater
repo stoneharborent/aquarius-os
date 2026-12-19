@@ -78,6 +78,8 @@ import sys
 # Where the OS writes down what it is. Step 70 (70-image-info.sh) creates this.
 IMAGE_INFO = "/usr/share/aquarius/image-info.json"
 BOOTC = "/usr/bin/bootc"
+# "What's New" — what is in a downloaded update, before you restart into it.
+UPDATE_NOTES = "/usr/libexec/aquarius-update-notes"
 
 APP_ID = "org.aquariusos.Updater"
 
@@ -628,7 +630,16 @@ def gui():
             later = aquarius_ui.pill_button("Later")
             later.connect("clicked", lambda _b: self.close())
             buttons = aquarius_ui.button_row([later, restart])
-            return aquarius_ui.page([mark, heading, self.done_blurb, buttons])
+            widgets = [mark, heading, self.done_blurb, buttons]
+            # 2026-12-18: what is in the update, before you restart into it —
+            # the What's New window (/usr/libexec/aquarius-update-notes).
+            if os.access(UPDATE_NOTES, os.X_OK):
+                whats_new = aquarius_ui.pill_button("See what's new")
+                whats_new.connect(
+                    "clicked", lambda _b: subprocess.Popen([UPDATE_NOTES, "--gui"])
+                )
+                widgets.append(aquarius_ui.button_row([whats_new], margin_top=0))
+            return aquarius_ui.page(widgets)
 
         # -- the pulsing bar ------------------------------------------------
 

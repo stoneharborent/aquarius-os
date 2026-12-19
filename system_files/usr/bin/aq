@@ -40,6 +40,8 @@
 #
 #     aq welcome              see the AquariusOS welcome again
 #
+#     aq mode edit|play|normal|status   Edit Mode / Play Mode / back to Normal
+#
 #     aq ingest FILE…         make camera files editable
 #     aq ingest watch on      watch ~/Videos/Ingest and do it automatically
 #
@@ -180,6 +182,18 @@ USAGE
                         a page of tips. Safe to run any time; it changes
                         nothing until you press something.
 
+    aq mode edit        Edit Mode: full power, Do Not Disturb, background
+                        updates wait, and the computer will not go to sleep by
+                        itself — for editing and long renders.
+    aq mode play        Play Mode: the same, and the screen stays on too — for
+                        games on the desktop. (Not Game Mode: that is 'aq game',
+                        which hands the whole screen to Steam.)
+    aq mode normal      Put every setting back exactly as it was before.
+    aq mode status      Which mode is on, and what that changed.
+                        The same three are icons in the app grid: "Edit Mode",
+                        "Play Mode" and "Normal Mode". A restart always ends a
+                        mode.
+
     aq update           Open the "Check for Update" window: which version of
                         AquariusOS you have, whether there is a newer one, and
                         a button to install it. The same window the Aquarius
@@ -188,6 +202,10 @@ USAGE
     aq update apply     Install the update now, asking for your password once.
                         Your files are untouched and the old version stays on
                         the disk, so you can always roll back.
+    aq update notes     "What's New": when an update is downloaded and waiting,
+                        what changed in it — before you restart. With nothing
+                        waiting, what is in the version you have. No password.
+                        'aq update notes --print' says it in the terminal.
 
     aq login status     Which login screen this computer starts with, and what
                         it offers you. Since 19 October 2026 that is one
@@ -3677,11 +3695,13 @@ handheld() {
 #   aq update            open the window
 #   aq update check      no window: is there an update? (aquarius-updater check)
 #   aq update apply      install it now, asking for a password once
+#   aq update notes      what changed in a waiting update (or in this version)
 #
 # Everything is handed straight to the program, so its own --help and error
 # messages are the ones a person sees. Plain-English guide: docs/restart/updater.md
 # =============================================================================
 AQ_UPDATER="/usr/libexec/aquarius-updater"
+AQ_UPDATE_NOTES="/usr/libexec/aquarius-update-notes"
 
 update() {
     if [ ! -x "${AQ_UPDATER}" ]; then
@@ -3694,10 +3714,21 @@ update() {
         "" | --gui) "${AQ_UPDATER}" ;;
         check | --check) "${AQ_UPDATER}" check ;;
         apply | --apply | upgrade) "${AQ_UPDATER}" apply ;;
+        notes | --notes | whats-new)
+            # The "What's New" window (aquarius-update-notes). With --print, or
+            # with no screen, it prints the same thing as text.
+            shift
+            if [ ! -x "${AQ_UPDATE_NOTES}" ]; then
+                echo "aq: this copy of AquariusOS has no What's New window at" >&2
+                echo "    ${AQ_UPDATE_NOTES}." >&2
+                return 1
+            fi
+            "${AQ_UPDATE_NOTES}" "$@"
+            ;;
         -h | --help | help) "${AQ_UPDATER}" --help ;;
         *)
             echo "aq: '${1}' is not something 'aq update' knows how to do." >&2
-            echo "    It understands: (nothing — opens the window), check, apply." >&2
+            echo "    It understands: (nothing — opens the window), check, apply, notes." >&2
             return 1
             ;;
     esac
@@ -4119,6 +4150,29 @@ drive() {
     esac
 }
 
+# =============================================================================
+# aq mode — Edit Mode, Play Mode, Normal (docs/restart/modes.md)
+# =============================================================================
+# All the work is in /usr/libexec/aquarius-mode, which the three app-grid
+# launchers run too. This only passes the word along.
+AQ_MODE_HELPER="/usr/libexec/aquarius-mode"
+mode() {
+    if [ ! -x "${AQ_MODE_HELPER}" ]; then
+        echo "aq: ${AQ_MODE_HELPER} is missing. That is a fault in the operating" >&2
+        echo "    system, not in anything you typed." >&2
+        return 1
+    fi
+    case "${1:-status}" in
+        edit | play | normal | status) "${AQ_MODE_HELPER}" "${1:-status}" ;;
+        -h | --help | help) "${AQ_MODE_HELPER}" --help ;;
+        *)
+            # A preset added by hand in ~/.config/aquarius/modes/ works
+            # too; the helper says so if the name is unknown.
+            "${AQ_MODE_HELPER}" "$1"
+            ;;
+    esac
+}
+
 # -----------------------------------------------------------------------------
 # Which subcommand?
 # -----------------------------------------------------------------------------
@@ -4172,6 +4226,10 @@ case "${1:-}" in
     update)
         shift
         update "$@"
+        ;;
+    mode)
+        shift
+        mode "$@"
         ;;
     usb4)
         shift
