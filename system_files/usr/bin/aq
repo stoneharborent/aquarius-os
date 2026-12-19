@@ -47,6 +47,10 @@
 #     aq ingest FILE…         make camera files editable
 #     aq ingest watch on      watch ~/Videos/Ingest and do it automatically
 #
+#     aq codecs               which pro video formats this machine can open/make
+#     aq red status|setup     pictures for RED .R3D clips in Files
+#     aq colour list|import   colour profiles for screens (also: aq color)
+#
 # It is deliberately small. FEATURES 005 in the AquariusOS plan describes a
 # fuller `aq` — `aq status`, `aq snapshot` — and that is a later job. This is
 # the first subcommand of it, built because Aquarius Keys needed a switch and a
@@ -267,6 +271,28 @@ USAGE
                         'aq snapshot --help' has the rest (add a project
                         folder, take one now, switch them off).
                         ⚠️ Snapshots are on the same disk: not a backup.
+
+    aq codecs           Which professional video formats this computer can
+                        open and make (ProRes, DNxHR, H.265, AV1…), and whether
+                        the graphics card's video engines (NVIDIA NVENC, AMD and
+                        Intel VA-API) really work here — each is tried with a
+                        one-second test. Changes nothing. '--quick' skips the
+                        graphics-card tries.
+
+    aq red status       Pictures of RED camera clips (.R3D) in Files. Says
+                        whether RED's free REDline tool is installed.
+    aq red setup        Step by step: download REDline from RED (AquariusOS may
+                        not include it), put it in your home folder, and make
+                        Files try your clips again.
+    aq red thumbs FOLDER
+                        Make the pictures for every .R3D in a folder now.
+
+    aq colour list      Your screens and the colour (ICC) profile each uses.
+    aq colour import FILE.icc [SCREEN]
+                        Use a profile from a calibrator or the monitor maker on
+                        that screen, now and at every login. Same as Settings >
+                        Color. 'aq colour reset [SCREEN]' undoes it.
+                        'aq color' works too.
 
     aq --help           This message.
     aq --version        Which AquariusOS this is.
@@ -4377,6 +4403,18 @@ case "${1:-}" in
     snapshot | snapshots)
         shift
         snapshot "$@"
+        ;;
+    codecs)
+        shift
+        exec /usr/libexec/aquarius-codecs "$@"
+        ;;
+    red)
+        shift
+        exec /usr/libexec/aquarius-red "$@"
+        ;;
+    colour | color)
+        shift
+        exec /usr/libexec/aquarius-colour "$@"
         ;;
     keys)
         case "${2:-}" in

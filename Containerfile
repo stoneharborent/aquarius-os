@@ -1041,6 +1041,16 @@ RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     --mount=type=cache,dst=/var/cache/libdnf5 \
     /ctx/build_files/86-modes.sh
 
+# 7q. Pro media and colour (2026-12-18). Proves the professional codecs are
+#     really in the finished ffmpeg and GStreamer (ProRes, DNxHR, NVENC,
+#     VA-API…), adds the picture maker for RED .R3D clips in Files and the
+#     colour-profile tools (colord, ArgyllCMS) — and reads every piece back.
+#     Nothing here touches the kernel; it sits after 7n only so the numbers
+#     read in folder order. See docs/restart/pro-media.md and colour.md.
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    --mount=type=cache,dst=/var/cache/libdnf5 \
+    /ctx/build_files/87-pro-media-colour.sh
+
 # 8. The boot path: the Aquarius splash screen, the name in the boot menu, the
 #    text login banners, and then a rebuild of the boot ramdisk so that all of
 #    it is really used.

@@ -1,0 +1,438 @@
+#!/usr/bin/python3
+# =============================================================================
+# aquarius-r3d-thumbnailer — a picture for a RED camera clip (.R3D)
+# =============================================================================
+# PLAIN ENGLISH
+#
+# Files shows a small picture (a "thumbnail") for every photo and video. For
+# RED's camera files it cannot, on its own: ffmpeg — the tool every Linux video
+# picture comes from — cannot read RED's format at all. RED's own free command
+# line tool, REDline, can. But RED's licence does not let anybody else hand it
+# out, so AquariusOS cannot put it in the image. You download it yourself, once,
+# into your home folder (`aq red setup` walks you through it).
+#
+# So for each clip this program tries, IN THIS ORDER:
+#
+#   1. REDline, if you have installed it. Looked for on your PATH, then in
+#      ~/.local/bin, then ~/.local/share/red/, then /opt/red*/. It writes ONE
+#      frame of the clip, small, as a picture; ffmpeg then shrinks that to
+#      thumbnail size.
+#   2. A proxy — a small .mov or .mp4 copy of the clip with the same name,
+#      beside it or in a "Proxy" folder (the usual RED and Resolve layouts), or
+#      the copy "Make Editor-Ready" made. ffmpeg CAN read those, so it takes
+#      one frame from it.
+#   3. Otherwise it gives up (exits with an error). Files then shows the normal
+#      video icon and remembers not to ask again — `aq red setup` clears that
+#      memory once REDline is installed.
+#
+# It never changes, moves or writes next to your clip.
+#
+# ------------------------------------------------------------------------------
+# ⚠️ WHY THERE IS ALSO A "--cache" MODE (and `aq red thumbs`)
+# ------------------------------------------------------------------------------
+# GNOME runs every thumbnail program inside a sealed box (bubblewrap): it can
+# see /usr, a COPY-NAMED view of the one clip, and one folder to write the
+# picture in — and nothing else. Not your home folder (so not REDline in
+# ~/.local/bin), not /opt, and not the other files beside the clip (so not its
+# proxy). Inside that box only step 3 can happen.
+#
+# The freedesktop thumbnail rules give us a clean way round it: Files looks in
+# ~/.cache/thumbnails/ FIRST, and only asks a thumbnail program when nothing
+# valid is there. So `--cache` runs the same steps above OUTSIDE the box, as
+# you, and files the picture exactly where Files looks, stamped with the clip's
+# address and modification time as the rules require. `aq red thumbs FOLDER`
+# is the friendly front door to it.
+#
+# The plain thumbnailer entry is still shipped because other file managers, and
+# any future GNOME that loosens the box, use it directly.
+#
+# USAGE
+#   aquarius-r3d-thumbnailer [-s SIZE] INPUT OUTPUT.png   (what Files runs)
+#   aquarius-r3d-thumbnailer --cache PATH...              (files or folders)
+#   aquarius-r3d-thumbnailer --clear-failed               forget R3D failures
+#   aquarius-r3d-thumbnailer --which INPUT                say what it would use
+#   aquarius-r3d-thumbnailer --find-redline               print REDline's path
+#
+# Exit status: 0 picture made, 1 no picture (no REDline, no proxy), 2 misuse.
+# Guide: docs/restart/pro-media.md. Test: tests/test-r3d-thumbnailer.py.
+# =============================================================================
+
+import glob
+import hashlib
+import os
+import shutil
+import struct
+import subprocess
+import sys
+import tempfile
+import urllib.parse
+import zlib
+
+REDLINE_NAMES = ("REDline", "redline")
+PROXY_EXTS = (".mov", ".mp4")
+PROXY_DIRS = ("Proxy", "Proxies", "Proxy Media", "proxy", "proxies", "PROXY", "PROXIES")
+PROXY_TAGS = ("", "_proxy", "_Proxy", "_PROXY", "_editready")
+EDITOR_READY = "EditorReady"  # the folder aq-ingest writes (ingest/aq_ingest/runner.py)
+
+# REDline's arguments for "one small frame as a TIFF". RED document --i, --o,
+# --outDir and --format 1 (TIFF) in the REDCINE-X PRO guide; --res 4 (quarter
+# resolution, fast) and --start/--end are from REDline's own --help. A person
+# can override them, one argument per line, in ~/.config/aquarius/redline-args
+# without waiting for an update if a REDline release renames one.
+REDLINE_ARGS = ["--format", "1", "--res", "4", "--start", "0", "--end", "0"]
+
+# freedesktop thumbnail sizes: folder name -> longest edge in pixels.
+CACHE_SIZES = {"normal": 128, "large": 256, "x-large": 512, "xx-large": 1024}
+
+TIMEOUT = 90
+
+
+def home():
+    return os.environ.get("HOME") or os.path.expanduser("~")
+
+
+def cache_root():
+    return os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.join(home(), ".cache"), "thumbnails")
+
+
+# -----------------------------------------------------------------------------
+# Step 1 — REDline
+# -----------------------------------------------------------------------------
+def find_redline():
+    """The person's own REDline, or None. The order is the documented order."""
+    for name in REDLINE_NAMES:
+        found = shutil.which(name)
+        if found:
+            return found
+    candidates = [os.path.join(home(), ".local", "bin", n) for n in REDLINE_NAMES]
+    for pattern in (
+        os.path.join(home(), ".local", "share", "red", "**", "REDline"),
+        "/opt/red*/REDline",
+        "/opt/red*/**/REDline",
+        "/opt/RED*/**/REDline",
+    ):
+        candidates += sorted(glob.glob(pattern, recursive=True))
+    for c in candidates:
+        if os.path.isfile(c) and os.access(c, os.X_OK):
+            return c
+    return None
+
+
+def redline_args():
+    override = os.path.join(
+        os.environ.get("XDG_CONFIG_HOME") or os.path.join(home(), ".config"), "aquarius", "redline-args"
+    )
+    try:
+        with open(override, encoding="utf-8") as f:
+            lines = [ln.strip() for ln in f if ln.strip() and not ln.lstrip().startswith("#")]
+        if lines:
+            return lines
+    except OSError:
+        pass
+    return list(REDLINE_ARGS)
+
+
+def frame_from_redline(redline, clip, workdir):
+    """Ask REDline for one frame. Returns the picture it wrote, or None."""
+    outdir = os.path.join(workdir, "redline")
+    os.makedirs(outdir, exist_ok=True)
+    cmd = [redline, "--i", clip, "--outDir", outdir, "--o", "frame"] + redline_args()
+    try:
+        subprocess.run(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                       stderr=subprocess.DEVNULL, timeout=TIMEOUT, check=False)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    # Whatever REDline called it (it pads frame numbers), take the first picture.
+    pictures = []
+    for root, _dirs, files in os.walk(outdir):
+        for f in files:
+            if f.lower().endswith((".tif", ".tiff", ".dpx", ".exr", ".png", ".jpg")):
+                pictures.append(os.path.join(root, f))
+    pictures.sort()
+    return pictures[0] if pictures else None
+
+
+# -----------------------------------------------------------------------------
+# Step 2 — a proxy beside the clip
+# -----------------------------------------------------------------------------
+def clip_stems(clip):
+    """Names a proxy of this clip might carry, most specific first.
+
+    A RED clip on a card looks like
+        A001_0101AB.RDM/A001_C003_0101XY.RDC/A001_C003_0101XY_001.R3D
+    — the _001 is the SEGMENT number (long takes are split into _002, _003…),
+    and proxies are usually named after the clip, without it.
+    """
+    stem = os.path.splitext(os.path.basename(clip))[0]
+    stems = [stem]
+    head, sep, tail = stem.rpartition("_")
+    if sep and tail.isdigit() and len(tail) == 3:
+        stems.append(head)
+    parent = os.path.basename(os.path.dirname(os.path.abspath(clip)))
+    if parent.lower().endswith(".rdc"):
+        stems.append(parent[:-4])
+    seen, out = set(), []
+    for s in stems:
+        if s and s not in seen:
+            seen.add(s)
+            out.append(s)
+    return out
+
+
+def proxy_dirs(clip):
+    """Folders a proxy might be in, nearest first."""
+    clipdir = os.path.dirname(os.path.abspath(clip))
+    bases = [clipdir]
+    # Inside a .RDC folder (and that inside a .RDM folder), proxies are usually
+    # written next to the clip folder or next to the whole reel.
+    d = clipdir
+    for _ in range(2):
+        if os.path.basename(d).lower().endswith((".rdc", ".rdm")):
+            d = os.path.dirname(d)
+            bases.append(d)
+    dirs = []
+    for b in bases:
+        dirs.append(b)
+        dirs += [os.path.join(b, p) for p in PROXY_DIRS]
+    # "Make Editor-Ready" writes ROOT/EditorReady/<the same sub-folders>/NAME.mov,
+    # where ROOT is whichever folder was chosen — so look a few levels up.
+    a = clipdir
+    for _ in range(4):
+        rel = os.path.relpath(clipdir, a)
+        dirs.append(os.path.normpath(os.path.join(a, EDITOR_READY, rel)))
+        parent = os.path.dirname(a)
+        if parent == a:
+            break
+        a = parent
+    seen, out = set(), []
+    for d in dirs:
+        if d not in seen:
+            seen.add(d)
+            out.append(d)
+    return out
+
+
+def find_proxy(clip):
+    wanted = {}
+    for stem in clip_stems(clip):
+        for tag in PROXY_TAGS:
+            for ext in PROXY_EXTS:
+                wanted.setdefault((stem + tag + ext).lower(), len(wanted))
+    for d in proxy_dirs(clip):
+        try:
+            names = os.listdir(d)
+        except OSError:
+            continue
+        hits = [n for n in names if n.lower() in wanted and os.path.isfile(os.path.join(d, n))]
+        if hits:
+            hits.sort(key=lambda n: wanted[n.lower()])
+            return os.path.join(d, hits[0])
+    return None
+
+
+# -----------------------------------------------------------------------------
+# ffmpeg: one frame, scaled, as a PNG
+# -----------------------------------------------------------------------------
+def ffmpeg_png(source, out_png, size, seek=None):
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        return False
+    vf = f"scale={size}:{size}:force_original_aspect_ratio=decrease"
+    cmd = [ffmpeg, "-nostdin", "-hide_banner", "-loglevel", "error", "-y"]
+    if seek:
+        cmd += ["-ss", seek]
+    cmd += ["-i", source, "-frames:v", "1", "-vf", vf, "-f", "image2", "-c:v", "png", out_png]
+    try:
+        subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                       timeout=TIMEOUT, check=False)
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return os.path.isfile(out_png) and os.path.getsize(out_png) > 0
+
+
+def plan(clip):
+    """('redline', path) / ('proxy', path) / (None, None) — the order, as data."""
+    steps = []
+    redline = find_redline()
+    if redline:
+        steps.append(("redline", redline))
+    proxy = find_proxy(clip)
+    if proxy:
+        steps.append(("proxy", proxy))
+    return steps
+
+
+def make_thumbnail(clip, out_png, size):
+    """Run the lookup order. Returns the source used, or None."""
+    with tempfile.TemporaryDirectory(prefix="aq-r3d-") as work:
+        for kind, path in plan(clip):
+            if kind == "redline":
+                frame = frame_from_redline(path, clip, work)
+                if frame and ffmpeg_png(frame, out_png, size):
+                    return "redline"
+            elif kind == "proxy":
+                # A second in, to skip a black first frame; a clip shorter
+                # than that gets its first frame instead.
+                if ffmpeg_png(path, out_png, size, seek="1") or ffmpeg_png(path, out_png, size):
+                    return "proxy"
+    return None
+
+
+# -----------------------------------------------------------------------------
+# The freedesktop thumbnail cache (for --cache and --clear-failed)
+# -----------------------------------------------------------------------------
+def file_uri(path):
+    # The same spelling GLib's g_filename_to_uri() produces, because the cache
+    # file's NAME is the MD5 of exactly that text.
+    return "file://" + urllib.parse.quote(os.path.abspath(path), safe="/!$&'()*+,;=:@~")
+
+
+def png_text_chunks(data, items):
+    """Insert tEXt chunks just after IHDR. Pure Python: no extra packages."""
+    if data[:8] != b"\x89PNG\r\n\x1a\n":
+        raise ValueError("not a PNG")
+    ihdr_len = struct.unpack(">I", data[8:12])[0]
+    cut = 8 + 12 + ihdr_len
+    chunks = b""
+    for key, value in items:
+        body = key.encode("latin-1") + b"\0" + value.encode("utf-8")
+        chunks += struct.pack(">I", len(body)) + b"tEXt" + body
+        chunks += struct.pack(">I", zlib.crc32(b"tEXt" + body) & 0xFFFFFFFF)
+    return data[:cut] + chunks + data[cut:]
+
+
+def png_text(data):
+    """Read tEXt chunks back (used to find failed R3D entries, and by the test)."""
+    out, i = {}, 8
+    while i + 8 <= len(data):
+        length = struct.unpack(">I", data[i:i + 4])[0]
+        kind = data[i + 4:i + 8]
+        body = data[i + 8:i + 8 + length]
+        if kind == b"tEXt" and b"\0" in body:
+            k, v = body.split(b"\0", 1)
+            out[k.decode("latin-1")] = v.decode("utf-8", "replace")
+        if kind == b"IEND":
+            break
+        i += 12 + length
+    return out
+
+
+def cache_one(clip):
+    uri = file_uri(clip)
+    name = hashlib.md5(uri.encode("utf-8")).hexdigest() + ".png"
+    mtime = str(int(os.stat(clip).st_mtime))
+    root = cache_root()
+    with tempfile.TemporaryDirectory(prefix="aq-r3d-") as work:
+        big = os.path.join(work, "big.png")
+        source = make_thumbnail(clip, big, max(CACHE_SIZES.values()))
+        if not source:
+            return None
+        for folder, size in CACHE_SIZES.items():
+            small = os.path.join(work, f"{folder}.png")
+            if not ffmpeg_png(big, small, size):
+                shutil.copyfile(big, small)
+            with open(small, "rb") as f:
+                data = png_text_chunks(f.read(), [("Thumb::URI", uri), ("Thumb::MTime", mtime),
+                                                  ("Software", "AquariusOS R3D thumbnailer")])
+            dest_dir = os.path.join(root, folder)
+            os.makedirs(dest_dir, mode=0o700, exist_ok=True)
+            tmp = os.path.join(dest_dir, f".{name}.aq-part")
+            with open(tmp, "wb") as f:
+                f.write(data)
+            os.chmod(tmp, 0o600)
+            os.replace(tmp, os.path.join(dest_dir, name))
+    # A previous "could not" for this clip would otherwise be kept forever.
+    for failed in glob.glob(os.path.join(root, "fail", "*", name)):
+        try:
+            os.remove(failed)
+        except OSError:
+            pass
+    return source
+
+
+def iter_clips(paths):
+    for p in paths:
+        if os.path.isdir(p):
+            for root, dirs, files in os.walk(p):
+                dirs[:] = [d for d in dirs if not d.startswith(".")]
+                for f in sorted(files):
+                    if f.lower().endswith(".r3d"):
+                        yield os.path.join(root, f)
+        elif p.lower().endswith(".r3d") and os.path.isfile(p):
+            yield p
+        else:
+            print(f"  skipped (not a .R3D file or a folder): {p}")
+
+
+def clear_failed():
+    """Forget every remembered R3D failure, so Files asks again."""
+    removed = 0
+    for f in glob.glob(os.path.join(cache_root(), "fail", "*", "*.png")):
+        try:
+            with open(f, "rb") as fh:
+                uri = png_text(fh.read()).get("Thumb::URI", "")
+        except OSError:
+            continue
+        if urllib.parse.unquote(uri).lower().endswith(".r3d"):
+            try:
+                os.remove(f)
+                removed += 1
+            except OSError:
+                pass
+    return removed
+
+
+def main(argv):
+    if not argv or argv[0] in ("-h", "--help"):
+        print("usage: aquarius-r3d-thumbnailer [-s SIZE] INPUT OUTPUT | --cache PATH... | "
+              "--clear-failed | --which INPUT | --find-redline")
+        return 0 if argv else 2
+    if argv[0] == "--find-redline":
+        r = find_redline()
+        if r:
+            print(r)
+            return 0
+        return 1
+    if argv[0] == "--which":
+        if len(argv) != 2:
+            return 2
+        steps = plan(argv[1])
+        for kind, path in steps:
+            print(f"{kind}\t{path}")
+        return 0 if steps else 1
+    if argv[0] == "--clear-failed":
+        print(clear_failed())
+        return 0
+    if argv[0] == "--cache":
+        made = failed = 0
+        for clip in iter_clips(argv[1:]):
+            try:
+                source = cache_one(clip)
+            except OSError as e:
+                source = None
+                print(f"  could not read {clip}: {e.strerror}")
+            if source:
+                made += 1
+                how = "from REDline" if source == "redline" else "from its proxy"
+                print(f"  picture made {how}: {clip}")
+            else:
+                failed += 1
+                print(f"  no picture (no REDline, no proxy found): {clip}")
+        print(f"made {made}, could not {failed}")
+        return 0 if failed == 0 else 1
+
+    size = 256
+    args = list(argv)
+    if args[0] == "-s":
+        if len(args) < 2 or not args[1].isdigit():
+            return 2
+        size = max(16, min(int(args[1]), 1024))
+        args = args[2:]
+    if len(args) != 2:
+        return 2
+    clip, out_png = args
+    return 0 if make_thumbnail(clip, out_png, size) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

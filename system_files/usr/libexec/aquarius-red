@@ -1,0 +1,181 @@
+#!/usr/bin/bash
+# =============================================================================
+# aquarius-red — `aq red`: pictures for RED camera clips (.R3D) in Files
+# =============================================================================
+# PLAIN ENGLISH
+#
+# Files cannot draw a picture of a RED clip by itself, because nothing that
+# comes with Linux can read RED's format. RED's own free tool, REDline, can.
+# RED's licence does not let AquariusOS ship REDline, so you download it once,
+# yourself, into your home folder. This command:
+#
+#   aq red status          says whether REDline is installed and where, and
+#                          whether the R3D picture maker is in place
+#   aq red setup           walks you through downloading REDline, step by
+#                          step, then makes Files try your clips again
+#   aq red thumbs [FOLDER] makes the pictures for every .R3D in a folder
+#                          (and the folders inside it) right now
+#
+# Nothing here asks for a password or changes the operating system. REDline
+# goes in YOUR home folder; nothing is layered onto the system.
+#
+# The picture maker itself is /usr/libexec/aquarius-r3d-thumbnailer.
+# Guide: docs/restart/pro-media.md
+# =============================================================================
+
+set -uo pipefail
+
+THUMBNAILER=/usr/libexec/aquarius-r3d-thumbnailer
+THUMBNAILER_ENTRY=/usr/share/thumbnailers/aquarius-r3d.thumbnailer
+MIME_XML=/usr/share/mime/packages/aquarius-r3d.xml
+
+usage() {
+    cat << 'EOF'
+aq red — pictures for RED camera clips (.R3D) in Files
+
+    aq red status          Is RED's REDline tool installed, where, and is the
+                           AquariusOS picture maker in place?
+    aq red setup           How to download REDline from RED's website and where
+                           to put it — step by step. Then it makes Files try
+                           your RED clips again.
+    aq red thumbs FOLDER   Make the pictures for every .R3D in FOLDER (and the
+                           folders inside it) right now. With no FOLDER, the
+                           folder you are in.
+
+WHAT TO EXPECT
+    With REDline installed, or a small .mov/.mp4 proxy beside a clip, Files
+    shows a real picture of the clip. Without either, it shows the normal
+    video icon. Pressing Space on a clip in Files (Quick Look) shows that
+    picture and the clip's details — it can NOT play an R3D. Play and edit
+    R3D in DaVinci Resolve, which reads it natively.
+
+The guide: docs/restart/pro-media.md
+EOF
+}
+
+red_status() {
+    local redline
+    echo "RED camera clips (.R3D) on this computer"
+    echo
+    if redline="$("${THUMBNAILER}" --find-redline 2> /dev/null)"; then
+        echo "  REDline:            installed — ${redline}"
+        echo "                      Files can draw a picture of every RED clip."
+    else
+        echo "  REDline:            not installed."
+        echo "                      Files can still draw a picture of a clip that"
+        echo "                      has a .mov or .mp4 proxy beside it. For every"
+        echo "                      clip, run:  aq red setup"
+    fi
+    if [ -x "${THUMBNAILER}" ] && [ -r "${THUMBNAILER_ENTRY}" ]; then
+        echo "  Picture maker:      in place (${THUMBNAILER_ENTRY})"
+    else
+        echo "  Picture maker:      MISSING — this copy of AquariusOS is damaged; please report it."
+    fi
+    if [ -r "${MIME_XML}" ]; then
+        echo "  File type:          .R3D is known as \"RED camera clip\""
+    else
+        echo "  File type:          MISSING — .R3D files show as unknown."
+    fi
+    echo
+    echo "  Quick Look (Space in Files) shows the picture and details of a clip."
+    echo "  It cannot play R3D — open it in DaVinci Resolve for that."
+}
+
+red_setup() {
+    local redline cleared
+    cat << EOF
+Setting up RED's REDline tool — about five minutes, once
+========================================================
+
+AquariusOS is not allowed to include REDline (RED's licence), so you get it
+yourself from RED. It is free. Nothing is installed onto the system; it lives
+in your own home folder, and an AquariusOS update never touches it.
+
+  1. Open the web browser and go to:   https://www.red.com/downloads
+     (You may need to sign in with a free RED account.)
+
+  2. Look for REDline for LINUX. RED sometimes lists it on its own as
+     "REDline", and sometimes it comes inside the "R3D SDK" download. Pick
+     the newest Linux build and accept RED's licence. It downloads into your
+     Downloads folder as a .zip or .tar.gz file.
+
+  3. Open Files, go to Downloads, and double-click the file to unpack it.
+     Inside, find the program called exactly  REDline  (capital R, E, D).
+
+  4. Make a home for it. Copy these two lines into a terminal, one at a time,
+     and press Enter after each:
+
+         mkdir -p ~/.local/share/red
+         cp -r ~/Downloads/<the unpacked folder> ~/.local/share/red/
+
+     (Replace <the unpacked folder> with its real name — type the first few
+     letters and press Tab to fill in the rest.)
+
+     If REDline came as a single file with nothing beside it, this is enough
+     instead:   mkdir -p ~/.local/bin && cp ~/Downloads/REDline ~/.local/bin/
+
+  5. Let it run:
+
+         chmod +x ~/.local/share/red/*/REDline ~/.local/bin/REDline 2>/dev/null
+
+  6. Run   aq red status   — it should say "REDline: installed".
+
+EOF
+    if redline="$("${THUMBNAILER}" --find-redline 2> /dev/null)"; then
+        echo "Found it: ${redline}"
+    else
+        echo "REDline is not there yet. Follow the steps above, then run 'aq red setup'"
+        echo "again — this part runs again and finishes the job."
+    fi
+    echo
+    # Files remembers every clip it could not draw and never asks twice. Forget
+    # those, for R3D files only, so the next visit to a folder tries again.
+    cleared="$("${THUMBNAILER}" --clear-failed 2> /dev/null || echo 0)"
+    echo "Files has forgotten ${cleared:-0} earlier \"no picture\" answer(s) for RED clips,"
+    echo "so it will try again."
+    echo
+    echo "⚠️ One more step, because of how GNOME keeps picture makers in a sealed box"
+    echo "   (they cannot see your home folder, so they cannot see REDline): make the"
+    echo "   pictures for a folder of clips once with"
+    echo
+    echo "       aq red thumbs ~/Videos        (or the card's folder in /run/media/...)"
+    echo
+    echo "   Files then shows them straight away, every time."
+}
+
+red_thumbs() {
+    local target="${1:-.}"
+    if [ ! -e "${target}" ]; then
+        echo "aq: there is no file or folder called '${target}'." >&2
+        return 1
+    fi
+    echo "Making pictures for the RED clips in ${target} …"
+    "${THUMBNAILER}" --cache "$@"
+    local rc=$?
+    if [ "${rc}" -ne 0 ]; then
+        echo
+        echo "Some clips have no picture: there is no REDline ('aq red setup') and no"
+        echo ".mov/.mp4 proxy beside them. Files shows the normal video icon for those."
+    fi
+    return "${rc}"
+}
+
+case "${1:-status}" in
+    status) red_status ;;
+    setup) red_setup ;;
+    thumbs | thumbnails)
+        shift
+        if [ "$#" -eq 0 ]; then
+            red_thumbs .
+        else
+            red_thumbs "$@"
+        fi
+        ;;
+    -h | --help | help) usage ;;
+    *)
+        echo "aq: '${1}' is not something 'aq red' knows how to do." >&2
+        echo >&2
+        usage >&2
+        exit 1
+        ;;
+esac

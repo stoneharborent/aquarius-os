@@ -1,0 +1,23 @@
+# =============================================================================
+# Pictures for RED camera clips (.R3D) in Files — AquariusOS
+# =============================================================================
+# PLAIN ENGLISH
+#
+# Files (and every other GNOME app that shows file pictures) reads the files in
+# /usr/share/thumbnailers/ to learn which program draws a picture for which kind
+# of file. This one says: for a RED clip (the "video/x-red-r3d" type that
+# /usr/share/mime/packages/aquarius-r3d.xml defines), ask
+# /usr/libexec/aquarius-r3d-thumbnailer.
+#
+# That program tries, in order: RED's own free REDline tool if you have put it
+# in your home folder (see `aq red setup`), then a small proxy copy of the clip
+# sitting beside it (.mov / .mp4), and otherwise gives up so Files shows the
+# normal video icon. AquariusOS cannot ship REDline — RED's licence does not
+# allow it — which is why it is the person's own copy.
+#
+# Guide: docs/restart/pro-media.md
+# =============================================================================
+[Thumbnailer Entry]
+TryExec=/usr/libexec/aquarius-r3d-thumbnailer
+Exec=/usr/libexec/aquarius-r3d-thumbnailer -s %s %i %o
+MimeType=video/x-red-r3d;
