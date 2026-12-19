@@ -65,6 +65,13 @@ except Exception as error:  # pragma: no cover - depends on the machine
 
 REQUIRED = os.environ.get("AQ_NAUTILUS_REQUIRED") == "1"
 
+# The "Offload Card" item asks the ingest helper whether a folder is a camera
+# card. In the image the helper is installed where Python finds it; run from
+# this repository, it sits in ingest/ beside this tests folder.
+_INGEST_DIR = Path(__file__).resolve().parent.parent
+if (_INGEST_DIR / "aq_ingest").is_dir() and str(_INGEST_DIR) not in sys.path:
+    sys.path.insert(0, str(_INGEST_DIR))
+
 if IMPORT_PROBLEM and REQUIRED:
     raise SystemExit(
         "AQ_NAUTILUS_REQUIRED=1 was set, so GNOME's Nautilus libraries were "
@@ -221,6 +228,22 @@ class MakeEditorReadyMenuTest(unittest.TestCase):
             )
             self.assertEqual(self._labels(items), ["Make Editor-Ready"])
 
+    def test_a_camera_card_offers_offload_card_first(self):
+        """The top of a camera card: "Offload Card", then "Make Editor-Ready"."""
+        with tempfile.TemporaryDirectory() as card:
+            os.mkdir(os.path.join(card, "DCIM"))
+            background = self.provider.get_background_items(FakeFile(card, "inode/directory"))
+            self.assertEqual(self._labels(background), ["Offload Card", "Make Editor-Ready"])
+            selected = self.provider.get_file_items([FakeFile(card, "inode/directory")])
+            self.assertEqual(self._labels(selected), ["Offload Card", "Make Editor-Ready"])
+        print("  PROOF: a folder with DCIM at its top offers 'Offload Card'")
+
+    def test_a_red_card_offers_offload_card(self):
+        with tempfile.TemporaryDirectory() as card:
+            os.mkdir(os.path.join(card, "A001_1218AB.RDM"))
+            items = self.provider.get_background_items(FakeFile(card, "inode/directory"))
+            self.assertEqual(self._labels(items)[0], "Offload Card")
+
     def test_things_that_are_not_really_on_this_computer_are_left_out(self):
         """A file on a phone or a network share has no path aq-ingest can use."""
 
@@ -230,6 +253,91 @@ class MakeEditorReadyMenuTest(unittest.TestCase):
 
         items = self.provider.get_file_items([Remote("mtp://phone/clip.mp4", "video/mp4")])
         self.assertEqual(items, [])
+
+
+class OffloadMenuLogicTest(unittest.TestCase):
+    """The Offload Card decisions, with a stand-in for Nautilus.
+
+    The test class above needs GNOME's real Nautilus libraries and skips without
+    them. This one swaps in a tiny fake ``gi`` for the length of the test, so the
+    "is this a card, and which items come back" logic is checked on any machine.
+    It proves less than the real thing (nothing here is GNOME's), which is why the
+    real one still runs in CI and inside the finished image.
+    """
+
+    def setUp(self):
+        import importlib.util
+        import types
+        from unittest import mock
+
+        class MenuItem:
+            def __init__(self, **props):
+                self.props = props
+                self.handlers = []
+
+            def get_property(self, name):
+                return self.props[name]
+
+            def connect(self, _signal, handler, *args):
+                self.handlers.append((handler, args))
+
+        fake_gi = types.ModuleType("gi")
+        fake_gi.require_version = lambda *_a: None
+        repository = types.ModuleType("gi.repository")
+        class FakeGObject:
+            pass
+
+        class FakeMenuProvider:
+            pass
+
+        repository.GObject = types.SimpleNamespace(GObject=FakeGObject)
+        repository.Nautilus = types.SimpleNamespace(MenuProvider=FakeMenuProvider, MenuItem=MenuItem)
+        fake_gi.repository = repository
+        patcher = mock.patch.dict(sys.modules, {"gi": fake_gi, "gi.repository": repository})
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+        try:
+            path = _extension_path()
+        except IndexError:  # this file was copied somewhere on its own
+            self.skipTest("no extension file to load")
+        if not path.is_file():
+            self.skipTest(f"no extension file at {path}")
+        spec = importlib.util.spec_from_file_location("aquarius_editor_ready_fake", path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        self.module = module
+        self.provider = module.AquariusEditorReady()
+
+    def labels(self, items):
+        return [i.get_property("label") for i in items]
+
+    def test_card_root_gets_both_items_and_runs_offload(self):
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as card:
+            os.mkdir(os.path.join(card, "NIKON001"))
+            items = self.provider.get_background_items(FakeFile(card, "inode/directory"))
+            self.assertEqual(self.labels(items), ["Offload Card", "Make Editor-Ready"])
+            handler, args = items[0].handlers[0]
+            with mock.patch.object(self.module.subprocess, "Popen") as popen:
+                handler(items[0], *args)
+            self.assertEqual(popen.call_args.args[0],
+                             ["/usr/bin/aq-ingest", "offload", "--notify", card])
+
+    def test_ordinary_folder_gets_only_make_editor_ready(self):
+        with tempfile.TemporaryDirectory() as folder:
+            items = self.provider.get_background_items(FakeFile(folder, "inode/directory"))
+            self.assertEqual(self.labels(items), ["Make Editor-Ready"])
+
+    def test_two_cards_selected_offer_only_make_editor_ready(self):
+        with tempfile.TemporaryDirectory() as a, tempfile.TemporaryDirectory() as b:
+            for card in (a, b):
+                os.mkdir(os.path.join(card, "DCIM"))
+            items = self.provider.get_file_items(
+                [FakeFile(a, "inode/directory"), FakeFile(b, "inode/directory")]
+            )
+            self.assertEqual(self.labels(items), ["Make Editor-Ready"])
 
 
 if __name__ == "__main__":

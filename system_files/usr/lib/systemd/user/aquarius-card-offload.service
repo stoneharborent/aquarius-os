@@ -1,0 +1,62 @@
+# =============================================================================
+# aquarius-card-offload — ask "Camera card detected — Offload?" on insert
+# =============================================================================
+# WHAT THIS IS
+#
+# A USER service, started when you log in to the desktop. It runs
+# /usr/libexec/aquarius-card-offload-watch, which waits for a drive to be
+# mounted and, if that drive looks like a camera card, shows ONE notification
+# with three buttons: Offload / Offload + Make Editor-Ready / Ignore.
+#
+# ⚠️ IT NEVER COPIES ANYTHING BY ITSELF. Only a click on one of the first two
+# buttons starts a copy. That is why it is on by default.
+#
+# -----------------------------------------------------------------------------
+# HOW TO TURN IT OFF (AND ON)
+# -----------------------------------------------------------------------------
+#   aq ingest offload auto off      stop asking (writes the file below, stops this)
+#   aq ingest offload auto on       ask again
+#   aq ingest offload auto status   which is it?
+#
+# "Off" is a small file, ~/.config/aquarius/card-offload-auto.off. While it
+# exists this service does not even start (ConditionPathExists below). A file in
+# your own home, rather than `systemctl --user disable`, because the switched-on
+# link lives in the read-only /usr (see aq-lib.sh, aq_unit_is_on_from_usr) and
+# `disable` has nothing to remove there.
+#
+#   systemctl --user status aquarius-card-offload     is it running?
+#   journalctl --user -u aquarius-card-offload -b     which cards it asked about
+#
+# The beginner guide: docs/restart/card-offload.md
+# =============================================================================
+
+[Unit]
+Description=Aquarius — offer to offload a camera card when one is plugged in
+Documentation=file:///usr/libexec/aquarius-card-offload-watch
+PartOf=graphical-session.target
+After=graphical-session.target
+
+# Not for the login screen's own account — same reason as aquarius-automount.
+ConditionUser=!@system
+
+# Your "off" switch. %h is your home folder.
+ConditionPathExists=!%h/.config/aquarius/card-offload-auto.off
+
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+ExecStart=/usr/libexec/aquarius-card-offload-watch
+
+# The session bus can be a moment behind a fresh login; the program exits 75
+# ("try again later") then, and this retries quietly.
+Restart=on-failure
+RestartSec=3
+
+# A copy started from the notification runs in its own process group, but this
+# line makes sure: stopping the watcher (auto off, or a restart) must NEVER
+# stop a card offload half way through. Only the watcher itself is stopped.
+KillMode=process
+
+[Install]
+WantedBy=graphical-session.target

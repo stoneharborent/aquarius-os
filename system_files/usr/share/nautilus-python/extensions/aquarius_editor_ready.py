@@ -32,6 +32,11 @@
 #
 # The tool itself, and what it actually does to your footage: ingest/README.md
 # and docs/ingest-right-click.md.
+#
+# SINCE 2026-12-18 IT ADDS A SECOND ITEM, "Offload Card", but only on the top
+# folder of a camera card (one with DCIM, NIKON…, PRIVATE or a RED .RDM folder
+# at its top). It copies the card to Videos/Offload, sorted by day, and checks
+# every file: docs/restart/card-offload.md.
 # =============================================================================
 
 import os
@@ -74,6 +79,19 @@ for _interface_version in ("4.1", "4.0"):
 
 from gi.repository import GObject, Nautilus  # noqa: E402  (must follow require_version)
 
+# "Offload Card" (2026-12-18). The rule for "is this folder the top of a camera
+# card?" lives in the ingest helper itself (aq_ingest/offload.py, detect_card),
+# so that this menu, the "Camera card detected" notification and the
+# `aq ingest offload` command can never disagree about what a card is.
+#
+# ⚠️ If that import ever fails, ONLY the Offload item goes missing. "Make
+# Editor-Ready" must keep working whatever happens here, so the failure is
+# caught and remembered rather than allowed to stop this file loading.
+try:
+    from aq_ingest.offload import detect_card as _detect_card
+except Exception:  # noqa: BLE001 — see above
+    _detect_card = None
+
 
 # The command this menu item runs. Exactly the same one the KDE service menu
 # runs, and the two must stay in step.
@@ -83,6 +101,10 @@ from gi.repository import GObject, Nautilus  # noqa: E402  (must follow require_
 #              this the work would happen in complete silence.
 INGEST_COMMAND = "/usr/bin/aq-ingest"
 INGEST_ARGS = ["--notify"]
+
+# The Offload Card item runs the same program with its "offload" job:
+# copy the card to ~/Videos/Offload/<day>/<card>/ and check every file.
+OFFLOAD_ARGS = ["offload", "--notify"]
 
 # What you are allowed to right-click on. The same list as the KDE version:
 # any video, iPhone HEIC photos, and folders — a camera card mounted on the
@@ -117,6 +139,16 @@ def _is_interesting(file_info):
     )
 
 
+def _is_card(path):
+    """True if this folder is the top of a camera card (DCIM, NIKON, PRIVATE, RED)."""
+    if _detect_card is None or not path:
+        return False
+    try:
+        return _detect_card(path) is not None
+    except Exception:  # noqa: BLE001 — a menu must never raise
+        return False
+
+
 def _local_path(file_info):
     """The ordinary /path/to/file for a thing in Files, or None.
 
@@ -149,7 +181,12 @@ class AquariusEditorReady(GObject.GObject, Nautilus.MenuProvider):
             # greyed-out one — a menu item that never does anything is worse
             # than no menu item.
             return []
-        return [self._menu_item("AquariusEditorReady::Selection", paths)]
+        items = [self._menu_item("AquariusEditorReady::Selection", paths)]
+        # One card selected (for example the card's folder in /run/media):
+        # offer to offload it too, first, because it is the first thing you do.
+        if len(paths) == 1 and os.path.isdir(paths[0]) and _is_card(paths[0]):
+            items.insert(0, self._offload_item("AquariusOffload::Selection", paths[0]))
+        return items
 
     # ------------------------------------------------------------------
     # Right-clicking on the empty space inside a folder
@@ -160,7 +197,25 @@ class AquariusEditorReady(GObject.GObject, Nautilus.MenuProvider):
         path = _local_path(folder)
         if not path or not os.path.isdir(path):
             return []
-        return [self._menu_item("AquariusEditorReady::Folder", [path])]
+        items = [self._menu_item("AquariusEditorReady::Folder", [path])]
+        # Inside the card itself, right-clicking the empty space: "Offload Card".
+        if _is_card(path):
+            items.insert(0, self._offload_item("AquariusOffload::Folder", path))
+        return items
+
+    def _offload_item(self, name, path):
+        item = Nautilus.MenuItem(
+            name=name,
+            label="Offload Card",
+            tip="Copy this card to Videos/Offload, sorted by the day it was "
+                "filmed, and check every file. The card is never changed.",
+        )
+        item.connect("activate", self._run_offload, path)
+        return item
+
+    def _run_offload(self, _menu_item, path):
+        """Start the offload and return at once — same reasons as _run below."""
+        self._start([INGEST_COMMAND, *OFFLOAD_ARGS, path], "Offload Card")
 
     # ------------------------------------------------------------------
     def _menu_item(self, name, paths):
@@ -188,9 +243,12 @@ class AquariusEditorReady(GObject.GObject, Nautilus.MenuProvider):
         start_new_session=True puts the tool in a process group of its own, so
         closing the Files window does not take the conversion down with it.
         """
+        self._start([INGEST_COMMAND, *INGEST_ARGS, *paths], "Make Editor-Ready")
+
+    def _start(self, argv, what):
         try:
             subprocess.Popen(
-                [INGEST_COMMAND, *INGEST_ARGS, *paths],
+                argv,
                 start_new_session=True,
                 stdin=subprocess.DEVNULL,
                 stdout=subprocess.DEVNULL,
@@ -204,7 +262,7 @@ class AquariusEditorReady(GObject.GObject, Nautilus.MenuProvider):
                 [
                     "notify-send",
                     "--app-name=AquariusOS",
-                    "Make Editor-Ready could not start",
+                    f"{what} could not start",
                     f"{INGEST_COMMAND} could not be run: {error}",
                 ],
                 start_new_session=True,

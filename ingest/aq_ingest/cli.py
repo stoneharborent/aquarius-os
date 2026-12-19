@@ -37,6 +37,8 @@ examples:
   aq-ingest ~/Videos/CardDump          fix everything in a folder
   aq-ingest --dry-run ~/Videos/A001    show what would happen, change nothing
   aq-ingest --force clip.MP4           redo a file even if a fixed copy exists
+  aq-ingest offload CARD               copy a camera card here, verified, sorted by day
+                                       (aq-ingest offload --help for its options)
 
 You do not have to use the terminal at all: in the file manager, right-click a camera
 card, a folder or a selection of clips and choose "Make Editor-Ready". That runs this same
@@ -220,8 +222,17 @@ def _stop(notifier: notify.Notifier, message: str) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
+    # `aq-ingest offload …` is the card offload (aq_ingest/offload.py), a different
+    # job with its own options. To make editor-ready a folder that is really called
+    # "offload", write it as ./offload.
+    raw = list(sys.argv[1:] if argv is None else argv)
+    if raw and raw[0] == "offload":
+        from . import offload
+
+        return offload.main(raw[1:])
+
     parser = build_parser()
-    args = parser.parse_args(argv)
+    args = parser.parse_args(raw)
 
     if not args.paths:
         parser.print_help()
