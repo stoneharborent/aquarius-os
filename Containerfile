@@ -1029,6 +1029,7 @@ RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     --mount=type=cache,dst=/var/cache/libdnf5 \
     /ctx/build_files/85-snapshots.sh
+
 # 7p. Edit Mode, Play Mode and Normal — one click each (2026-12-18). Three
 #     app-grid icons and `aq mode edit|play|normal|status`: performance power
 #     profile, Do Not Disturb, our background jobs held, no automatic suspend,
