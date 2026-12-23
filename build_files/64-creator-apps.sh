@@ -99,6 +99,11 @@ AQUARIUS_APPS=(
     "aquarius-writer stoneharborent/aquarius-writer v0.5.5"
 )
 
+# Aquarius Writer is only published for Intel and AMD Linux so far, so the Mac
+# image leaves it out until there is an ARM version (docs/restart/mac.md). Its
+# launcher and menu entry are removed at the end, by 88-mac-trim.sh.
+if aq_on_arm; then AQUARIUS_APPS=(); fi
+
 # The apps that are offered as downloads rather than baked in. Named here only
 # so the checks below can be written; the facts about them all live in the
 # catalogue.
@@ -464,7 +469,8 @@ show_some() { printf '%s\n' "$1" | head -8 | xargs -r ls -ld 2> /dev/null || tru
 # shellcheck disable=SC2043  # one app today. It was two until 2026-09-04 and
 #                              this loop stays a loop so that adding a third is
 #                              one word rather than a rewrite.
-for name in aquarius-writer; do
+for entry in "${AQUARIUS_APPS[@]}"; do
+    name="${entry%% *}"
     app="${APP_ROOT}/${name}"
 
     [ -x "/usr/bin/${name}" ] || die "Launcher /usr/bin/${name} is missing or not executable."

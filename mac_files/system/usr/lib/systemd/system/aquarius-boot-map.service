@@ -1,0 +1,14 @@
+# Looks (and only looks) whether this Mac's start-up file suits the installed
+# AquariusOS. See /usr/libexec/aquarius-boot-map and docs/restart/mac.md.
+#
+# Switched on by a link shipped in /usr, like every AquariusOS service; the
+# reason is written at aq_unit_is_on_from_usr in build_files/aq-lib.sh.
+[Unit]
+Description=Check that this Mac's start-up file suits this AquariusOS
+Documentation=https://github.com/stoneharborent/aquarius-os/blob/main/docs/restart/mac.md
+ConditionPathExists=/proc/device-tree/compatible
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/aquarius-boot-map

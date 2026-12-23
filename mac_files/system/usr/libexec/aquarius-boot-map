@@ -1,0 +1,161 @@
+#!/usr/bin/python3
+"""Does this Mac's start-up file suit the AquariusOS that is installed?
+
+A Mac starts Linux with the help of a file on a small start-up partition. That
+file carries a map of the hardware (a "device tree"). The kernel comes from the
+AquariusOS image and carries its own copy of the same map. An update replaces
+the kernel and leaves the start-up file alone, so the two can drift apart.
+
+That is fine while both have the same "DT ABI" number, which is Aurora's promise
+that an older map still starts a newer kernel. If an update raises the number,
+the start-up file has to be refreshed BEFORE restarting into it.
+
+THIS PROGRAM ONLY LOOKS. It mounts the start-up partition read-only and never
+writes to it.
+
+    sudo /usr/libexec/aquarius-boot-map
+
+The answer is printed, and kept in /run/aquarius/boot-map.json:
+
+    current   the map is exactly the one this kernel came with
+    older     the map differs, and that is safe
+    refresh   an installed system needs a newer map: do not restart into it
+    unknown   the check could not be finished
+
+Guide: docs/restart/mac.md
+"""
+
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+# Aurora's own code for reading the start-up file, so that we never keep a
+# second, slightly different idea of what is in it.
+AURORA = os.environ.get("AQ_BOOTCHAIN_DIR", "/usr/libexec/aurora")
+UUID = re.compile(r"[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}")
+
+MESSAGES = {
+    "current": "The start-up file matches this version of AquariusOS exactly.",
+    "older": "The start-up file is from another version, and works with every "
+             "AquariusOS on this Mac. Nothing to do.",
+    "refresh": "DO NOT RESTART YET. An installed AquariusOS needs a newer "
+               "start-up file than this Mac has. It might not start.",
+    "unknown": "Could not compare the start-up file with this version of AquariusOS.",
+}
+
+
+def abi(modules):
+    """The DT ABI number of the kernel in this folder.
+
+    Aurora's rule: a kernel from before the number existed counts as 1.
+    """
+    try:
+        text = (modules / "dtb-abi").read_text(encoding="ascii").strip()
+    except FileNotFoundError:
+        return 1
+    if not text.isdigit():
+        raise ValueError(f"{modules / 'dtb-abi'} does not hold a number")
+    return int(text)
+
+
+def has_board(tree, board):
+    return board.encode("ascii") + b"\0" in tree
+
+
+def judge(board, stage2_trees, kernel_trees, running_abi, installed_abis):
+    """The answer, from plain values. Everything that can be got wrong is here."""
+    # The start-up file started the running system, so it suits that number.
+    if any(number > running_abi for number in installed_abis):
+        return "refresh"
+    ours = {tree for tree in kernel_trees if has_board(tree, board)}
+    theirs = {tree for tree in stage2_trees if has_board(tree, board)}
+    if not ours or not theirs:
+        return "unknown"
+    return "current" if ours == theirs else "older"
+
+
+def installed_kernels(root):
+    """The kernel folder of every AquariusOS on this Mac: running, older, waiting."""
+    return sorted(
+        path.parent
+        for path in root.glob("ostree/deploy/*/deploy/*/usr/lib/modules/*/vmlinuz")
+    )
+
+
+def esp_partition(root):
+    """Which partition the Mac really started from; its start-up code says so."""
+    for name in ("aurora,efi-system-partition", "asahi,efi-system-partition"):
+        path = root / "proc/device-tree/chosen" / name
+        if path.is_file():
+            value = path.read_bytes().split(b"\0")[0].decode("ascii", "replace").strip()
+            if UUID.fullmatch(value):
+                return value.lower()
+    raise RuntimeError("this Mac did not say which partition it started from")
+
+
+def read_stage2(partition, file_name):
+    with tempfile.TemporaryDirectory(prefix="aquarius-esp-") as folder:
+        subprocess.run(
+            ["mount", "-t", "vfat", "-o", "ro,nosuid,nodev,noexec",
+             f"PARTUUID={partition}", folder],
+            check=True, capture_output=True, text=True)
+        try:
+            return (Path(folder) / "m1n1" / file_name).read_bytes()
+        finally:
+            subprocess.run(["umount", folder], check=True)
+
+
+def check(root=Path("/")):
+    sys.path.insert(0, AURORA)
+    sys.dont_write_bytecode = True
+    import bootchain
+
+    update = bootchain.Update(root=root, env={})
+    board = update.board()
+    if not board:
+        return {"state": "unknown", "detail": "this is not a Mac"}
+
+    modules = root / "usr/lib/modules" / os.uname().release
+    running = abi(modules)
+    others = {str(path): abi(path) for path in installed_kernels(root)}
+    # Newer chips start from a second file beside the usual one.
+    file_name = "boot-ctxr.bin" if update.ctxr_board() else "boot.bin"
+    result = {"board": board, "running_abi": running, "installed_abis": others,
+              "file": file_name}
+    trees = []
+    try:
+        trees = bootchain.stage2_dtbs(read_stage2(esp_partition(root), file_name))
+    except (OSError, RuntimeError, subprocess.CalledProcessError) as error:
+        # The number comparison still works without it, and it is the half that
+        # matters most, so carry on.
+        result["detail"] = (getattr(error, "stderr", None) or str(error)).strip()
+    ours = [path.read_bytes() for path in (modules / "dtb/apple").glob("*.dtb")]
+    result["state"] = judge(board, trees, ours, running, others.values())
+    return result
+
+
+def main():
+    if os.geteuid() != 0:
+        print("Run this with sudo: only an administrator can read the start-up partition.",
+              file=sys.stderr)
+        return 1
+    try:
+        result = check()
+    except Exception as error:  # pylint: disable=broad-except
+        # A failed look must never look like a good answer, or stop a start-up.
+        result = {"state": "unknown", "detail": f"{type(error).__name__}: {error}"}
+    print(MESSAGES[result["state"]])
+    if result.get("detail"):
+        print(f"({result['detail']})")
+    folder = Path("/run/aquarius")
+    folder.mkdir(mode=0o755, exist_ok=True)
+    (folder / "boot-map.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

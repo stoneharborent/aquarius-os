@@ -66,6 +66,34 @@ aq_finish() {
 }
 
 # ------------------------------------------------------------------------------
+# aq_on_arm  — is this the Mac image?  (2026-12-23)
+# ------------------------------------------------------------------------------
+# AquariusOS is built for two kinds of processor:
+#
+#   x86_64   every Intel and AMD computer: the desktop, NVIDIA and handheld images
+#   aarch64  Apple's own chips: the Mac image, from Containerfile.mac
+#
+# Most build steps are the same on both. The few that are not ask this. It goes
+# by the processor and not by a setting, because the build machine IS the kind
+# of processor it builds for, so it cannot be set wrong.
+#
+# Guide: docs/restart/mac.md.
+aq_on_arm() { [ "$(uname -m)" = "aarch64" ]; }
+
+# ------------------------------------------------------------------------------
+# aq_kernel_package / aq_kernel_version  — the kernel in this image
+# ------------------------------------------------------------------------------
+# The package that owns the kernel has a different name on a Mac. Fedora's is
+# `kernel-core`; the one that knows Apple's hardware is `kernel-aurora-core`.
+# aq_kernel_version prints the name of its folder under /usr/lib/modules.
+aq_kernel_package() {
+    if aq_on_arm; then echo kernel-aurora-core; else echo kernel-core; fi
+}
+aq_kernel_version() {
+    rpm -q --queryformat '%{VERSION}-%{RELEASE}.%{ARCH}' "$(aq_kernel_package)"
+}
+
+# ------------------------------------------------------------------------------
 # aq_have <command>  — is this program in the image?
 # ------------------------------------------------------------------------------
 aq_have() { command -v "$1" > /dev/null 2>&1; }

@@ -1,0 +1,85 @@
+---
+# ==============================================================================
+# Build AquariusOS for Macs
+# ==============================================================================
+# Builds the Mac image (Containerfile.mac) on one of GitHub's ARM computers,
+# then checks the finished image. It is a separate file from build.yml so that a
+# problem with the Mac image can never hold up the three PC images.
+#
+# ⚠️ IT PUBLISHES NOTHING. There is no Mac image to download yet, on purpose:
+# it has never started on a real Mac. Publishing comes after the first bench
+# test, and is a decision for Royce. See docs/restart/mac.md.
+# ==============================================================================
+
+name: Build AquariusOS for Macs
+
+on:
+  push:
+    branches:
+      - fedora-45
+      - 'feat/f45-mac*'
+    paths-ignore:
+      - '**/*.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build and check (Mac)
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 180
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # What's New lists the last ~40 changes, so it needs some history.
+          fetch-depth: 60
+
+      # Seconds, before the long build.
+      - name: Check the Mac recipe has every step the PC one has
+        run: ./tests/check-mac-recipe.sh
+
+      - name: Check the start-up check
+        run: python3 tests/test-boot-map.py
+
+      - name: Check the Mac scripts for mistakes
+        run: |
+          shellcheck -x --severity=warning \
+            build_files/11-mac-hardware.sh build_files/88-mac-trim.sh \
+            tests/check-mac-recipe.sh tests/check-mac-image.sh
+
+      - name: Make room on the build machine
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+            /usr/local/.ghcup /usr/share/swift /usr/local/share/boost \
+            /opt/hostedtoolcache
+          df -h /
+
+      - name: Build the image
+        run: |
+          set -euo pipefail
+          # shellcheck disable=SC1091
+          . ./aquarius-os.env
+          podman build \
+            --file Containerfile.mac \
+            --pull=newer \
+            --build-arg "FEDORA_VERSION=${FEDORA_VERSION}" \
+            --build-arg "IMAGE_NAME=${MAC_IMAGE_NAME}" \
+            --build-arg "IMAGE_VENDOR=${REPO_ORGANIZATION}" \
+            --build-arg "AQ_RELEASE_NOTES=$(python3 build_files/release-notes-source.py 2> /dev/null || true)" \
+            --tag "localhost/${MAC_IMAGE_NAME}:check" .
+          echo "IMAGE=localhost/${MAC_IMAGE_NAME}:check" >> "${GITHUB_ENV}"
+
+      - name: Check the finished image
+        run: |
+          podman images --format '{{.Repository}}:{{.Tag}}  {{.Size}}'
+          podman run --rm \
+            -v "${PWD}/tests:/ctx/tests:ro" -v "${PWD}/build_files:/ctx/build_files:ro" \
+            "${IMAGE}" /ctx/tests/check-mac-image.sh

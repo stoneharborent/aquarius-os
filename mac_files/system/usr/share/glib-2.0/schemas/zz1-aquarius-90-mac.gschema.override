@@ -1,0 +1,6 @@
+# The dock on a Mac. The same as every other AquariusOS
+# (zz1-aquarius-20-shell.gschema.override) without DaVinci Resolve, Aquarius
+# Editor and Aquarius Writer, which have no version for Apple's chips on Linux.
+# When one of them gets one, put its name back here.
+[org.gnome.shell]
+favorite-apps=['org.gnome.Nautilus.desktop', 'org.mozilla.firefox.desktop', 'org.gnome.Ptyxis.desktop', 'org.gnome.TextEditor.desktop', 'org.gnome.Software.desktop', 'org.gnome.Settings.desktop']

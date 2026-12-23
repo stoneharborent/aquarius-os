@@ -182,7 +182,7 @@ aq_installed \
 # it actually runs rather than trusting the package list.
 aq_dnf upgrade zstd libzstd
 zstd_v="$(rpm -q --qf '%{VERSION}-%{RELEASE}' zstd)"
-libzstd_v="$(rpm -q --qf '%{VERSION}-%{RELEASE}' libzstd.x86_64)"
+libzstd_v="$(rpm -q --qf '%{VERSION}-%{RELEASE}' "libzstd.$(uname -m)")"
 if [ "${zstd_v}" = "${libzstd_v}" ]; then
     ok "zstd and libzstd match (${zstd_v})"
 else

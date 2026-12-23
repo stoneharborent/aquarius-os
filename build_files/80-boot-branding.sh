@@ -1103,7 +1103,7 @@ fi
 # the version of the machine doing the BUILD (a GitHub runner) and either fails
 # or, worse, builds a ramdisk for the wrong kernel. Red Hat's own bootc
 # documentation makes the same point in the same words.
-AQ_KVER="$(rpm -q --queryformat '%{VERSION}-%{RELEASE}.%{ARCH}' kernel-core)"
+AQ_KVER="$(aq_kernel_version)"
 AQ_INITRAMFS="/usr/lib/modules/${AQ_KVER}/initramfs.img"
 echo "This image's kernel : ${AQ_KVER}"
 echo "Ramdisk to rebuild  : ${AQ_INITRAMFS}"
@@ -1275,7 +1275,14 @@ if [ -s "${AQ_OLD_MODULES}" ]; then
     fi
 fi
 
-for want in plymouth ostree bootc; do
+# A Mac needs three more: the drivers for its own disk and keyboard, and the two
+# parts that fetch Apple's firmware from the start-up partition. Without the
+# first the disk is never found; without the others there is no Wi-Fi.
+AQ_WANT_PARTS=(plymouth ostree bootc)
+if aq_on_arm; then
+    AQ_WANT_PARTS+=(kernel-modules-aurora aurora-firmware aurora-peripherals)
+fi
+for want in "${AQ_WANT_PARTS[@]}"; do
     if grep -qx "${want}" "${AQ_NEW_MODULES}"; then
         ok "the ramdisk contains the '${want}' part"
     else
