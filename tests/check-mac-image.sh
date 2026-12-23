@@ -33,8 +33,19 @@ for f in vmlinuz initramfs.img dtb-abi modules.dep; do
     if [ -s "${KDIR}/${f}" ]; then ok "${f}"; else bad "${KDIR}/${f} is missing or empty"; fi
 done
 lsinitrd "${KDIR}/initramfs.img" > /tmp/ramdisk.txt 2> /dev/null || true
-# The Mac's disk, and what brings Apple's firmware to the Wi-Fi chip.
-for want in 'nvme-apple\.ko' 'apple-mailbox|mailbox' 'load-aurora-firmware' 'admit-peripherals' 'ostree-prepare-root'; do
+# The Mac's disk needs these two drivers before anything can be read from it.
+# Either is fine: a file in the ramdisk, or built into the kernel itself.
+for driver in nvme-apple apple-mailbox; do
+    if grep -q "/${driver}\.ko" "${KDIR}/modules.builtin"; then
+        ok "driver ${driver}: built into the kernel"
+    elif grep -q "/${driver}\.ko" /tmp/ramdisk.txt; then
+        ok "driver ${driver}: in the ramdisk"
+    else
+        bad "driver ${driver} is neither in the kernel nor in the ramdisk"
+    fi
+done
+# What brings Apple's firmware to the Wi-Fi chip.
+for want in 'load-aurora-firmware' 'admit-peripherals' 'ostree-prepare-root'; do
     if grep -qE "${want}" /tmp/ramdisk.txt; then ok "in the ramdisk: ${want}"; else bad "NOT in the ramdisk: ${want}"; fi
 done
 

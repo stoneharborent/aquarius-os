@@ -131,6 +131,10 @@ AQ_MAC_PACKAGES=(
     avd-fw libva-v4l2-request-avd
     # Sound. Without the speaker guard a Mac's speakers can be damaged.
     aurora-audio alsa-ucm-conf-aurora speakerguardd-v2
+    # The start-up screen needs one package of logos, and Aurora's would be the
+    # one picked. Take the one the PC images have: step 80 puts the Aquarius
+    # pictures over it, file by file.
+    fedora-logos
     # Settings for particular Macs, the Touch Bar, and Thunderbolt.
     aurora-neo-platform-config aurora-m5-platform-config tiny-dfr bolt
 )
