@@ -66,6 +66,8 @@ say "Starting up"
 aq_file_has /etc/sysconfig/update-aura '^AURA_UPDATE_DISABLED=1$' "nothing changes the start-up partition by itself"
 if compgen -G '/usr/lib/efi/grub2/*/EFI/BOOT/grubaa64.efi' > /dev/null; then ok "GRUB is where U-Boot looks for it"; else bad "GRUB is not in EFI/BOOT"; fi
 if [ -z "$(ls -A /boot)" ]; then ok "/boot is empty, as an image needs it"; else bad "/boot is not empty: $(ls -A /boot | tr '\n' ' ')"; fi
-if systemd-analyze verify /usr/lib/systemd/system/aquarius-boot-map.service; then ok "the start-up check's service is well-formed"; else bad "aquarius-boot-map.service is not well-formed"; fi
+for unit in aquarius-boot-map aquarius-mac-flatpak-graphics; do
+    if systemd-analyze verify "/usr/lib/systemd/system/${unit}.service"; then ok "${unit}.service is well-formed"; else bad "${unit}.service is not well-formed"; fi
+done
 
 aq_finish "The finished Mac image"

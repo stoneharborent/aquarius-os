@@ -265,10 +265,24 @@ if python3 -B /ctx/tests/test-boot-map.py /usr/libexec/aquarius-boot-map; then
 else
     bad "tests/test-boot-map.py failed (lines above)"
 fi
-if [ -e /usr/lib/systemd/system/multi-user.target.wants/aquarius-boot-map.service ]; then
-    ok "the start-up check runs at every start"
+for unit in aquarius-boot-map aquarius-mac-flatpak-graphics; do
+    if [ -e "/usr/lib/systemd/system/multi-user.target.wants/${unit}.service" ] \
+        && [ -x "/usr/libexec/${unit}" ]; then
+        ok "${unit} runs at every start"
+    else
+        bad "${unit} is missing or not switched on"
+    fi
+done
+
+# Aurora's package sets up the Flatpak graphics driver as it installs, in /var.
+# /var belongs to the Mac, so that work would be lost or go stale. Take it out;
+# aquarius-mac-flatpak-graphics does it on the Mac instead.
+say "Flatpak's graphics driver"
+if [ -d /var/lib/flatpak ]; then find /var/lib/flatpak -mindepth 1 -delete; fi
+if [ -d /usr/share/aurora-flatpak-gl/repo/objects ] && [ -x /usr/libexec/aurora-flatpak-gl/aurora-flatpak-gl ]; then
+    ok "the driver is in the image, ready for the Mac to set up"
 else
-    bad "aquarius-boot-map.service is not switched on"
+    bad "aurora-flatpak-gl does not hold the driver or its tool where we expect them"
 fi
 
 # Package scripts may have left things in /boot, which an image must ship empty.

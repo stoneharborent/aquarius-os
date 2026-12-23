@@ -1,0 +1,33 @@
+#!/usr/bin/bash
+# ==============================================================================
+# Give Flatpak apps this Mac's graphics driver
+# ==============================================================================
+# Flatpak apps do not use the system's graphics driver. They bring their own,
+# and the ordinary one does not know Apple's newest graphics chips, so an app
+# could end up drawing everything with the processor. Aurora ships a matching
+# driver for them inside the image, in /usr/share/aurora-flatpak-gl, together
+# with a tool that installs it.
+#
+# On ordinary Fedora that tool runs when the package is installed. Here it
+# cannot: it writes to /var, which belongs to the Mac and not to the image. So
+# it runs on the Mac, once for each version of the driver. That includes going
+# back to an older AquariusOS. It needs no internet.
+#
+# If it fails, the Mac starts normally and the next start tries again.
+# Aurora's tool reports the details with:
+#     /usr/libexec/aurora-flatpak-gl/aurora-flatpak-gl status
+# ==============================================================================
+set -euo pipefail
+
+STAMP="/var/lib/aquarius/mac-flatpak-graphics"
+WANT="$(rpm -q aurora-flatpak-gl)"
+
+if [ "$(cat "${STAMP}" 2> /dev/null || true)" = "${WANT}" ]; then
+    echo "Flatpak apps already have this version's graphics driver (${WANT})."
+    exit 0
+fi
+
+/usr/libexec/aurora-flatpak-gl/aurora-flatpak-gl enable
+mkdir -p "$(dirname "${STAMP}")"
+echo "${WANT}" > "${STAMP}"
+echo "Flatpak apps now have this Mac's graphics driver (${WANT})."

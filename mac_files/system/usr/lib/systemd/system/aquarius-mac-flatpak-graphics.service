@@ -1,0 +1,12 @@
+# Installs this Mac's graphics driver for Flatpak apps, once per version.
+# See /usr/libexec/aquarius-mac-flatpak-graphics for the reason.
+[Unit]
+Description=Give Flatpak apps this Mac's graphics driver
+Documentation=https://github.com/stoneharborent/aquarius-os/blob/main/docs/restart/mac.md
+ConditionPathExists=/proc/device-tree/compatible
+After=local-fs.target systemd-tmpfiles-setup.service aquarius-flatpak-overrides.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/aquarius-mac-flatpak-graphics
+Nice=10

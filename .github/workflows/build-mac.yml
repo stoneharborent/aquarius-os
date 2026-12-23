@@ -52,7 +52,8 @@ jobs:
         run: |
           shellcheck -x --severity=warning \
             build_files/11-mac-hardware.sh build_files/88-mac-trim.sh \
-            tests/check-mac-recipe.sh tests/check-mac-image.sh
+            tests/check-mac-recipe.sh tests/check-mac-image.sh \
+            mac_files/system/usr/libexec/aquarius-mac-flatpak-graphics
 
       - name: Make room on the build machine
         run: |
