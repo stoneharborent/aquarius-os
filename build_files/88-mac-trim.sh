@@ -107,6 +107,12 @@ rm -f /tmp/aq-dangling.txt /tmp/aq-left.txt
 say "Suggested apps with no version for a Mac"
 AQ_NO_ARM_APPS=(
     os.aquarius.editor
+    # Flathub only has these for Intel and AMD (asked 2026-12-23). Fedora's own
+    # packages of OBS and Blender may be the way to bring them back.
+    com.obsproject.Studio
+    com.obsproject.Studio.Plugin.Gstreamer
+    com.obsproject.Studio.Plugin.PipeWireAudioCapture
+    org.blender.Blender
     # Recording a game's own picture, and AMD/Intel recording hardware.
     com.obsproject.Studio.Plugin.OBSVkCapture
     org.freedesktop.Platform.VulkanLayer.OBSVkCapture

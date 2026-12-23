@@ -38,6 +38,7 @@ one recipe and forgotten in the other.
 |---|---|
 | DaVinci Resolve | Blackmagic makes no version for ARM Linux |
 | Aquarius Writer and Aquarius Editor | our own Linux versions are Intel/AMD only so far |
+| OBS Studio and Blender | Flathub only has them for Intel and AMD. Fedora's own packages may fill the gap |
 | Steam, Game Mode, Decky, the Gaming shelf | possible later, using Aurora's Steam |
 | The virtual camera | its kernel part is only made for PC kernels |
 | Fingerprint login | Aurora has it; it needs its own test first |
