@@ -117,6 +117,11 @@ AQ_MAC_PACKAGES=(
     aura uboot-aurora update-aura aurora-bless
     # The hardware services: speaker protection, power, keyboard light, camera.
     aurora-platform-core
+    # The Balanced / Power Saver / Performance switch. Named here because two
+    # programs can answer for it and only one may be installed. GNOME would pull
+    # in the other one; this is the one the PC images use, and the one Aurora's
+    # power service is set up for on Fedora.
+    tuned-ppd
     # Firmware: programs that LOAD Apple's, and no Apple firmware itself.
     aurora-vendor-firmware aurora-firmware aurora-wifi-firmware aurora-wifisync
     # Graphics, and the same driver for Flatpak apps.
@@ -131,7 +136,8 @@ AQ_MAC_PACKAGES=(
 )
 # Aurora's own identity and first-start questions, and an add-on that moves the
 # clock around a screen notch (neither of the first two test Macs has one).
-AQ_MAC_NOT_WANTED=(aurora-platform aurora-release aurora-logos aurora-firstboot aurora-gnome-topbar)
+# power-profiles-daemon is the other power switch, see tuned-ppd above.
+AQ_MAC_NOT_WANTED=(aurora-platform aurora-release aurora-logos aurora-firstboot aurora-gnome-topbar power-profiles-daemon)
 
 say "The kernel, drivers and start-up programs for Apple's chips"
 aq_dnf install --allowerasing \
@@ -154,7 +160,7 @@ rm -f /tmp/aq-aurora-names.txt /tmp/aq-have-names.txt
 aq_installed "${AQ_MAC_PACKAGES[@]}"
 for pkg in "${AQ_MAC_NOT_WANTED[@]}"; do
     if rpm -q "${pkg}" > /dev/null 2>&1; then
-        bad "${pkg} came in anyway — this image must stay AquariusOS"
+        bad "${pkg} came in anyway — see the list in this step for why it must not"
     else
         ok "${pkg} is not here (correct)"
     fi

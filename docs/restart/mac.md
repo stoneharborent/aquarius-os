@@ -103,6 +103,11 @@ first. Aurora's own updater is switched off in this image for the same reason
 - Aurora's Fedora 45 packages come from its *testing* channel. There was no
   stable one for Fedora 45 when this was written.
 
+- ProRes conversions made with `ffmpeg` use the processor, not Apple's ProRes
+  engine. Aurora's ffmpeg can use the engine, but as far as its recipe shows it
+  cannot make H.264 or H.265 with x264 and x265, so we kept the full one the PC
+  images use. Worth another look once the image starts on a real Mac.
+
 ## For whoever works on this next
 
 - `build_files/11-mac-hardware.sh` has the kernel, the drivers and the reasons.
