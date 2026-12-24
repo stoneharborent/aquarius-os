@@ -127,6 +127,10 @@ t "Wi-Fi came along"            sh -c 'nmcli -t -f NAME connection show | grep -
 t "security labels are on"      test "$(getenforce)" = Enforcing
 t "password file label"         sh -c 'ls -Z /etc/shadow | grep -q shadow_t'
 t "the login screen is running" systemctl is-active gdm.service
+# In the imitated processor rpm once called a good signature BAD. The image check
+# asks the same question on a real one. These lines tell the two apart.
+echo "REHEARSAL NOTE signatures called bad: $(rpm -qa 2>&1 | grep -c 'skipping h#')"
+echo "REHEARSAL NOTE same, with plain arithmetic: $(OPENSSL_armcap=0 rpm -qa 2>&1 | grep -c 'skipping h#')"
 FAILED="$(systemctl --failed --no-legend --plain | awk '{ print $1 }')"
 t "no service failed"           test -z "${FAILED}"
 for unit in ${FAILED}; do journalctl -b --no-pager -o cat -u "${unit}" | tail -n 40 | sed "s/^/REHEARSAL LOG  ${unit}: /"; done

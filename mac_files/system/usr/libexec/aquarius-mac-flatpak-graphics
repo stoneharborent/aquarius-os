@@ -20,7 +20,8 @@
 set -euo pipefail
 
 STAMP="/var/lib/aquarius/mac-flatpak-graphics"
-WANT="$(rpm -q aurora-flatpak-gl)"
+# The driver names itself: these files hold a fingerprint of what is inside.
+WANT="$(cat /usr/share/aurora-flatpak-gl/repo/refs/heads/runtime/org.freedesktop.Platform.GL.aurora/aarch64/* | sha256sum | cut -d' ' -f1)"
 
 if [ "$(cat "${STAMP}" 2> /dev/null || true)" = "${WANT}" ]; then
     echo "Flatpak apps already have this version's graphics driver (${WANT})."
