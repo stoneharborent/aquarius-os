@@ -53,7 +53,9 @@ jobs:
           shellcheck -x --severity=warning \
             build_files/11-mac-hardware.sh build_files/88-mac-trim.sh \
             tests/check-mac-recipe.sh tests/check-mac-image.sh \
-            mac_files/system/usr/libexec/aquarius-mac-flatpak-graphics
+            mac_files/system/usr/libexec/aquarius-mac-flatpak-graphics \
+            mac_files/system/usr/libexec/aquarius-mac-convert \
+            tests/rehearse-mac-convert.sh
 
       - name: Make room on the build machine
         run: |
@@ -84,3 +86,18 @@ jobs:
           podman run --rm \
             -v "${PWD}/tests:/ctx/tests:ro" -v "${PWD}/build_files:/ctx/build_files:ro" \
             "${IMAGE}" /ctx/tests/check-mac-image.sh
+
+      # A pretend disk and a virtual computer. No Mac is involved.
+      - name: Rehearse turning Aurora's Fedora into this image
+        timeout-minutes: 75
+        run: |
+          set -euo pipefail
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends \
+            qemu-system-arm qemu-efi-aarch64 btrfs-progs dosfstools gdisk
+          # The rehearsal needs administrator rights, and that has its own
+          # store of images. Moved, not copied, to save room.
+          podman save "${IMAGE}" | sudo podman load
+          podman rmi --all --force > /dev/null
+          df -h /
+          sudo ./tests/rehearse-mac-convert.sh "${IMAGE}"

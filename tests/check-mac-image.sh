@@ -81,4 +81,6 @@ for unit in aquarius-boot-map aquarius-mac-flatpak-graphics; do
     if systemd-analyze verify "/usr/lib/systemd/system/${unit}.service"; then ok "${unit}.service is well-formed"; else bad "${unit}.service is not well-formed"; fi
 done
 
+if [ -x /usr/libexec/aquarius-mac-convert ] && command -v setfiles findmnt bootc > /dev/null; then ok "the converter has what it needs"; else bad "the converter, or a tool it needs, is missing"; fi
+
 aq_finish "The finished Mac image"
