@@ -119,7 +119,7 @@ t "it started as an image"      test -e /run/ostree-booted
 t "bootc knows what is running" bootc status
 t "the account exists"          id tester
 t "the account may use sudo"    sh -c 'id -nG tester | grep -qw wheel'
-t "the password came along"     sh -c 'getent shadow tester | grep -q "\$6\$"'
+t "the password came along"     sh -c 'echo rehearsal | runuser -u tester -- sudo -S true'
 t "the home folder came along"  grep -q 'still here' /home/tester/note.txt
 t "it can be written to"        runuser -u tester -- touch /home/tester/new
 t "the computer kept its name"  test "$(cat /proc/sys/kernel/hostname)" = rehearsal-mac
@@ -127,7 +127,9 @@ t "Wi-Fi came along"            sh -c 'nmcli -t -f NAME connection show | grep -
 t "security labels are on"      test "$(getenforce)" = Enforcing
 t "password file label"         sh -c 'ls -Z /etc/shadow | grep -q shadow_t'
 t "the login screen is running" systemctl is-active gdm.service
-echo "failed units: $(systemctl --failed --no-legend --plain | awk '{ print $1 }' | tr '\n' ' ')"
+FAILED="$(systemctl --failed --no-legend --plain | awk '{ print $1 }')"
+t "no service failed"           test -z "${FAILED}"
+for unit in ${FAILED}; do journalctl -b --no-pager -o cat -u "${unit}" | tail -n 40 | sed "s/^/REHEARSAL LOG  ${unit}: /"; done
 echo "REHEARSAL END"
 systemctl poweroff
 INSIDE
@@ -189,6 +191,6 @@ if ! grep -aq 'REHEARSAL END' "${WORK}/console.txt"; then
     tail -n 400 "${WORK}/console.txt" >&2
     exit 1
 fi
-grep -aE 'REHEARSAL|failed units' "${WORK}/console.txt"
+grep -a 'REHEARSAL' "${WORK}/console.txt"
 if grep -aq 'REHEARSAL FAIL' "${WORK}/console.txt"; then exit 1; fi
 echo "The converted disk starts, and the account, home folder and Wi-Fi came along."
