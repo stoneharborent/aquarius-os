@@ -4,8 +4,8 @@ Started 2026-12-23. This is about Macs with Apple's own chips (M1 and later, and
 the MacBook Neo). Older Intel Macs are ordinary PCs to AquariusOS.
 
 > **Not ready to install.** The Mac image is built and checked by GitHub, and
-> has never started on a real Mac. It is not published, so there is nothing to
-> download yet. Please don't try to install it by hand.
+> has started in a virtual computer, but never on a real Mac. It is not
+> published, so there is nothing to download yet.
 
 ## The short version
 
@@ -83,18 +83,81 @@ Linux side from starting, so that part gets written and tested on a real Mac
 first. Aurora's own updater is switched off in this image for the same reason
 (`/etc/sysconfig/update-aura`).
 
+## From Aurora's Fedora to AquariusOS
+
+Aurora's Mac app installs Fedora, which is made of packages. AquariusOS is one
+whole image, so the ordinary switching command does not work between them.
+A program inside the image, `aquarius-mac-convert`, makes the step once. After
+that the Mac updates like any other AquariusOS computer.
+
+| Comes along | Does not come along |
+|---|---|
+| your account and password | programs you installed with `dnf` |
+| your home folder and everything in it | settings you changed in `/etc` |
+| saved Wi-Fi networks | paired Bluetooth devices |
+| computer name, language, keyboard, time zone | Fedora itself |
+
+macOS is on another part of the disk and is not touched.
+
+⚠️ **There is no way back to Fedora.** To get Fedora back you would install it
+again with Aurora's Mac app, from macOS. Back up anything in the Fedora home
+folder that you care about first.
+
+### The steps
+
+These work only once the image is published. `IMAGE` stands for its address,
+which does not exist yet.
+
+1. **Install Aurora's Fedora** with their Mac app: Fedora GNOME, encryption off,
+   at least 100 GB. Finish its setup, with the account name and password you
+   want to keep, and connect to Wi-Fi.
+2. **Update Fedora and restart.** Open Terminal and type:
+
+   ```
+   sudo dnf upgrade --refresh
+   ```
+
+3. **Plug in the charger.** Then ask whether the Mac is ready. This only looks,
+   and changes nothing. The first time it downloads about 10 GB:
+
+   ```
+   sudo podman run --rm --privileged --pid=host --security-opt label=type:unconfined_t -v /dev:/dev -v /var/lib/containers:/var/lib/containers -v /:/target IMAGE /usr/libexec/aquarius-mac-convert --check
+   ```
+
+4. **Read the answer.** Every line should say `OK`, and the last one should say
+   *This Mac is ready.* If a line says `NO`, stop and ask for help.
+5. **Convert.** The same command, with `--go` at the end in place of `--check`.
+   It takes several minutes.
+6. **Read the answer again.** Only if the last line says *Done. Restart the Mac,
+   and AquariusOS starts.* do you restart. If it says **DO NOT RESTART**, leave
+   the Mac on and ask for help.
+
+### If it doesn't start afterwards
+
+macOS still does. Shut the Mac down, hold the power button until the start
+options appear, and choose macOS. From there, Aurora's Mac app can install
+Fedora again.
+
+### How this was tested
+
+`tests/rehearse-mac-convert.sh` runs in GitHub on every change. It makes a
+pretend disk laid out like Aurora's, converts it, and starts the result in a
+virtual computer. There it checks the login screen, the password, the home
+folder and the Wi-Fi settings.
+
+It cannot test Apple's hardware. It also uses a sister command
+(`bootc install to-filesystem`) for the copy, because the real one
+(`to-existing-root`) only works on a computer that is running the old system.
+
 ## What has to happen before anybody installs this
 
-1. **Put Aurora's own Fedora on the MacBook Neo** with their Mac app. It sets up
-   the start-up partition and the firmware, which our image relies on. Back up
-   the Mac first. Leave disk encryption off for this first test.
-2. **Work out the switch.** Aurora's Fedora is made of packages and AquariusOS is
-   one whole image, so the ordinary switching command does not work between
-   them. This route still has to be found and tried.
-3. **Try an update, then go back.** Going back must work with the start-up file
+1. **Put Aurora's own Fedora on the MacBook Neo**, and see that it works there.
+2. **Decide to publish the image**, so that the Neo can download it. That one is
+   Royce's.
+3. **Convert the Neo**, with the steps above.
+4. **Try an update, then go back.** Going back must work with the start-up file
    as it is.
-4. **Write the refresh** for the start-up file, with a backup and a way back.
-5. **Decide to publish.** That one is Royce's.
+5. **Write the refresh** for the start-up file, with a backup and a way back.
 
 ## Known gaps
 
@@ -115,6 +178,10 @@ first. Aurora's own updater is switched off in this image for the same reason
 - `build_files/88-mac-trim.sh` has the list of what is removed. When something
   gets an ARM version, delete its line there.
 - `mac_files/` holds files that only the Mac image gets.
-- `.github/workflows/build-mac.yml` builds and checks. It cannot publish.
+- `.github/workflows/build-mac.yml` builds, checks and rehearses. It cannot
+  publish.
+- bootc before 1.17.0 erased the Mac's start-up files during this kind of
+  install ([bootc #2475](https://github.com/bootc-dev/bootc/pull/2475)).
+  `aquarius-mac-convert` refuses to run with an older one.
 - `aq_on_arm` in `build_files/aq-lib.sh` is how a shared script asks "is this
   the Mac image?".
