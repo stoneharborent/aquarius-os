@@ -41,6 +41,7 @@ udevadm settle
 ROOT_UUID="$(blkid -s UUID -o value "${LOOP}p3")"
 BOOT_UUID="$(blkid -s UUID -o value "${LOOP}p2")"
 ESP_UUID="$(blkid -s UUID -o value "${LOOP}p1")"
+ESP_PART="$(blkid -s PARTUUID -o value "${LOOP}p1")"
 
 mount "${LOOP}p3" "${MNT}"
 btrfs -q subvolume create "${MNT}/root"
@@ -143,7 +144,7 @@ UNIT
 mkdir -p "${NEW}/etc/systemd/system/graphical.target.wants"
 ln -s ../aquarius-rehearsal.service "${NEW}/etc/systemd/system/graphical.target.wants/"
 # Show the start on the virtual computer's text line instead of a screen.
-sed -i '/^options /{s/ quiet//;s/ rhgb//;s/ splash//;s/$/ console=ttyAMA0 systemd.show_status=1/}' "${MNT}"/boot/loader/entries/*.conf
+sed -i '/^options /{s/ quiet//;s/ rhgb//;s/ splash//;s/$/ earlycon=pl011,0x9000000 console=ttyAMA0 systemd.show_status=1 systemd.default_device_timeout_sec=300/}' "${MNT}"/boot/loader/entries/*.conf
 cat "${MNT}"/boot/loader/entries/*.conf
 umount -R "${MNT}"
 losetup -d "${LOOP}"
@@ -152,14 +153,37 @@ LOOP=""
 echo "== Starting it in a virtual computer (slow: everything is imitated)"
 CODE="$(ls /usr/share/AAVMF/AAVMF_CODE.no-secboot.fd /usr/share/AAVMF/AAVMF_CODE.fd 2> /dev/null | head -n 1)"
 cp /usr/share/AAVMF/AAVMF_VARS.fd "${WORK}/vars.fd"
-if [ -w /dev/kvm ]; then CPU=(-accel kvm -cpu host); else CPU=(-accel "tcg,thread=multi" -cpu "max,pauth-impdef=on"); fi
-timeout "${BOOT_TIMEOUT:-2400}" qemu-system-aarch64 -machine virt "${CPU[@]}" -smp 4 -m 6G \
-    -display none -monitor none -serial "file:${WORK}/console.txt" \
-    -drive "if=pflash,format=raw,readonly=on,file=${CODE}" -drive "if=pflash,format=raw,file=${WORK}/vars.fd" \
-    -drive "if=none,id=d,format=raw,file=${DISK}" -device virtio-blk-pci,drive=d \
-    -device virtio-rng-pci -nic none || echo "(the virtual computer was stopped)"
+if [ -w /dev/kvm ]; then CPU=(-accel kvm -cpu host); else CPU=(-accel "tcg,thread=multi" -cpu max); fi
+# acpi=off matters. Computers describe their hardware to Linux in one of two
+# ways, ACPI or a "device tree". A Mac uses the second, and Aurora's kernel only
+# understands that one. With ACPI on, it starts blind and never says a word.
+MACHINE="virt,acpi=off,gic-version=3"
+# shellcheck disable=SC2054
+QEMU=(qemu-system-aarch64 "${CPU[@]}" -smp 4 -m 6G -display none -monitor none -no-reboot
+    -drive "if=pflash,format=raw,readonly=on,file=${CODE}" -drive "if=pflash,format=raw,file=${WORK}/vars.fd"
+    -drive "if=none,id=d,format=raw,file=${DISK}" -device nvme,serial=rehearsal,drive=d
+    -device virtio-rng-pci -nic none)
+# On a Mac, the start-up code also says which partition it came from.
+"${QEMU[@]}" -machine "${MACHINE},dumpdtb=${WORK}/machine.dtb"
+for name in aurora asahi; do
+    fdtput -t s "${WORK}/machine.dtb" /chosen "${name},efi-system-partition" "${ESP_PART}"
+done
+touch "${WORK}/console.txt"
+timeout "${BOOT_TIMEOUT:-2400}" "${QEMU[@]}" -machine "${MACHINE}" -dtb "${WORK}/machine.dtb" \
+    -serial "file:${WORK}/console.txt" &
+VM=$!
+# The kernel's first words take a minute or two. Without them, don't wait 40.
+for _ in $(seq 40); do
+    if grep -aq 'Linux version' "${WORK}/console.txt" || ! kill -0 "${VM}" 2> /dev/null; then break; fi
+    sleep 15
+done
+if ! grep -aq 'Linux version' "${WORK}/console.txt"; then
+    echo "(the kernel said nothing in ten minutes)"
+    kill "${VM}" 2> /dev/null || true
+fi
+wait "${VM}" || echo "(the virtual computer was stopped)"
 
-if ! grep -q 'REHEARSAL END' "${WORK}/console.txt"; then
+if ! grep -aq 'REHEARSAL END' "${WORK}/console.txt"; then
     echo "FAIL: it never got to the end. The last lines:" >&2
     tail -n 150 "${WORK}/console.txt" >&2
     exit 1

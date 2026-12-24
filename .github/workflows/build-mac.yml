@@ -94,7 +94,7 @@ jobs:
           set -euo pipefail
           sudo apt-get update -q
           sudo apt-get install -y -q --no-install-recommends \
-            qemu-system-arm qemu-efi-aarch64 btrfs-progs dosfstools gdisk
+            qemu-system-arm qemu-efi-aarch64 btrfs-progs dosfstools gdisk device-tree-compiler
           # The rehearsal needs administrator rights, and that has its own
           # store of images. Moved, not copied, to save room.
           podman save "${IMAGE}" | sudo podman load
