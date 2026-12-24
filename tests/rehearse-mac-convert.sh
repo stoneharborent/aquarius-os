@@ -144,13 +144,14 @@ UNIT
 mkdir -p "${NEW}/etc/systemd/system/graphical.target.wants"
 ln -s ../aquarius-rehearsal.service "${NEW}/etc/systemd/system/graphical.target.wants/"
 # Show the start on the virtual computer's text line instead of a screen.
-sed -i '/^options /{s/ quiet//;s/ rhgb//;s/ splash//;s/$/ earlycon=pl011,0x9000000 console=ttyAMA0 systemd.show_status=1 systemd.default_device_timeout_sec=300/}' "${MNT}"/boot/loader/entries/*.conf
+sed -i '/^options /{s/ quiet//;s/ rhgb//;s/ splash//;s/$/ earlycon=pl011,0x9000000 console=ttyAMA0 systemd.show_status=1 systemd.default_device_timeout_sec=300 systemd.journald.forward_to_console=1/}' "${MNT}"/boot/loader/entries/*.conf
 cat "${MNT}"/boot/loader/entries/*.conf
 umount -R "${MNT}"
 losetup -d "${LOOP}"
 LOOP=""
 
 echo "== Starting it in a virtual computer (slow: everything is imitated)"
+qemu-system-aarch64 --version | head -n 1
 CODE="$(ls /usr/share/AAVMF/AAVMF_CODE.no-secboot.fd /usr/share/AAVMF/AAVMF_CODE.fd 2> /dev/null | head -n 1)"
 cp /usr/share/AAVMF/AAVMF_VARS.fd "${WORK}/vars.fd"
 if [ -w /dev/kvm ]; then CPU=(-accel kvm -cpu host); else CPU=(-accel "tcg,thread=multi" -cpu max); fi
@@ -185,7 +186,7 @@ wait "${VM}" || echo "(the virtual computer was stopped)"
 
 if ! grep -aq 'REHEARSAL END' "${WORK}/console.txt"; then
     echo "FAIL: it never got to the end. The last lines:" >&2
-    tail -n 150 "${WORK}/console.txt" >&2
+    tail -n 400 "${WORK}/console.txt" >&2
     exit 1
 fi
 grep -aE 'REHEARSAL|failed units' "${WORK}/console.txt"
