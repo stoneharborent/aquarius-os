@@ -256,7 +256,7 @@ Seven small pieces, none of them privileged:
 | | |
 | --- | --- |
 | `apfs-fuse`, `apfsutil` | Fedora's own package — a 2020 snapshot of sgan81/apfs-fuse. Read-only by design. `apfsutil` lists a drive's volumes and says which are FileVault; `apfs-fuse` does the mounting. |
-| `/usr/lib/udev/rules.d/70-aquarius-apfs.rules` | one line: an APFS device gets `TAG+="uaccess"`, so logind gives the person at the screen an ACL on it. **The number matters** — after 60 (which works out the filesystem type), before 73 (which acts on the tag). |
+| `/usr/lib/udev/rules.d/70-aquarius-apfs.rules` | an APFS device gets `TAG+="uaccess"`, so logind gives the person at the screen an ACL on it. A Mac's own built-in disk is skipped, because macOS lives there. **The number matters** — after 60 (which works out the filesystem type), before 73 (which acts on the tag). |
 | `/usr/libexec/aquarius-media-dir` + a `user@.service` drop-in | makes `/run/media/<you>` at login and makes it *yours*, so an unprivileged program can create a folder to mount onto. udisks2's own version is read-only to you. |
 | `/usr/lib/aquarius/python/aquarius_apfs.py` | reads what `apfsutil` prints, and decides which volumes are Apple's machinery. Shared, so the mounting side and the unlocking side can never disagree. |
 | `/usr/libexec/aquarius-automount` | the drive agent. An APFS device takes the Mac path instead of asking udisks2, and unplugging closes the mount — nothing else on the computer would. |
