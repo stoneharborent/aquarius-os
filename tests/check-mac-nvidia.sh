@@ -18,7 +18,8 @@ aq_file_has /usr/share/aquarius/nvidia.txt "^kernel=${KERNEL}\$" "made for the k
 for name in nvidia nvidia-modeset nvidia-drm nvidia-uvm; do
     file="$(modinfo -k "${KERNEL}" -n "${name}" 2> /dev/null || true)"
     case "${file}" in
-        "${KDIR}"/extra/nvidia/*) ok "${name} is where the kernel looks" ;;
+        # It says /lib, which is a link to /usr/lib.
+        */"${KERNEL}"/extra/nvidia/*) ok "${name} is where the kernel looks" ;;
         *) bad "the kernel does not find ${name} (${file:-nothing})" ;;
     esac
 done
@@ -46,8 +47,11 @@ if compgen -G '/usr/lib64/gbm/nvidia-drm_gbm.so' > /dev/null; then ok "the deskt
 say "The card is optional"
 if [ "$(systemctl is-enabled aurora-nvidia-egpu.service 2> /dev/null)" = "enabled" ]; then ok "the service that looks for a card is on"; else bad "aurora-nvidia-egpu.service is not switched on"; fi
 if lsinitrd "${KDIR}/initramfs.img" 2> /dev/null | grep '/nvidia[^/]*\.ko' > /dev/null; then bad "the driver is in the ramdisk"; else ok "the driver is not in the ramdisk"; fi
-if compgen -G '/usr/share/vulkan/icd.d/asahi_icd*.json' > /dev/null; then ok "the Mac's own graphics are still here"; else bad "the Vulkan driver for the Mac's own graphics is gone"; fi
+# Aurora renamed this file from "asahi", and older versions still say that.
+if compgen -G '/usr/share/vulkan/icd.d/aurora_icd*.json' > /dev/null || compgen -G '/usr/share/vulkan/icd.d/asahi_icd*.json' > /dev/null; then ok "the Mac's own graphics are still here"; else bad "the Vulkan driver for the Mac's own graphics is gone"; fi
 if [ -e /usr/lib64/libGL.so.1 ] && rpm -qf /usr/lib64/libGL.so.1 > /dev/null 2>&1; then ok "OpenGL's switchboard is Fedora's"; else bad "libGL.so.1 was replaced"; fi
-if rpm -q clang gcc dkms > /tmp/compilers.txt 2>&1; then bad "the compilers came along"; else ok "no build tools: $(grep -c 'not installed' /tmp/compilers.txt) of 3 absent"; fi
+for pkg in clang dkms nvidia-open-aurora-dkms; do
+    if rpm -q "${pkg}" > /dev/null 2>&1; then bad "${pkg} came along, and is only for compiling the driver"; else ok "no ${pkg}"; fi
+done
 
 aq_finish "NVIDIA in the finished Mac image"
