@@ -12,7 +12,7 @@
 # those checks stay exactly as strict as they are on the PC images.
 #
 # Helper programs nobody can see are left where they are. They start nothing,
-# and `aq resolve`, `aq game`, `aq decky` and `aq handheld` say plainly that they
+# and `aq resolve`, `aq decky` and `aq handheld` say plainly that they
 # are not for a Mac.
 #
 # When something here gets a version for Apple's chips, delete its line.
@@ -49,14 +49,8 @@ AQ_REMOVE=(
     /usr/share/mime/packages/aquarius-resolve.xml
     /usr/share/pipewire/pipewire.conf.d/50-aquarius-resolve-virtual-input.conf
 
-    # Steam, Game Mode and Decky. Aurora has a Steam for Macs; that comes later.
-    "${APPS}/aquarius-game-mode.desktop"
-    "${APPS}/aquarius-steam-bigpicture.desktop"
+    # Decky, the add-ons for Game Mode: its program is for Intel and AMD.
     "${APPS}/aquarius-decky.desktop"
-    "${USER_UNITS}/aquarius-game-tidy.service"
-    "${USER_UNITS}/graphical-session.target.wants/aquarius-game-tidy.service"
-    "${USER_UNITS}/gamescope-session-plus@.service.d"
-    /etc/gamescope-session-plus
 
     # Aquarius Writer and Aquarius Editor: Intel and AMD Linux only so far.
     "${APPS}/aquarius-writer.desktop"
@@ -91,7 +85,7 @@ if [ -s /tmp/aq-dangling.txt ]; then
 else
     ok "every AquariusOS service that is switched on exists"
 fi
-if grep -lE '^Exec=.*(resolve|steam|decky|aquarius-game-mode|aquarius-writer)' "${APPS}"/*.desktop > /tmp/aq-left.txt; then
+if grep -lE '^Exec=.*(resolve|decky|aquarius-writer)' "${APPS}"/*.desktop > /tmp/aq-left.txt; then
     bad "launchers for removed apps are still in the menu:"
     sed 's/^/       /' /tmp/aq-left.txt >&2
 else
@@ -117,7 +111,9 @@ AQ_NO_ARM_APPS=(
     com.obsproject.Studio.Plugin.OBSVkCapture
     org.freedesktop.Platform.VulkanLayer.OBSVkCapture
     com.obsproject.Studio.Plugin.GStreamerVaapi
-    # The Gaming shelf. It comes back together with Steam.
+    # The Gaming shelf. Left out until somebody has checked which of these
+    # Flathub has for ARM. Take one off this list to try: the check further down
+    # asks Flathub, and fails the build if the answer is no.
     com.heroicgameslauncher.hgl
     net.lutris.Lutris
     net.davidotek.pupgui2

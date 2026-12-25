@@ -10,14 +10,14 @@
 #
 #   11-mac-hardware.sh   the kernel, drivers and start-up programs for Apple's
 #                        chips, from the Aurora Silicon project
+#   68-mac-gaming.sh     Steam for ARM, Gamescope, and what runs PC games
 #   87-mac-prores.sh     Apple's ProRes engine
 #   73-mac-dictate-build.sh, 87-mac-dictate.sh   dictation on the Neural Engine
 #   88-mac-trim.sh       takes out what only works on Intel and AMD computers
 #
 # LEFT OUT, because each needs Intel, AMD or NVIDIA hardware or software:
 # the kernel pin (58), NVIDIA (60), DaVinci Resolve (62, 63), the virtual camera
-# (62), Steam and Game Mode (68, 71, 72), the handheld (78), USB4 rescue (79)
-# and Decky (81).
+# (62), the PC's Steam (68), the handheld (78), USB4 rescue (79) and Decky (81).
 #
 # ⚠️ IF YOU ADD A STEP TO `Containerfile`, DECIDE WHETHER A MAC NEEDS IT.
 # tests/check-mac-recipe.sh fails until the new step is either here or on its
@@ -42,6 +42,8 @@ FROM scratch AS ctx
 COPY build_files /build_files
 COPY system_files /system_files
 COPY mac_files /mac_files
+# Nothing of the handheld is used. A test that both recipes run reads one file.
+COPY handheld_files /handheld_files
 COPY ingest /ingest
 COPY tests /tests
 
@@ -55,6 +57,12 @@ RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
 FROM quay.io/fedora/fedora:${FEDORA_VERSION} AS dictate-build
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     /ctx/build_files/73-mac-dictate-build.sh
+
+# Gamescope for Game Mode, with Aurora's changes for a Mac's screen.
+FROM quay.io/fedora/fedora:${FEDORA_VERSION} AS gamescope-build
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    --mount=type=cache,dst=/var/cache/libdnf5 \
+    /ctx/build_files/72-gamescope-build.sh
 
 # ------------------------------------------------------------------------------
 # The image
@@ -91,6 +99,15 @@ RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
 
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     /ctx/build_files/56-aquarius-icons.sh
+
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    --mount=type=cache,dst=/var/cache/libdnf5 \
+    /ctx/build_files/68-mac-gaming.sh
+
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    --mount=type=bind,from=gamescope-build,source=/,target=/ctx-gamescope \
+    --mount=type=cache,dst=/var/cache/libdnf5 \
+    /ctx/build_files/71-game-mode.sh
 
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     IMAGE_NAME="${IMAGE_NAME}" IMAGE_VENDOR="${IMAGE_VENDOR}" \

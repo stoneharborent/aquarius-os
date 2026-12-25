@@ -150,6 +150,20 @@ if [ ! -r /usr/share/wayland-sessions/gamescope-session-steam.desktop ]; then
     exit 1
 fi
 
+# On a Mac, Steam itself is downloaded the first time a person opens it, and it
+# shows nothing on the screen meanwhile. In Game Mode that would be a black
+# screen for many minutes. So it has to have been opened on the desktop once.
+if [ "$(uname -m)" = "aarch64" ] && [ ! -x "${HOME}/.steam/root/steamrtarm64/steam" ]; then
+    AQ_FIRST="Open Steam from your apps first, and sign in. The first time, it downloads the rest of itself, which can take a while.
+
+After that, Game Mode is ready. Nothing has been closed."
+    say "${AQ_FIRST}"
+    if command -v zenity > /dev/null 2>&1; then
+        zenity --info --title="${AQ_TITLE}" --width=460 --text="${AQ_FIRST}" > /dev/null 2>&1 || true
+    fi
+    exit 1
+fi
+
 if [ "${AQ_ASKED}" -eq 0 ]; then
     aq_ask
     case "$?" in

@@ -71,6 +71,35 @@ for pkg in mesa-dri-drivers mesa-vulkan-drivers kernel-core; do
     if rpm -qa --queryformat '%{NAME}\n' | grep -x "${pkg}" > /dev/null; then bad "Fedora's ${pkg} is here as well"; else ok "no Fedora ${pkg}"; fi
 done
 
+say "Gamescope"
+# --help needs no screen. It proves the program and every library it wants fit.
+gamescope --help > /tmp/gamescope.txt 2>&1 || true
+if grep -e '--nested-width' /tmp/gamescope.txt > /dev/null; then ok "it starts: $(rpm -q gamescope)"; else bad "gamescope does not start: $(head -n 3 /tmp/gamescope.txt | tr '\n' ' ')"; fi
+# The guide's test uses it.
+if command -v vkcube > /dev/null; then ok "vkcube is here to try it with"; else bad "vkcube is missing, and docs/restart/mac.md tells people to run it"; fi
+
+say "Steam and Game Mode"
+for pkg in steam aurora-proton fex-emu fex-emu-rootfs-fedora mesa-aurora-fex-guest gamescope-session-steam; do
+    if rpm -q "${pkg}" > /dev/null 2>&1; then ok "$(rpm -q "${pkg}")"; else bad "${pkg} is missing"; fi
+done
+for pkg in aurora-platform power-profiles-daemon; do
+    if rpm -q "${pkg}" > /dev/null 2>&1; then bad "${pkg} came in with Steam"; else ok "no ${pkg}"; fi
+done
+for app in steam aquarius-game-mode aquarius-steam-bigpicture; do
+    if [ -s "/usr/share/applications/${app}.desktop" ]; then ok "launcher: ${app}"; else bad "launcher ${app} is missing"; fi
+done
+for icon in steam aquarius-game-mode; do
+    if [ -s "/usr/share/icons/hicolor/48x48/apps/${icon}.png" ]; then ok "icon: ${icon}"; else bad "icon ${icon} is missing"; fi
+done
+# A plain copy, because a container refuses to start one that may ask for smooth timing.
+cp --preserve=mode /usr/bin/aquarius-gamescope /tmp/gamescope-copy
+AQ_GAMESCOPE=/tmp/gamescope-copy /usr/libexec/aquarius-mac-gamescope --help > /tmp/gamescope-mac.txt 2>&1 || true
+if grep -e '--prefer-drm' /tmp/gamescope-mac.txt > /dev/null; then ok "Game Mode's gamescope starts, and can be told where the screen is"; else bad "Game Mode's gamescope does not start: $(head -n 3 /tmp/gamescope-mac.txt | tr '\n' ' ')"; fi
+if getcap /usr/bin/aquarius-gamescope | grep cap_sys_nice > /dev/null; then ok "and may ask for smooth timing"; else bad "aquarius-gamescope lost cap_sys_nice"; fi
+aq_file_has /etc/aquarius/login-mode '^mode=desktop$' "the Mac still starts at the login screen"
+if [ -d /usr/share/guestos/fex-mesa ]; then ok "the folder for translated games' driver exists"; else bad "/usr/share/guestos/fex-mesa is missing, and a Mac can't make it"; fi
+if AQ_MISSING_LIBS="$(ldd /usr/bin/FEX | grep 'not found')"; then bad "the translator misses libraries: ${AQ_MISSING_LIBS}"; else ok "the translator has every library it needs"; fi
+
 say "Touch ID"
 for pkg in libfprint fprintd aurora-sep; do
     release="$(rpm -q --queryformat '%{VERSION}-%{RELEASE}' "${pkg}" 2> /dev/null || echo none)"

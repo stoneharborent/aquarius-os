@@ -1,7 +1,12 @@
 #!/usr/bin/bash
 # ==============================================================================
-# BUILDER STAGE — our own gamescope, for the NVIDIA image only
+# BUILDER STAGE — our own gamescope, for the NVIDIA image and the Mac image
 # ==============================================================================
+# THE MAC BUILDS A DIFFERENT ONE, with the same tools. It takes Valve's own
+# source plus two changes from Aurora Silicon (mac_files/patches/gamescope, and
+# the README there says what they do). Everything below about NVIDIA is about
+# the NVIDIA image only. (Added 2026-12-25.)
+#
 # ⚠️ THIS SCRIPT DOES NOT RUN INSIDE AQUARIUSOS. It runs in a throwaway Fedora
 # container whose only job is to compile one program and leave it in /out. The
 # real image then copies that one program in. Nothing else from this container
@@ -81,11 +86,24 @@ source /ctx/build_files/aq-lib.sh
 AQ_GS_REPO="https://github.com/stoneharborent/gamescope.git"
 AQ_GS_COMMIT="2bfc18c736520b7d4f9756977213ea439daa1c63"
 AQ_GS_BRANCH="poc/gamescope-gbm-route"
+AQ_GS_FOR="NVIDIA scan-out corruption (NVIDIA bug 5240452)"
+AQ_GS_SWITCH="gamescope_drm_gbm_scanout=1"
+AQ_GS_RETIRE="the fix reaches upstream gamescope and Fedora ships it"
+
+# The Mac: the commit Aurora uses its two changes with.
+if aq_on_arm; then
+    AQ_GS_REPO="https://github.com/ValveSoftware/gamescope.git"
+    AQ_GS_COMMIT="e383171ff1c0f7b5b37f05f2bb67f7c5282b087f"
+    AQ_GS_BRANCH="master"
+    AQ_GS_FOR="Game Mode on a Mac, where the screen and the graphics chip are two devices"
+    AQ_GS_SWITCH="GAMESCOPE_PREFER_DRM, set by /usr/libexec/aquarius-mac-gamescope"
+    AQ_GS_RETIRE="upstream gamescope has --prefer-drm and Fedora ships it"
+fi
 
 # Where the finished program is left for the real image to pick up.
 AQ_OUT="/out"
 
-say "Building our own gamescope (NVIDIA image only)"
+say "Building our own gamescope"
 echo "  from:   ${AQ_GS_REPO}"
 echo "  branch: ${AQ_GS_BRANCH}"
 echo "  commit: ${AQ_GS_COMMIT}"
@@ -397,11 +415,19 @@ fi
 # folders but not their contents, and the build then fails a long way in with a
 # message about a missing subproject. --recurse-submodules is what avoids that.
 say "Fetching the source"
-git clone --recurse-submodules --shallow-submodules \
-    --branch "${AQ_GS_BRANCH}" "${AQ_GS_REPO}" /src
-
-cd /src
-git checkout --recurse-submodules "${AQ_GS_COMMIT}"
+if aq_on_arm; then
+    # This commit is not the newest one, so its sub-projects are fetched after
+    # it is checked out. Otherwise git would fetch the newest one's.
+    git clone --branch "${AQ_GS_BRANCH}" "${AQ_GS_REPO}" /src
+    cd /src
+    git checkout --detach "${AQ_GS_COMMIT}"
+    git submodule update --init --recursive --depth 1
+else
+    git clone --recurse-submodules --shallow-submodules \
+        --branch "${AQ_GS_BRANCH}" "${AQ_GS_REPO}" /src
+    cd /src
+    git checkout --recurse-submodules "${AQ_GS_COMMIT}"
+fi
 
 # Trust content, never timestamps: ask git what it actually has, and compare.
 AQ_GOT="$(git rev-parse HEAD)"
@@ -424,7 +450,16 @@ ok "the source is the exact commit this image pins"
 #
 # So the source is read for the setting's own name before a single line is
 # compiled.
-if grep -rq 'drm_gbm_scanout' src/Backends/DRMBackend.cpp; then
+if aq_on_arm; then
+    for aq_patch in /ctx/mac_files/patches/gamescope/*.patch; do
+        if git apply --verbose "${aq_patch}"; then
+            ok "applied $(basename "${aq_patch}")"
+        else
+            bad "$(basename "${aq_patch}") does not fit this commit of gamescope"
+            aq_finish "our own gamescope"
+        fi
+    done
+elif grep -rq 'drm_gbm_scanout' src/Backends/DRMBackend.cpp; then
     ok "the source really contains the 'drm_gbm_scanout' setting (the NVIDIA fix)"
 else
     bad "this commit has no 'drm_gbm_scanout' setting in src/Backends/DRMBackend.cpp — it is the wrong commit, or the fix has been rewritten. Read docs/restart/game-mode.md before changing the pin."
@@ -510,9 +545,9 @@ mkdir -p "${AQ_OUT}/aquarius"
     echo "source=${AQ_GS_REPO}"
     echo "branch=${AQ_GS_BRANCH}"
     echo "commit=${AQ_GS_COMMIT}"
-    echo "built-for=NVIDIA scan-out corruption (NVIDIA bug 5240452)"
-    echo "switch=gamescope_drm_gbm_scanout=1"
-    echo "retire-when=the fix reaches upstream gamescope and Fedora ships it"
+    echo "built-for=${AQ_GS_FOR}"
+    echo "switch=${AQ_GS_SWITCH}"
+    echo "retire-when=${AQ_GS_RETIRE}"
 } > "${AQ_OUT}/aquarius/gamescope-build.txt"
 cat "${AQ_OUT}/aquarius/gamescope-build.txt" | sed 's/^/       /'
 
