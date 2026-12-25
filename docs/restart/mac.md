@@ -4,8 +4,8 @@ Started 2026-12-23. This is about Macs with Apple's own chips (M1 and later, and
 the MacBook Neo). Older Intel Macs are ordinary PCs to AquariusOS.
 
 > **Not ready to install.** The Mac image is built and checked by GitHub, and
-> has started in a virtual computer, but never on a real Mac. It is not
-> published, so there is nothing to download yet.
+> has started in a virtual computer, but never on a real Mac. The test version
+> is for the bench MacBook Neo only.
 
 ## The short version
 
@@ -26,7 +26,7 @@ the MacBook Neo). Older Intel Macs are ordinary PCs to AquariusOS.
 | Graphics | Fedora's Mesa, or NVIDIA | Aurora's Mesa |
 | Wi-Fi firmware | in the image | read from the Mac itself (see below) |
 | Built on | GitHub's Intel computers | GitHub's ARM computers |
-| Published | yes | **no, not yet** |
+| Published | yes | a test version only, `:45-testing` |
 
 Everything else runs the same build scripts. A change to the desktop reaches the
 Mac by itself, and `tests/check-mac-recipe.sh` fails if a new step is added to
@@ -105,8 +105,9 @@ folder that you care about first.
 
 ### The steps
 
-These work only once the image is published. `IMAGE` stands for its address,
-which does not exist yet.
+The image comes from `ghcr.io/stoneharborent/aquarius-os-mac:45-testing`. It
+goes online the first time the `fedora-45` branch builds with this in it. Before
+that, the download in step 3 fails and nothing on the Mac changes.
 
 1. **Install Aurora's Fedora** with their Mac app: Fedora GNOME, encryption off,
    at least 100 GB. Finish its setup, with the account name and password you
@@ -121,7 +122,7 @@ which does not exist yet.
    and changes nothing. The first time it downloads about 10 GB:
 
    ```
-   sudo podman run --rm --privileged --pid=host --security-opt label=type:unconfined_t -v /dev:/dev -v /var/lib/containers:/var/lib/containers -v /:/target IMAGE /usr/libexec/aquarius-mac-convert --check
+   sudo podman run --rm --privileged --pid=host --security-opt label=type:unconfined_t -v /dev:/dev -v /var/lib/containers:/var/lib/containers -v /:/target ghcr.io/stoneharborent/aquarius-os-mac:45-testing /usr/libexec/aquarius-mac-convert --check
    ```
 
 4. **Read the answer.** Every line should say `OK`, and the last one should say
@@ -152,8 +153,10 @@ It cannot test Apple's hardware. It also uses a sister command
 ## What has to happen before anybody installs this
 
 1. **Put Aurora's own Fedora on the MacBook Neo**, and see that it works there.
-2. **Decide to publish the image**, so that the Neo can download it. That one is
-   Royce's.
+   Done: Royce reported on 25 December 2026 that everything works.
+2. **Publish the test image**, so that the Neo can download it. GitHub makes a
+   new package private, so the first time Royce also opens it on GitHub and
+   picks **Package settings → Danger Zone → Change visibility → Public**.
 3. **Convert the Neo**, with the steps above.
 4. **Try an update, then go back.** Going back must work with the start-up file
    as it is.
@@ -178,8 +181,8 @@ It cannot test Apple's hardware. It also uses a sister command
 - `build_files/88-mac-trim.sh` has the list of what is removed. When something
   gets an ARM version, delete its line there.
 - `mac_files/` holds files that only the Mac image gets.
-- `.github/workflows/build-mac.yml` builds, checks and rehearses. It cannot
-  publish.
+- `.github/workflows/build-mac.yml` builds, checks and rehearses. From
+  `fedora-45` only, it then publishes to `:45-testing` and nothing else.
 - bootc before 1.17.0 erased the Mac's start-up files during this kind of
   install ([bootc #2475](https://github.com/bootc-dev/bootc/pull/2475)).
   `aquarius-mac-convert` refuses to run with an older one.
