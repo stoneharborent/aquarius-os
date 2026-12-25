@@ -160,6 +160,7 @@ fi
 
 say "Starting up"
 aq_file_has /etc/sysconfig/update-aura '^AURA_UPDATE_DISABLED=1$' "nothing changes the start-up partition by itself"
+if [ "$(systemctl is-enabled bootc-fetch-apply-updates.timer 2> /dev/null || true)" = "masked" ]; then ok "it never updates and restarts by itself"; else bad "Fedora's updater would restart the Mac by itself"; fi
 if compgen -G '/usr/lib/efi/grub2/*/EFI/BOOT/grubaa64.efi' > /dev/null; then ok "GRUB is where U-Boot looks for it"; else bad "GRUB is not in EFI/BOOT"; fi
 if [ -z "$(ls -A /boot)" ]; then ok "/boot is empty, as an image needs it"; else bad "/boot is not empty: $(ls -A /boot | tr '\n' ' ')"; fi
 for unit in aquarius-boot-map aquarius-mac-flatpak-graphics; do
