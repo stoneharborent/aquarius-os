@@ -80,6 +80,21 @@ aq_finish() {
 # Guide: docs/restart/mac.md.
 aq_on_arm() { [ "$(uname -m)" = "aarch64" ]; }
 
+# aq_apps_for_this_processor  — keep the AppImages this processor can run
+#
+# Our own apps can publish two in one release: one for Intel and AMD, one for
+# Apple's chips. Reads a list of file names (or of SHA256SUMS lines) and passes on
+# the ones that fit. The ones for Apple's chips end in -aarch64 or -arm64.
+# ⚠️ /usr/libexec/aquarius-appimage-install has the same rule, because this file
+#    is not in the finished image. Change both together.
+aq_apps_for_this_processor() {
+    if aq_on_arm; then
+        grep -E -- '-(aarch64|arm64)\.AppImage[[:space:]]*$'
+    else
+        grep -vE -- '-(aarch64|arm64)\.AppImage[[:space:]]*$'
+    fi
+}
+
 # ------------------------------------------------------------------------------
 # aq_kernel_package / aq_kernel_version  — the kernel in this image
 # ------------------------------------------------------------------------------
