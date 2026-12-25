@@ -713,6 +713,11 @@ jobs:
       - name: Check the Aquarius app icons
         run: ./tests/test-aquarius-icons.sh
 
+      # A release of one of our own apps can hold two downloads: one for Intel and
+      # AMD, one for Apple's chips. The wrong one unpacks fine and never starts.
+      - name: Check each computer gets the right version of our own apps
+        run: ./tests/test-own-apps-processor.sh
+
       # ------------------------------------------------------------------------
       # Resolve's entry in your apps is a real one
       # ------------------------------------------------------------------------
