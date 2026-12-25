@@ -6,10 +6,12 @@
 #
 # IT IS THE SAME OPERATING SYSTEM. Almost every line below runs the same script
 # the PC images run, in the same order, so a change to the desktop reaches the
-# Mac without anybody copying it. Only two scripts belong to the Mac:
+# Mac without anybody copying it. Only these scripts belong to the Mac:
 #
 #   11-mac-hardware.sh   the kernel, drivers and start-up programs for Apple's
 #                        chips, from the Aurora Silicon project
+#   87-mac-prores.sh     Apple's ProRes engine
+#   73-mac-dictate-build.sh, 87-mac-dictate.sh   dictation on the Neural Engine
 #   88-mac-trim.sh       takes out what only works on Intel and AMD computers
 #
 # LEFT OUT, because each needs Intel, AMD or NVIDIA hardware or software:
@@ -22,7 +24,9 @@
 # list of steps a Mac does without.
 #
 # It has to be built ON an ARM machine. GitHub does that for us: see
-# .github/workflows/build-mac.yml. What works on a Mac, and what does not yet:
+# .github/workflows/build-mac.yml. That also makes the speech model for dictation
+# first (build_files/mac-speech-model.sh) and hands it over under the name
+# `speech-model`. What works on a Mac, and what does not yet:
 # docs/restart/mac.md.
 # ==============================================================================
 
@@ -47,6 +51,10 @@ ARG XREMAP_COMMIT
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     XREMAP_VERSION="${XREMAP_VERSION}" XREMAP_COMMIT="${XREMAP_COMMIT}" \
     /ctx/build_files/74-xremap-build.sh
+
+FROM quay.io/fedora/fedora:${FEDORA_VERSION} AS dictate-build
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    /ctx/build_files/73-mac-dictate-build.sh
 
 # ------------------------------------------------------------------------------
 # The image
@@ -138,6 +146,16 @@ RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     --mount=type=cache,dst=/var/cache/libdnf5 \
     /ctx/build_files/87-pro-media-colour.sh
+
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    --mount=type=cache,dst=/var/cache/libdnf5 \
+    /ctx/build_files/87-mac-prores.sh
+
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    --mount=type=bind,from=dictate-build,source=/out,target=/ctx-dictate \
+    --mount=type=bind,from=speech-model,source=/,target=/ctx-speech \
+    --mount=type=cache,dst=/var/cache/libdnf5 \
+    /ctx/build_files/87-mac-dictate.sh
 
 # After every step that checks those files, and before the ramdisk is built.
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \

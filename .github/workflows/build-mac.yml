@@ -32,7 +32,49 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # The speech model for dictation. Making it means building a compiler first,
+  # about four minutes in all, and the result is kept. It is only made again when the
+  # script changes, or when GitHub has thrown the old one away (it does that
+  # after a week without use, and each branch may only use its own or the
+  # main branch's).
+  speech-model:
+    name: Speech model for dictation
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    outputs:
+      key: ${{ steps.name.outputs.key }}
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Name it after the script that makes it
+        id: name
+        env:
+          SCRIPT: ${{ hashFiles('build_files/mac-speech-model.sh') }}
+        run: echo "key=speech-model-${SCRIPT}" >> "${GITHUB_OUTPUT}"
+
+      - name: Fetch the model, if it was made before
+        id: speech
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/speech-model
+          key: ${{ steps.name.outputs.key }}
+
+      - name: Make the model
+        if: steps.speech.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+            /usr/local/.ghcup /usr/share/swift /opt/hostedtoolcache
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends python3-numpy zstd
+          free -g; df -h /
+          PATH="/usr/bin:${PATH}" ./build_files/mac-speech-model.sh "${HOME}/speech-model"
+
   build:
+    needs: speech-model
     name: Build and check (Mac)
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 180
@@ -53,10 +95,20 @@ jobs:
       - name: Check the start-up check
         run: python3 tests/test-boot-map.py
 
+      - name: Check how the Touch ID files get their names
+        run: python3 tests/test-touchid-names.py
+
+      - name: Check what the dictation shortcut does
+        run: python3 tests/test-dictate.py
+
       - name: Check the Mac scripts for mistakes
         run: |
           shellcheck -x --severity=warning \
-            build_files/11-mac-hardware.sh build_files/88-mac-trim.sh \
+            build_files/11-mac-hardware.sh build_files/87-mac-prores.sh \
+            build_files/73-mac-dictate-build.sh build_files/87-mac-dictate.sh \
+            build_files/mac-speech-model.sh \
+            build_files/88-mac-trim.sh system_files/usr/libexec/aquarius-codecs \
+            mac_files/system/usr/libexec/aquarius-prores-ffmpeg \
             tests/check-mac-recipe.sh tests/check-mac-image.sh \
             mac_files/system/usr/libexec/aquarius-mac-flatpak-graphics \
             mac_files/system/usr/libexec/aquarius-mac-convert \
@@ -70,6 +122,13 @@ jobs:
             /opt/hostedtoolcache
           df -h /
 
+      - name: Fetch the speech model
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/speech-model
+          key: ${{ needs.speech-model.outputs.key }}
+          fail-on-cache-miss: true
+
       - name: Build the image
         run: |
           set -euo pipefail
@@ -78,6 +137,7 @@ jobs:
           podman build \
             --file Containerfile.mac \
             --pull=newer \
+            --build-context "speech-model=${HOME}/speech-model" \
             --build-arg "FEDORA_VERSION=${FEDORA_VERSION}" \
             --build-arg "IMAGE_NAME=${MAC_IMAGE_NAME}" \
             --build-arg "IMAGE_VENDOR=${REPO_ORGANIZATION}" \

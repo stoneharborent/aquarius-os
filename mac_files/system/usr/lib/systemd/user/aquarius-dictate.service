@@ -1,0 +1,18 @@
+# Dictation on the Mac's Neural Engine. Not started at login: aquarius-dictate
+# starts it the first time the shortcut is used. The microphone is only open
+# while you dictate, and the speech model leaves memory after five quiet minutes.
+[Unit]
+Description=AquariusOS dictation
+Documentation=file:///usr/share/aquarius/speech/moonshine-base/WHERE-FROM.txt
+PartOf=graphical-session.target
+After=graphical-session.target pipewire.service
+
+[Service]
+ExecStart=/usr/libexec/aquarius/vane-dictate daemon --model /usr/share/aquarius/speech/moonshine-base --output none --idle-unload 5m --max-duration 5m
+Restart=on-failure
+RestartSec=2
+TimeoutStopSec=10
+UMask=0077
+NoNewPrivileges=yes
+# It talks to this computer only, never to a network.
+RestrictAddressFamilies=AF_UNIX
