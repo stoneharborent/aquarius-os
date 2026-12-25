@@ -83,6 +83,25 @@ Linux side from starting, so that part gets written and tested on a real Mac
 first. Aurora's own updater is switched off in this image for the same reason
 (`/etc/sysconfig/update-aura`).
 
+### Updating by hand
+
+Fedora's automatic updater is switched off on a Mac. It would restart the Mac
+by itself, without looking at the start-up file. To update:
+
+1. Download the new version. This does not restart anything:
+
+   ```
+   sudo bootc upgrade
+   ```
+
+2. Check the start-up file, and read the table above:
+
+   ```
+   sudo /usr/libexec/aquarius-boot-map
+   ```
+
+3. Restart, unless it says **DO NOT RESTART YET**.
+
 ## From Aurora's Fedora to AquariusOS
 
 Aurora's Mac app installs Fedora, which is made of packages. AquariusOS is one

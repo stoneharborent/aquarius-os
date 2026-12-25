@@ -239,6 +239,17 @@ else
     bad "aurora-kernel-install-repair.service is not masked"
 fi
 
+# Fedora's own updater downloads a new version and restarts the computer by
+# itself, an hour or more after it starts. On a Mac a new version can need a
+# newer start-up file first, and only aquarius-boot-map looks at that. So a Mac
+# updates when a person asks it to. Masked, so that no preset turns it back on.
+systemctl mask bootc-fetch-apply-updates.timer
+if [ "$(readlink /etc/systemd/system/bootc-fetch-apply-updates.timer)" = "/dev/null" ]; then
+    ok "the Mac never updates and restarts by itself"
+else
+    bad "bootc-fetch-apply-updates.timer is not masked"
+fi
+
 # ------------------------------------------------------------------------------
 # 6. GRUB where a Mac looks for it
 # ------------------------------------------------------------------------------
