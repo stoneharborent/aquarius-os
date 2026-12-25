@@ -91,6 +91,17 @@ run_ffmpeg() {
     timeout 30 ffmpeg -nostdin -hide_banner -loglevel error "$@" -f null - > /dev/null 2> "${WORK}/err"
 }
 
+# Only the Mac image has this program.
+if [ -x /usr/bin/aquarius-prores ]; then
+    echo "THIS MAC'S ProRes engine — tried for real, just now"
+    if aquarius-prores --check > /dev/null 2>&1; then
+        line "yes" "ProRes 422 — make files with:  aquarius-prores FILE"
+    else
+        line "no " "ProRes engine — 'aquarius-prores FILE' uses the processor instead"
+    fi
+    echo
+fi
+
 echo "GRAPHICS CARD video engines — tried for real, just now"
 if ! has enc h264_nvenc; then
     line "no " "NVIDIA NVENC: this ffmpeg was built without it (unexpected — please report)"

@@ -41,10 +41,75 @@ one recipe and forgotten in the other.
 | OBS Studio and Blender | Flathub only has them for Intel and AMD. Fedora's own packages may fill the gap |
 | Steam, Game Mode, Decky, the Gaming shelf | possible later, using Aurora's Steam |
 | The virtual camera | its kernel part is only made for PC kernels |
-| Fingerprint login | Aurora has it; it needs its own test first |
 
 `aq resolve`, `aq game`, `aq decky` and `aq handheld` say they are not available
 on a Mac.
+
+## What a Mac has that a PC does not
+
+None of these has been tried on a real Mac with AquariusOS yet. The steps for
+that are in [Testing Touch ID, ProRes and dictation](#testing-touch-id-prores-and-dictation).
+
+### Touch ID
+
+| Where | What works |
+|---|---|
+| The lock screen | your finger or your password |
+| `sudo`, and windows that ask for an administrator | your finger or your password |
+| The first login after a restart | your password only, as on macOS |
+
+**Your password always works.** Nothing here can lock you out if Touch ID fails.
+After too many wrong tries, or a restart, the Mac wants the password once before
+it accepts a finger again.
+
+The Touch ID key is also the power button. Touch it, don't press it: a short
+press puts the Mac to sleep.
+
+Some MacBook Neos were sold without Touch ID. On those, nothing changes.
+
+The reader needs two small files that belong to this one Mac. Aurora's tool makes
+them from the Mac's own factory data at the first start, and AquariusOS keeps
+them in `/var/lib/aquarius-touchid`. They are never in the image.
+
+Fingers you added in Aurora's Fedora do not come along to AquariusOS. Add them
+again.
+
+### The ProRes engine
+
+```
+aquarius-prores "my clip.mov"
+```
+
+This makes `my clip ProRes HQ.mov` next to the original. Put `--type proxy`,
+`--type lt` or `--type 422` before the name for a smaller file. The original is
+never changed, and a file that already exists is never replaced. If the engine
+can't do a clip, the processor does it, and the program says so.
+
+`aq codecs` says whether the engine works on this Mac.
+
+The ordinary `ffmpeg` still uses the processor for ProRes. Aurora's `ffmpeg` can
+use the engine but lacks the full H.264 and H.265 makers, so it sits beside ours
+in `/usr/lib/aquarius/prores` (`build_files/87-mac-prores.sh`).
+
+### Dictation
+
+1. Click where the words should go.
+2. Press **Control-Command-D** and speak, for up to five minutes.
+3. Press **Control-Command-D** again. The words are typed where the cursor is.
+
+The Mac's Neural Engine turns the sound into text. **Nothing leaves the Mac**,
+and the sound is not saved. It understands English only.
+
+The first time, GNOME asks whether it may control the keyboard. Say yes, and it
+remembers. If you say no, or typing fails for another reason, the words go to
+the clipboard and you can paste them with Command-V.
+
+To stop without typing anything: `aquarius-dictate --cancel`. To use another
+shortcut: **Settings → Keyboard → View and Customize Shortcuts → Custom
+Shortcuts**.
+
+The speech model is made for the Neural Engine in the MacBook Neo and the M5
+Macs. On an M4 Mac dictation will say that it can't start.
 
 ## Apple's firmware
 
@@ -162,6 +227,67 @@ It cannot test Apple's hardware. It also uses a sister command
    as it is.
 5. **Write the refresh** for the start-up file, with a backup and a way back.
 
+## Testing Touch ID, ProRes and dictation
+
+On the MacBook Neo, after it runs a version of AquariusOS that has them.
+
+### Touch ID
+
+1. Restart, log in with your password, and wait one minute.
+2. Open Terminal and type `systemctl status aurora-sep-ready`. Look for a line
+   that says Touch ID is ready.
+3. Open **Settings → System → Users**, choose **Fingerprint Login**, and add a
+   finger.
+4. Lock the screen with Control-Command-Q. Unlock it with your finger. Lock it
+   again, and unlock it with your **password**.
+5. In Terminal type `sudo true` and use your finger. Open a new Terminal window,
+   type it again, and use your **password**.
+6. Touch with a finger you did not add until it stops asking. Your password must
+   still work, and after it your finger must work again.
+7. Restart. The first login must want the password. Then try step 4 again.
+8. Start macOS once, and check that Touch ID still works there.
+
+If step 2 doesn't say ready, type these two and copy what they say:
+
+```
+sudo aurora-xart status
+journalctl -b -u aurora-touchid-setup -u aurora-sep -u aurora-sep-ready --no-pager
+```
+
+⚠️ Don't type `aurora-touchid-setup` by itself. It would try to save where
+nobody can write. To run it again: `sudo systemctl start aurora-touchid-setup`.
+
+### ProRes
+
+1. Type `aquarius-prores --check`. It should say the engine works.
+2. Convert a copy of a real camera clip, a minute or longer:
+   `aquarius-prores "clip.mov"`.
+3. Convert it again with `--processor --type 422`, and compare the time.
+4. Play the new file from start to end. Look at the colours beside the original.
+5. Open it in Final Cut Pro on another Mac.
+
+Don't delete an original because a ProRes copy of it exists until step 4 and 5
+have gone well for a few clips.
+
+### Dictation
+
+1. In Terminal type `aquarius-dictate --check`. Every line should say `yes`.
+2. Open Text Editor and click in the page. Press Control-Command-D. A message
+   says "Listening…".
+3. Say two sentences, then press Control-Command-D again.
+4. GNOME asks for permission to control the keyboard. Allow it. The words should
+   appear. Are they right?
+5. Do it again. GNOME should not ask a second time.
+6. Try it in a web page and in Terminal.
+7. Talk for a full minute, and note how long the words take to appear.
+8. Close the lid for a minute, open it, and dictate again.
+
+If something goes wrong, type this and copy what it says:
+
+```
+journalctl --user -b -u aquarius-dictate --no-pager
+```
+
 ## Known gaps
 
 - On the plain M5 chip (not the Pro), Aurora adds the start option
@@ -170,16 +296,16 @@ It cannot test Apple's hardware. It also uses a sister command
 - Aurora's Fedora 45 packages come from its *testing* channel. There was no
   stable one for Fedora 45 when this was written.
 
-- ProRes conversions made with `ffmpeg` use the processor, not Apple's ProRes
-  engine. Aurora's ffmpeg can use the engine, but as far as its recipe shows it
-  cannot make H.264 or H.265 with x264 and x265, so we kept the full one the PC
-  images use. Worth another look once the image starts on a real Mac.
-
 ## For whoever works on this next
 
 - `build_files/11-mac-hardware.sh` has the kernel, the drivers and the reasons.
 - `build_files/88-mac-trim.sh` has the list of what is removed. When something
   gets an ARM version, delete its line there.
+- `build_files/87-mac-prores.sh` has Apple's ProRes engine.
+- `build_files/87-mac-dictate.sh` has dictation. `73-mac-dictate-build.sh`
+  compiles its two programs, and `mac-speech-model.sh` makes the speech model
+  on GitHub before the image is built, in about four minutes. GitHub keeps the
+  result for the next build.
 - `mac_files/` holds files that only the Mac image gets.
 - `.github/workflows/build-mac.yml` builds, checks and rehearses. From
   `fedora-45` only, it then publishes to `:45-testing` and nothing else.
