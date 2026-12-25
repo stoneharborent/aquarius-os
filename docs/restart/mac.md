@@ -125,10 +125,43 @@ one.
 | Card | In this image |
 |---|---|
 | AMD | driver, firmware and Vulkan are here. Never tried on one of our Macs |
-| NVIDIA | not yet. Its driver has to be built into the image first |
+| NVIDIA | in a version of its own, `aquarius-os-mac-nvidia`. It is built and checked, but not published, and never tried on a Mac |
 
 Until Aurora says otherwise: **shut the Mac down before you plug the card in or
 out, and don't let the Mac sleep while it is attached.** Both can hang it.
+
+### The NVIDIA version
+
+It is the same AquariusOS plus NVIDIA's driver. Without a card it should behave
+like the ordinary one, using the Mac's own graphics.
+
+- **The driver is compiled while the image is built** (`12-mac-nvidia-build.sh`),
+  because nobody publishes one for Aurora's kernel, and an AquariusOS system
+  can't compile its own.
+- **It moves with Aurora.** Each build uses the newest kernel and the driver
+  version Aurora tested. When Aurora moves to a new driver, the build stops until
+  somebody adds NVIDIA's fingerprint for it to `60-mac-nvidia.sh`.
+- **Programs only use the card while a screen is plugged into it.** That is how
+  Aurora's `aurora-nvidia-egpu` decides.
+- **The driver isn't signed.** That is fine as the Mac starts today. If Secure
+  Boot is ever switched on in the Mac's start-up program, Linux will refuse the
+  driver.
+- Apps from Flathub don't get the card yet. They need their own copy of the
+  driver.
+
+To see whether it works, with the card and a screen plugged in before the Mac
+starts:
+
+```
+nvidia-smi
+```
+
+It should show the name of the card. If it doesn't, copy what these say:
+
+```
+boltctl
+sudo journalctl -b -k --no-pager | grep -iE 'nvidia|NVRM|thunderbolt|pcie'
+```
 
 ## The one thing to understand: the start-up file
 
@@ -312,6 +345,8 @@ journalctl --user -b -u aquarius-dictate --no-pager
 ## For whoever works on this next
 
 - `build_files/11-mac-hardware.sh` has the kernel, the drivers and the reasons.
+- `build_files/12-mac-nvidia-build.sh` compiles NVIDIA's driver, and
+  `60-mac-nvidia.sh` installs it. Both only matter for the NVIDIA version.
 - `build_files/88-mac-trim.sh` has the list of what is removed. When something
   gets an ARM version, delete its line there.
 - `build_files/87-mac-prores.sh` has Apple's ProRes engine.

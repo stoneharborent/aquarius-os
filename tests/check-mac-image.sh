@@ -19,7 +19,7 @@ say "It is AquariusOS, for Macs"
 if aq_on_arm; then ok "built for Apple's kind of processor"; else bad "this image is $(uname -m)"; fi
 aq_file_has /usr/lib/os-release '^NAME="AquariusOS"$' "it calls itself AquariusOS"
 aq_file_has /usr/lib/os-release '^VARIANT="Mac Edition"$' "it is the Mac Edition"
-aq_file_has /usr/share/aquarius/image-info.json '"image-name": "aquarius-os-mac"' "it knows its own name"
+aq_file_has /usr/share/aquarius/image-info.json '"image-name": "aquarius-os-mac(-nvidia)?"' "it knows its own name"
 for pkg in aurora-release aurora-logos aurora-firstboot; do
     if rpm -q "${pkg}" > /dev/null 2>&1; then bad "${pkg} came in after all"; else ok "no ${pkg}"; fi
 done
