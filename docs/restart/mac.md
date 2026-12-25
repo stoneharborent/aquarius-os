@@ -52,6 +52,19 @@ The Wi-Fi chip needs a small program that belongs to Apple. We are not allowed
 to give it away, so it is **not** in the image. Aurora's installer copies it out
 of the Mac's own macOS, and AquariusOS reads it from there at every start.
 
+## A graphics card in a box (eGPU)
+
+Needs a Mac with **Thunderbolt**. The MacBook Neo has none, so it can never use
+one.
+
+| Card | In this image |
+|---|---|
+| AMD | driver, firmware and Vulkan are here. Never tried on one of our Macs |
+| NVIDIA | not yet. Its driver has to be built into the image first |
+
+Until Aurora says otherwise: **shut the Mac down before you plug the card in or
+out, and don't let the Mac sleep while it is attached.** Both can hang it.
+
 ## The one thing to understand: the start-up file
 
 A PC finds its own way to Linux. A Mac needs help from a file on a small
