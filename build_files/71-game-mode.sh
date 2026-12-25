@@ -909,14 +909,17 @@ case "${AQ_GAMESCOPE_KIND}" in
         if [[ "${AQ_CAP}" == *cap_sys_nice* ]]; then ok "it may ask for smooth timing"; else bad "getcap does not see cap_sys_nice on it"; fi
         install -Dm644 /ctx-gamescope/out/aquarius/gamescope-build.txt "${AQ_NOTE_DIR}/gamescope-build.txt"
         sed 's/^/       /' "${AQ_NOTE_DIR}/gamescope-build.txt"
-        /usr/libexec/aquarius-mac-gamescope --help > /tmp/aq-gs-help.txt 2>&1 || true
+        # A build container may not hand out that permission, and then refuses to
+        # start the program at all. A plain copy doesn't have it, so try that.
+        cp --preserve=mode /usr/bin/aquarius-gamescope /tmp/aq-gs
+        AQ_GAMESCOPE=/tmp/aq-gs /usr/libexec/aquarius-mac-gamescope --help > /tmp/aq-gs-help.txt 2>&1 || true
         if grep -e '--prefer-drm' /tmp/aq-gs-help.txt > /dev/null; then
             ok "it starts, and can be told where the screen is"
         else
             head -n 5 /tmp/aq-gs-help.txt
             bad "our gamescope does not start, or does not know --prefer-drm"
         fi
-        rm -f /tmp/aq-gs-help.txt
+        rm -f /tmp/aq-gs-help.txt /tmp/aq-gs
         ;;
 
     1)

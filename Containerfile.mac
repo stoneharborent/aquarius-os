@@ -42,6 +42,8 @@ FROM scratch AS ctx
 COPY build_files /build_files
 COPY system_files /system_files
 COPY mac_files /mac_files
+# Nothing of the handheld is used. A test that both recipes run reads one file.
+COPY handheld_files /handheld_files
 COPY ingest /ingest
 COPY tests /tests
 

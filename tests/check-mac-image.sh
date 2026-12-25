@@ -91,7 +91,9 @@ done
 for icon in steam aquarius-game-mode; do
     if [ -s "/usr/share/icons/hicolor/48x48/apps/${icon}.png" ]; then ok "icon: ${icon}"; else bad "icon ${icon} is missing"; fi
 done
-/usr/libexec/aquarius-mac-gamescope --help > /tmp/gamescope-mac.txt 2>&1 || true
+# A plain copy, because a container refuses to start one that may ask for smooth timing.
+cp --preserve=mode /usr/bin/aquarius-gamescope /tmp/gamescope-copy
+AQ_GAMESCOPE=/tmp/gamescope-copy /usr/libexec/aquarius-mac-gamescope --help > /tmp/gamescope-mac.txt 2>&1 || true
 if grep -e '--prefer-drm' /tmp/gamescope-mac.txt > /dev/null; then ok "Game Mode's gamescope starts, and can be told where the screen is"; else bad "Game Mode's gamescope does not start: $(head -n 3 /tmp/gamescope-mac.txt | tr '\n' ' ')"; fi
 if getcap /usr/bin/aquarius-gamescope | grep cap_sys_nice > /dev/null; then ok "and may ask for smooth timing"; else bad "aquarius-gamescope lost cap_sys_nice"; fi
 aq_file_has /etc/aquarius/login-mode '^mode=desktop$' "the Mac still starts at the login screen"
