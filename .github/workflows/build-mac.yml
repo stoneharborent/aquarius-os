@@ -33,14 +33,14 @@ concurrency:
 
 jobs:
   # The speech model for dictation. Making it means building a compiler first,
-  # which takes long, so the result is kept. It is only made again when the
+  # about four minutes in all, and the result is kept. It is only made again when the
   # script changes, or when GitHub has thrown the old one away (it does that
   # after a week without use, and each branch may only use its own or the
   # main branch's).
   speech-model:
     name: Speech model for dictation
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 350
+    timeout-minutes: 60
     permissions:
       contents: read
     outputs:

@@ -304,8 +304,8 @@ journalctl --user -b -u aquarius-dictate --no-pager
 - `build_files/87-mac-prores.sh` has Apple's ProRes engine.
 - `build_files/87-mac-dictate.sh` has dictation. `73-mac-dictate-build.sh`
   compiles its two programs, and `mac-speech-model.sh` makes the speech model
-  on GitHub before the image is built. That can take hours the first time on a
-  branch; after that GitHub keeps the result.
+  on GitHub before the image is built, in about four minutes. GitHub keeps the
+  result for the next build.
 - `mac_files/` holds files that only the Mac image gets.
 - `.github/workflows/build-mac.yml` builds, checks and rehearses. From
   `fedora-45` only, it then publishes to `:45-testing` and nothing else.

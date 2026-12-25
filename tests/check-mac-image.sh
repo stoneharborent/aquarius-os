@@ -127,7 +127,8 @@ if (cd "${SPEECH}" && sha256sum --check --quiet --strict SHA256SUMS); then ok "t
 for program in vane-dictate eitype; do
     if [ -x "/usr/libexec/aquarius/${program}" ] && "/usr/libexec/aquarius/${program}" --help > /dev/null 2>&1; then ok "${program} starts"; else bad "${program} does not start"; fi
 done
-if systemd-analyze --user verify /usr/lib/systemd/user/aquarius-dictate.service; then ok "aquarius-dictate.service is well-formed"; else bad "aquarius-dictate.service is not well-formed"; fi
+# It wants a place for running programs, which a build container doesn't have.
+if XDG_RUNTIME_DIR="$(mktemp -d)" systemd-analyze --user verify /usr/lib/systemd/user/aquarius-dictate.service; then ok "aquarius-dictate.service is well-formed"; else bad "aquarius-dictate.service is not well-formed"; fi
 # Ask the way a new account would: no settings of its own, only the defaults.
 AQ_NEW_HOME="$(mktemp -d)"
 as_new_account() { HOME="${AQ_NEW_HOME}" XDG_CONFIG_HOME="${AQ_NEW_HOME}" XDG_RUNTIME_DIR="${AQ_NEW_HOME}" DCONF_PROFILE=user "$@"; }

@@ -10,8 +10,7 @@
 #
 # The Neural Engine cannot open an ordinary speech model. Aurora's compiler,
 # vane, has to translate it first. Nobody publishes a translated one, so we make
-# it: build the compiler, fetch the model, translate it. Most of the time goes
-# into building the compiler, which proves its own rules correct as it builds.
+# it: build the compiler, fetch the model, translate it. About four minutes.
 #
 #   compiler  vane, github.com/aurora-silicon/vane, MIT
 #   its tool  Lean 4.35.0, the version vane's own flake.lock leads to
