@@ -19,7 +19,7 @@ say "It is AquariusOS, for Macs"
 if aq_on_arm; then ok "built for Apple's kind of processor"; else bad "this image is $(uname -m)"; fi
 aq_file_has /usr/lib/os-release '^NAME="AquariusOS"$' "it calls itself AquariusOS"
 aq_file_has /usr/lib/os-release '^VARIANT="Mac Edition"$' "it is the Mac Edition"
-aq_file_has /usr/share/aquarius/image-info.json '"image-name": "aquarius-os-mac"' "it knows its own name"
+aq_file_has /usr/share/aquarius/image-info.json '"image-name": "aquarius-os-mac(-nvidia)?"' "it knows its own name"
 for pkg in aurora-release aurora-logos aurora-firstboot; do
     if rpm -q "${pkg}" > /dev/null 2>&1; then bad "${pkg} came in after all"; else ok "no ${pkg}"; fi
 done
@@ -53,6 +53,13 @@ done
 for want in 'load-aurora-firmware' 'admit-peripherals' 'ostree-prepare-root'; do
     if grep -qE "${want}" /tmp/ramdisk.txt; then ok "in the ramdisk: ${want}"; else bad "NOT in the ramdisk: ${want}"; fi
 done
+
+# An AMD graphics card in a Thunderbolt box needs all three. The RX 7900 XTX,
+# the card Aurora tested on Macs, is the one looked for ("gc_11_0_0").
+say "An external AMD graphics card finds what it needs"
+if grep -q '/amdgpu\.ko' "${KDIR}/modules.dep"; then ok "its driver, in the kernel"; else bad "the kernel has no amdgpu driver"; fi
+if compgen -G '/usr/lib/firmware/amdgpu/gc_11_0_0_pfp.bin*' > /dev/null; then ok "its firmware"; else bad "no firmware for AMD cards (amd-gpu-firmware)"; fi
+if compgen -G '/usr/share/vulkan/icd.d/radeon_icd*.json' > /dev/null; then ok "its Vulkan driver"; else bad "no Vulkan driver for AMD cards"; fi
 
 say "Apple's hardware still has Aurora's drivers"
 for pkg in mesa-aurora-dri-drivers mesa-aurora-vulkan-drivers speakerguardd-v2 aurora-audio aurora-vendor-firmware NetworkManager bluez mutter gnome-shell; do

@@ -258,8 +258,10 @@ aq_dnf install \
 # A MAC IS THE EXCEPTION. Its Wi-Fi, Bluetooth and speakers are Apple's, and
 # Apple's firmware may not be given away. The Aurora installer copies it from
 # the Mac's own macOS, and the Mac hands it to Linux at every start (step
-# 11-mac-hardware.sh). So the Mac list is short: the common leftovers, and the
-# two families nearly every USB Wi-Fi stick is made from.
+# 11-mac-hardware.sh). So the Mac list is short: the common leftovers, the two
+# families nearly every USB Wi-Fi stick is made from, and AMD graphics. That
+# last one is for a graphics card in a Thunderbolt box (docs/restart/mac.md): the
+# kernel has the driver, and a modern AMD card stays off without its firmware.
 say "Firmware — Wi-Fi, Bluetooth, graphics, audio, CPU microcode"
 AQ_FIRMWARE=(
     linux-firmware
@@ -289,7 +291,7 @@ AQ_FIRMWARE=(
     microcode_ctl
 )
 if aq_on_arm; then
-    AQ_FIRMWARE=(linux-firmware linux-firmware-whence mt7xxx-firmware realtek-firmware)
+    AQ_FIRMWARE=(linux-firmware linux-firmware-whence mt7xxx-firmware realtek-firmware amd-gpu-firmware)
 fi
 aq_dnf install "${AQ_FIRMWARE[@]}"
 
