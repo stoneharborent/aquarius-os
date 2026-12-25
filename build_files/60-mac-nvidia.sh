@@ -43,7 +43,7 @@ esac
 # moves to a new driver, the build stops here and prints the line to add.
 # Compare it with NVIDIA's own (the same address with .sha256sum at the end).
 declare -A NVIDIA_SHA256=(
-    [620.85.02]=unknown
+    [620.85.02]=877d18c040c4a02246ef0a58df343dc606a3593adb9fc342bc49e6fd36f8bdf2
 )
 
 DRIVER="$(cat "${BUILT}/driver-version")"
@@ -85,8 +85,8 @@ sh "${WORK}/${FILE}" --extract-only --target "${WORK}/driver" > /dev/null
         --opengl-libdir=lib64 --utility-libdir=lib64 \
         --log-file-name="${WORK}/installer.log"
 ) || { cat "${WORK}/installer.log" >&2; exit 1; }
-# The card's own firmware counts as part of the kernel's half, so the installer
-# leaves it out along with that.
+# The card's own firmware belongs to the kernel's half, which we told the
+# installer to leave alone. So put it there ourselves.
 install -d -m 0755 "/usr/lib/firmware/nvidia/${DRIVER}"
 install -m 0644 "${WORK}"/driver/firmware/*.bin "/usr/lib/firmware/nvidia/${DRIVER}/"
 install -D -m 0644 "${WORK}/driver/LICENSE" /usr/share/licenses/nvidia-driver/LICENSE

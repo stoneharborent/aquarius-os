@@ -104,19 +104,6 @@ jobs:
             /opt/hostedtoolcache
           df -h /
 
-      # Ten minutes instead of an hour to find out that a new kernel and
-      # NVIDIA's driver do not go together. The next step uses the result.
-      - name: Compile NVIDIA's driver
-        run: |
-          set -euo pipefail
-          # shellcheck disable=SC1091
-          . ./aquarius-os.env
-          podman build \
-            --file Containerfile.mac \
-            --target mac-nvidia-1 \
-            --build-arg "FEDORA_VERSION=${FEDORA_VERSION}" \
-            --build-arg NVIDIA=1 .
-
       - name: Fetch the speech model
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
@@ -124,6 +111,8 @@ jobs:
           key: ${{ needs.speech-model.outputs.key }}
           fail-on-cache-miss: true
 
+      # The driver is compiled before the long part of the image, so a new kernel
+      # it does not go together with shows up early.
       - name: Build the image
         run: |
           set -euo pipefail
