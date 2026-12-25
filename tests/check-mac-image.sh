@@ -71,6 +71,13 @@ for pkg in mesa-dri-drivers mesa-vulkan-drivers kernel-core; do
     if rpm -qa --queryformat '%{NAME}\n' | grep -x "${pkg}" > /dev/null; then bad "Fedora's ${pkg} is here as well"; else ok "no Fedora ${pkg}"; fi
 done
 
+say "Gamescope"
+# --help needs no screen. It proves the program and every library it wants fit.
+gamescope --help > /tmp/gamescope.txt 2>&1 || true
+if grep -e '--nested-width' /tmp/gamescope.txt > /dev/null; then ok "it starts: $(rpm -q gamescope)"; else bad "gamescope does not start: $(head -n 3 /tmp/gamescope.txt | tr '\n' ' ')"; fi
+# The guide's test uses it.
+if command -v vkcube > /dev/null; then ok "vkcube is here to try it with"; else bad "vkcube is missing, and docs/restart/mac.md tells people to run it"; fi
+
 say "Nothing in the image belongs to Apple"
 if [ -e /usr/lib/firmware/vendor ] && [ -n "$(ls -A /usr/lib/firmware/vendor 2> /dev/null)" ]; then
     bad "/usr/lib/firmware/vendor has files in it. Apple's firmware may not be shipped."

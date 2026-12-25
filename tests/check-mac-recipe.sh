@@ -20,15 +20,15 @@ NOT_ON_A_MAC="
 63-resolve-runtime-bake.sh   no DaVinci Resolve for ARM Linux
 stage-resolve-menu.sh        no DaVinci Resolve for ARM Linux
 62-virtual-camera.sh         kernel part is only made for PC kernels
-68-gaming.sh                 Steam comes later
+68-gaming.sh                 Steam comes later; 68-mac-gamescope.sh has Gamescope
 71-game-mode.sh              Steam comes later
-72-gamescope-build.sh        Steam comes later
+72-gamescope-build.sh        a repair for NVIDIA cards
 78-handheld.sh               one PC handheld
 78-handheld-audio-build.sh   one PC handheld
 79-usb4-rescue.sh            one PC motherboard
 81-decky.sh                  Steam comes later
 "
-ONLY_ON_A_MAC="11-mac-hardware.sh 88-mac-trim.sh"
+ONLY_ON_A_MAC="11-mac-hardware.sh 68-mac-gamescope.sh 88-mac-trim.sh"
 
 steps() { grep -v '^#' "$1" | grep -oE '/ctx/build_files/[a-z0-9-]+\.sh' | sed 's|.*/||'; }
 fails=0

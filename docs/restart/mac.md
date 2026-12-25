@@ -39,12 +39,36 @@ one recipe and forgotten in the other.
 | DaVinci Resolve | Blackmagic makes no version for ARM Linux |
 | Aquarius Writer and Aquarius Editor | our own Linux versions are Intel/AMD only so far |
 | OBS Studio and Blender | Flathub only has them for Intel and AMD. Fedora's own packages may fill the gap |
-| Steam, Game Mode, Decky, the Gaming shelf | possible later, using Aurora's Steam |
+| Steam, Game Mode, Decky, the Gaming shelf | possible later, using Aurora's Steam. Gamescope itself is here, see [below](#gamescope) |
 | The virtual camera | its kernel part is only made for PC kernels |
 | Fingerprint login | Aurora has it; it needs its own test first |
 
 `aq resolve`, `aq game`, `aq decky` and `aq handheld` say they are not available
 on a Mac.
+
+## Gamescope
+
+Gamescope runs a game in a window with its own private screen. The game can use
+a small, fast picture size while the Mac's screen stays sharp. It is the same
+Fedora package the AMD and Intel image has.
+
+**Not tried on a real Mac yet.** To test it, open Terminal and type:
+
+```
+gamescope -w 1280 -h 800 -W 1920 -H 1200 -- vkcube
+```
+
+A window with a turning cube should open. Close the window to stop. The small
+letters are the size the game sees, the capital letters the size of the window.
+Add `-f` before the `--` for full screen.
+
+If no window opens, copy what Terminal says.
+
+- It works with games made for ARM Linux. Windows games and most Steam games
+  also need Steam and Aurora's translation layer, which are not here yet.
+- It does not start **Game Mode** (the Mac starting straight into Steam). That
+  needs a Gamescope with Aurora's patch: `build_files/68-mac-gamescope.sh` says
+  which one and why.
 
 ## Apple's firmware
 

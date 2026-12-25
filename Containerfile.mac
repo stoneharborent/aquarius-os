@@ -6,10 +6,11 @@
 #
 # IT IS THE SAME OPERATING SYSTEM. Almost every line below runs the same script
 # the PC images run, in the same order, so a change to the desktop reaches the
-# Mac without anybody copying it. Only two scripts belong to the Mac:
+# Mac without anybody copying it. Only these scripts belong to the Mac:
 #
 #   11-mac-hardware.sh   the kernel, drivers and start-up programs for Apple's
 #                        chips, from the Aurora Silicon project
+#   68-mac-gamescope.sh  Gamescope, without the Steam that comes with it on a PC
 #   88-mac-trim.sh       takes out what only works on Intel and AMD computers
 #
 # LEFT OUT, because each needs Intel, AMD or NVIDIA hardware or software:
@@ -83,6 +84,10 @@ RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
 
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     /ctx/build_files/56-aquarius-icons.sh
+
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    --mount=type=cache,dst=/var/cache/libdnf5 \
+    /ctx/build_files/68-mac-gamescope.sh
 
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     IMAGE_NAME="${IMAGE_NAME}" IMAGE_VENDOR="${IMAGE_VENDOR}" \

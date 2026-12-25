@@ -57,6 +57,7 @@ jobs:
         run: |
           shellcheck -x --severity=warning \
             build_files/11-mac-hardware.sh build_files/88-mac-trim.sh \
+            build_files/68-mac-gamescope.sh \
             tests/check-mac-recipe.sh tests/check-mac-image.sh \
             mac_files/system/usr/libexec/aquarius-mac-flatpak-graphics \
             mac_files/system/usr/libexec/aquarius-mac-convert \
