@@ -1,0 +1,249 @@
+#!/usr/bin/bash
+# ==============================================================================
+# Turn Aurora's Fedora into AquariusOS, on a Mac
+# ==============================================================================
+# Aurora's Mac app installs Fedora, which is made of packages. AquariusOS is one
+# whole image, so `bootc switch` cannot go from one to the other. This does it
+# once. After that the Mac updates like any other AquariusOS computer.
+#
+# It runs from the AquariusOS image, on the Mac's own Fedora:
+#
+#     sudo podman run --rm --privileged --pid=host \
+#         --security-opt label=type:unconfined_t \
+#         -v /dev:/dev -v /var/lib/containers:/var/lib/containers -v /:/target \
+#         IMAGE /usr/libexec/aquarius-mac-convert --check
+#
+#     --check   only looks, and says whether this Mac is ready. Changes nothing.
+#     --go      does the same checks, then converts. There is no way back to
+#               Fedora: that takes a new installation from Aurora's Mac app.
+#
+# macOS is on another part of the disk, and nothing here touches it.
+#
+# WHAT IS KEPT: the account and its password, the home folder, saved Wi-Fi, the
+# computer's name, language, keyboard and time zone.
+# WHAT IS NOT: programs installed with dnf, and settings made elsewhere in /etc.
+#
+# THE DANGEROUS PART. The small start-up partition holds more than Fedora's
+# start menu: also the code and Apple firmware that let this Mac start Linux at
+# all. bootc before 1.17.0 erased all of it. So this refuses an older bootc,
+# writes down every one of those files first, and compares them afterwards.
+#
+# Tested by tests/rehearse-mac-convert.sh. Guide: docs/restart/mac.md
+# ==============================================================================
+set -euo pipefail
+
+TARGET="/target"
+NEED_GB=25
+MODE="${1:---check}"
+
+ok()   { echo "  OK   $*"; }
+bad()  { echo "  NO   $*"; PROBLEMS=$((PROBLEMS + 1)); }
+stop() { echo; echo "STOPPED: $*" >&2; exit 1; }
+PROBLEMS=0
+
+case "${MODE}" in
+    --check | --go) ;;
+    *) echo "Use --check (only looks) or --go (converts)." >&2; exit 2 ;;
+esac
+
+mount_of() { findmnt --noheadings --first-only --output "$2" --mountpoint "$1" 2> /dev/null || true; }
+
+# ------------------------------------------------------------------------------
+# 1. Is this Mac ready?
+# ------------------------------------------------------------------------------
+echo "== Is this Mac ready?"
+if [ "$(id -u)" -ne 0 ]; then stop "this needs sudo."; fi
+if [ ! -r "${TARGET}/etc/os-release" ]; then stop "the Mac's own system is not at ${TARGET}. Copy the whole command from the guide."; fi
+
+if [ "$(uname -m)" = "aarch64" ]; then ok "this is an ARM computer"; else bad "this is a $(uname -m) computer, not a Mac with Apple's chip"; fi
+
+if [ -e "${TARGET}/ostree" ] || [ -e "${TARGET}/sysroot/ostree" ]; then
+    bad "this is already an image-based system. Use 'bootc switch' instead"
+elif grep -qx 'ID="\?fedora"\?' "${TARGET}/etc/os-release" && [ -r "${TARGET}/etc/aurora/image-layout" ]; then
+    ok "it runs the Fedora that Aurora's Mac app installs"
+else
+    bad "this is not the Fedora that Aurora's Mac app installs"
+fi
+
+BOOTC_VERSION="$(bootc --version | grep -oE '[0-9]+(\.[0-9]+)+' | head -n 1)"
+if [ "$(printf '%s\n' 1.17.0 "${BOOTC_VERSION}" | sort -V | head -n 1)" = "1.17.0" ]; then
+    ok "bootc ${BOOTC_VERSION} leaves the Mac's start-up files alone"
+else
+    bad "bootc ${BOOTC_VERSION} would erase the Mac's start-up files; 1.17.0 or later is needed"
+fi
+
+ROOT_TYPE="$(mount_of "${TARGET}" FSTYPE)"
+ROOT_UUID="$(mount_of "${TARGET}" UUID)"
+ROOT_FROM="$(mount_of "${TARGET}" SOURCE)"
+if [ "${ROOT_TYPE}" = "btrfs" ] && [ -n "${ROOT_UUID}" ]; then ok "the disk is laid out the way Aurora does it"; else bad "the main partition is '${ROOT_TYPE:-unknown}', not btrfs"; fi
+case "${ROOT_FROM}" in
+    /dev/mapper/* | /dev/dm-*) bad "the disk is encrypted. This has only been worked out for a disk without encryption" ;;
+    *) ok "the disk is not encrypted" ;;
+esac
+if [ "$(mount_of "${TARGET}/boot" FSTYPE)" = "ext4" ]; then ok "the start menu has its own partition"; else bad "/boot is not a partition of its own"; fi
+
+ESP="${TARGET}/boot/efi"
+# Looking inside also wakes a partition that is only mounted when used.
+ls "${ESP}" > /dev/null 2>&1 || true
+if grep -qx vfat <<< "$(findmnt --noheadings --output FSTYPE --mountpoint "${ESP}" 2> /dev/null)"; then
+    ok "the start-up partition is there"
+    if [ -s "${ESP}/m1n1/boot.bin" ]; then ok "it holds the Mac's start-up file"; else bad "m1n1/boot.bin is not on the start-up partition"; fi
+    if [ -d "${ESP}/vendorfw" ]; then ok "it holds Apple's firmware"; else bad "vendorfw is not on the start-up partition"; fi
+else
+    bad "the start-up partition is not mounted at /boot/efi"
+fi
+
+# The start-up file holds a map of the hardware. The Fedora that is running
+# started with it, so it suits that kernel's number. See aquarius-boot-map.
+abi_of() { if [ -e "$1/dtb-abi" ]; then tr -d '[:space:]' < "$1/dtb-abi"; else echo 1; fi; }
+HAVE_ABI="$(abi_of "${TARGET}/usr/lib/modules/${AQ_TEST_KERNEL:-$(uname -r)}")"
+WANT_ABI="$(abi_of "$(dirname "$(ls /usr/lib/modules/*/vmlinuz)")")"
+if [ "${WANT_ABI}" -le "${HAVE_ABI}" ]; then ok "the start-up file suits this AquariusOS (${HAVE_ABI}, needs ${WANT_ABI})"; else bad "the start-up file is too old (${HAVE_ABI}, needs ${WANT_ABI}). Update Fedora and restart first"; fi
+
+FREE_GB="$(($(df --output=avail -B1 "${TARGET}" | tail -n 1) / 1000000000))"
+if [ "${FREE_GB}" -ge "${NEED_GB}" ]; then ok "${FREE_GB} GB free"; else bad "only ${FREE_GB} GB free, and it needs ${NEED_GB}"; fi
+
+# AquariusOS on a Mac has no welcome wizard that makes an account. Without one
+# to bring along, nobody could log in.
+PEOPLE="$(awk -F: '$3 >= 1000 && $3 < 60000 { print $1 }' "${TARGET}/etc/passwd")"
+CAN_LOG_IN=0
+for person in ${PEOPLE}; do
+    if awk -F: -v who="${person}" '$1 == who && $2 ~ /^\$/ { found = 1 } END { exit !found }' "${TARGET}/etc/shadow"; then
+        ok "the account '${person}' will come along"
+        CAN_LOG_IN=1
+    fi
+done
+if [ "${CAN_LOG_IN}" -eq 0 ]; then bad "there is no account with a password. Finish Fedora's own setup first"; fi
+
+# How Fedora finds the home folders, so that AquariusOS can do the same.
+HOME_LINE="$(awk '$1 !~ /^#/ && $2 == "/home" { print; exit }' "${TARGET}/etc/fstab")"
+if [ -n "${HOME_LINE}" ]; then ok "the home folder will come along"; else bad "/etc/fstab does not say where the home folders are"; fi
+
+if [ "${PROBLEMS}" -ne 0 ]; then stop "this Mac is not ready (the NO lines above). Nothing was changed."; fi
+if [ "${MODE}" = "--check" ]; then
+    echo
+    echo "This Mac is ready. Nothing was changed."
+    exit 0
+fi
+
+# ------------------------------------------------------------------------------
+# 2. Convert
+# ------------------------------------------------------------------------------
+# Everything on the start-up partition except Fedora's own start menu.
+esp_list() { (cd "${ESP}" && find . -type f -not -path './EFI/*' -not -path './loader/*' -print0 | sort -z | xargs -0 -r sha256sum); }
+
+echo
+echo "== Copying AquariusOS onto the disk. This takes several minutes."
+BEFORE="$(esp_list)"
+BOOT_UUID="$(mount_of "${TARGET}/boot" UUID)"
+
+# --generic-image: don't write start-up settings into the computer itself. A PC
+# has a place for them; a Mac started this way does not.
+if [ -n "${AQ_REHEARSAL:-}" ]; then
+    # On a pretend disk, "the system that is running" is the wrong one to copy
+    # the start options from. This form reads them from the disk instead.
+    bootc install to-filesystem --replace=alongside --acknowledge-destructive --generic-image "${TARGET}"
+else
+    bootc install to-existing-root --acknowledge-destructive --generic-image "${TARGET}"
+fi
+
+NEW="$(find "${TARGET}/ostree/deploy/default/deploy" -mindepth 1 -maxdepth 1 -type d -name '*.0')"
+if [ "$(wc -l <<< "${NEW}")" -ne 1 ] || [ ! -d "${NEW}/etc" ]; then stop "cannot find the new system. DO NOT RESTART, and ask for help."; fi
+
+# ------------------------------------------------------------------------------
+# 3. Bring the account and settings along
+# ------------------------------------------------------------------------------
+echo
+echo "== Bringing your account and settings along"
+# From here on, any error means the Mac may not be usable after a restart.
+trap 'echo "STOPPED: something went wrong (line ${LINENO}). DO NOT RESTART, and ask for help." >&2' ERR
+
+for person in ${PEOPLE}; do
+    if grep -q "^${person}:" "${NEW}/etc/passwd"; then continue; fi
+    line="$(grep "^${person}:" "${TARGET}/etc/passwd")"
+    shell="${line##*:}"
+    if [ ! -x "${NEW}${shell}" ]; then line="${line%:*}:/bin/bash"; fi
+    echo "${line}" >> "${NEW}/etc/passwd"
+    grep "^${person}:" "${TARGET}/etc/shadow" >> "${NEW}/etc/shadow"
+    gid="$(cut -d: -f4 <<< "${line}")"
+    if ! awk -F: -v gid="${gid}" '$3 == gid { found = 1 } END { exit !found }' "${NEW}/etc/group"; then
+        group="$(awk -F: -v gid="${gid}" '$3 == gid { print $1; exit }' "${TARGET}/etc/group")"
+        echo "${group}:x:${gid}:" >> "${NEW}/etc/group"
+        echo "${group}:!::" >> "${NEW}/etc/gshadow"
+    fi
+    for file in subuid subgid; do
+        grep "^${person}:" "${TARGET}/etc/${file}" >> "${NEW}/etc/${file}" || true
+    done
+    # "wheel" is the group that may use sudo.
+    if awk -F: -v who="${person}" '$1 == "wheel" && ("," $4 ",") ~ ("," who ",") { found = 1 } END { exit !found }' "${TARGET}/etc/group"; then
+        if grep -q '^wheel:' "${NEW}/etc/group"; then
+            # Rewritten in place, so that the file keeps its security label.
+            changed="$(sed -E "s/^(wheel:.*:)\$/\1${person}/; t; s/^(wheel:.*)\$/\1,${person}/" "${NEW}/etc/group")"
+            echo "${changed}" > "${NEW}/etc/group"
+        else
+            echo "wheel:x:10:${person}" >> "${NEW}/etc/group"
+        fi
+    fi
+    ok "account '${person}'"
+done
+
+# On AquariusOS /home is a link to /var/home.
+awk '{ $2 = "/var/home"; print }' <<< "${HOME_LINE}" >> "${NEW}/etc/fstab"
+ok "home folder"
+
+KEPT=(etc/fstab etc/passwd etc/shadow etc/group etc/gshadow etc/subuid etc/subgid)
+for file in etc/hostname etc/locale.conf etc/vconsole.conf etc/localtime etc/X11/xorg.conf.d/00-keyboard.conf; do
+    if [ -e "${TARGET}/${file}" ] || [ -L "${TARGET}/${file}" ]; then
+        mkdir -p "$(dirname "${NEW}/${file}")"
+        cp -P --remove-destination --preserve=mode,ownership,timestamps "${TARGET}/${file}" "${NEW}/${file}"
+        KEPT+=("${file}")
+    fi
+done
+ok "name, language, keyboard and time zone"
+
+WIFI="etc/NetworkManager/system-connections"
+if compgen -G "${TARGET}/${WIFI}/*.nmconnection" > /dev/null; then
+    mkdir -p "${NEW}/${WIFI}"
+    cp --preserve=mode,ownership,timestamps "${TARGET}/${WIFI}"/*.nmconnection "${NEW}/${WIFI}/"
+    KEPT+=("${WIFI}")
+    ok "saved Wi-Fi networks"
+fi
+
+# Fedora guards files with security labels. A wrong one on the password file
+# would lock everybody out.
+for file in "${KEPT[@]}"; do
+    if [ -e "${NEW}/${file}" ] || [ -L "${NEW}/${file}" ]; then
+        setfiles -F -r "${NEW}" "${NEW}/etc/selinux/targeted/contexts/files/file_contexts" "${NEW}/${file}"
+    fi
+done
+ok "security labels"
+
+# ------------------------------------------------------------------------------
+# 4. Would it start?
+# ------------------------------------------------------------------------------
+echo
+echo "== Checking the result"
+sync
+if [ "$(esp_list)" = "${BEFORE}" ]; then ok "the Mac's start-up files are untouched"; else bad "the Mac's start-up files CHANGED"; fi
+for file in EFI/BOOT/BOOTAA64.EFI EFI/BOOT/grubaa64.efi EFI/fedora/grub.cfg; do
+    if [ -s "${ESP}/${file}" ]; then ok "${file}"; else bad "${file} is missing"; fi
+done
+if grep -rqs "${BOOT_UUID}" "${ESP}/EFI/fedora"; then ok "the start menu knows its partition"; else bad "the start menu does not know its partition"; fi
+
+ENTRY="$(find "${TARGET}"/boot/loader/entries/ -name '*.conf')"
+if [ -n "${ENTRY}" ] && [ "$(wc -l <<< "${ENTRY}")" -eq 1 ]; then
+    ok "one start menu entry"
+    OPTIONS="$(sed -n 's/^options //p' "${ENTRY}")"
+    if [[ " ${OPTIONS} " == *" root=UUID=${ROOT_UUID} "* ]]; then ok "it points at the right disk"; else bad "it points at the wrong disk: ${OPTIONS}"; fi
+    if [[ "${OPTIONS}" =~ rootflags=[^\ ]*subvol=/?root ]]; then ok "and at the right part of it"; else bad "it does not say subvol=root: ${OPTIONS}"; fi
+    for key in linux initrd; do
+        file="$(sed -n "s/^${key} //p" "${ENTRY}")"
+        if [ -s "${TARGET}/boot${file#/boot}" ]; then ok "${key}: ${file}"; else bad "${key}: ${file} is missing"; fi
+    done
+else
+    bad "there is not exactly one start menu entry"
+fi
+
+if [ "${PROBLEMS}" -ne 0 ]; then stop "the result is not right (the NO lines above). DO NOT RESTART, and ask for help."; fi
+echo
+echo "Done. Restart the Mac, and AquariusOS starts."

@@ -6,9 +6,11 @@
 # then checks the finished image. It is a separate file from build.yml so that a
 # problem with the Mac image can never hold up the three PC images.
 #
-# ⚠️ IT PUBLISHES NOTHING. There is no Mac image to download yet, on purpose:
-# it has never started on a real Mac. Publishing comes after the first bench
-# test, and is a decision for Royce. See docs/restart/mac.md.
+# ⚠️ IT PUBLISHES FROM ONE BRANCH ONLY, `fedora-45`, and to ONE tag only,
+# `45-testing` — the same rule as the PC images' Fedora 45 test builds. Never
+# `latest`. Every other branch builds, checks and rehearses, and stops there.
+# Publishing comes last, so an image that fails a check is never put online.
+# See docs/restart/mac.md.
 # ==============================================================================
 
 name: Build AquariusOS for Macs
@@ -34,6 +36,9 @@ jobs:
     name: Build and check (Mac)
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 180
+    permissions:
+      contents: read
+      packages: write
     steps:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -53,7 +58,9 @@ jobs:
           shellcheck -x --severity=warning \
             build_files/11-mac-hardware.sh build_files/88-mac-trim.sh \
             tests/check-mac-recipe.sh tests/check-mac-image.sh \
-            mac_files/system/usr/libexec/aquarius-mac-flatpak-graphics
+            mac_files/system/usr/libexec/aquarius-mac-flatpak-graphics \
+            mac_files/system/usr/libexec/aquarius-mac-convert \
+            tests/rehearse-mac-convert.sh
 
       - name: Make room on the build machine
         run: |
@@ -84,3 +91,134 @@ jobs:
           podman run --rm \
             -v "${PWD}/tests:/ctx/tests:ro" -v "${PWD}/build_files:/ctx/build_files:ro" \
             "${IMAGE}" /ctx/tests/check-mac-image.sh
+
+      # The virtual computer for the rehearsal. Ubuntu 24.04 comes with QEMU 8.2,
+      # which goes wrong when it imitates this processor: Aurora met memory
+      # corruption, and our start froze halfway. This is the version Aurora tests
+      # with. Built once, then kept.
+      - name: Fetch the virtual computer, if it was built before
+        id: qemu
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/qemu
+          key: qemu-11.0.1-${{ runner.os }}-${{ runner.arch }}-noble-1
+
+      - name: Build the virtual computer
+        if: steps.qemu.outputs.cache-hit != 'true'
+        env:
+          QEMU_VERSION: 11.0.1
+          QEMU_SHA256: 0d235f5820278d914a3155ec27af8e4258d697ea892895570807d69c0cb8cd64
+        run: |
+          set -euo pipefail
+          sudo apt-get update -q
+          sudo apt-get install -y -q build-essential ninja-build pkg-config \
+            python3-venv flex bison libglib2.0-dev libpixman-1-dev
+          cd "${RUNNER_TEMP}"
+          curl -fsSLO "https://download.qemu.org/qemu-${QEMU_VERSION}.tar.xz"
+          echo "${QEMU_SHA256}  qemu-${QEMU_VERSION}.tar.xz" | sha256sum -c -
+          tar -xf "qemu-${QEMU_VERSION}.tar.xz"
+          cd "qemu-${QEMU_VERSION}"
+          ./configure --prefix="${HOME}/qemu" --target-list=aarch64-softmmu \
+            --disable-docs --disable-werror --disable-gtk --disable-sdl \
+            --disable-vnc --disable-spice --disable-opengl --disable-virglrenderer
+          make -j"$(nproc)"
+          make install
+
+      # A pretend disk and a virtual computer. No Mac is involved.
+      - name: Rehearse turning Aurora's Fedora into this image
+        timeout-minutes: 75
+        run: |
+          set -euo pipefail
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends \
+            qemu-efi-aarch64 btrfs-progs dosfstools gdisk device-tree-compiler
+          # The rehearsal needs administrator rights, and that has its own
+          # store of images. Moved, not copied, to save room.
+          podman save "${IMAGE}" | sudo podman load
+          podman rmi --all --force > /dev/null
+          df -h /
+          sudo env "PATH=${HOME}/qemu/bin:${PATH}" ./tests/rehearse-mac-convert.sh "${IMAGE}"
+
+      # ------------------------------------------------------------------------
+      # PUBLISHING THE MAC TEST BUILD (branch `fedora-45` only)
+      # ------------------------------------------------------------------------
+      # The same steps as "PUBLISHING A FEDORA 45 TEST BUILD" in build.yml: one
+      # tag, signed with the same key, then read back.
+      - name: Mac test build — refuse anything that is not Fedora 45 for ARM
+        if: github.ref == 'refs/heads/fedora-45'
+        run: |
+          set -euo pipefail
+          got="$(sudo podman run --rm --pull=never --entrypoint /usr/bin/rpm "${IMAGE}" -E '%fedora %_arch')"
+          [ "${got}" = "45 aarch64" ] \
+            || { echo "::error::The finished image is '${got}', not '45 aarch64'. Refusing to publish it."; exit 1; }
+          name="${IMAGE#localhost/}"
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          echo "PUBLISHED=ghcr.io/${owner}/${name%:*}" >> "${GITHUB_ENV}"
+
+      - name: Mac test build — sign in to GitHub's container registry
+        if: github.ref == 'refs/heads/fedora-45'
+        uses: docker/login-action@abd2ef45e78c5afb21d64d4ca52ee8550d9572c7 # v4.5.1
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Mac test build — install cosign
+        if: github.ref == 'refs/heads/fedora-45'
+        uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+        with:
+          cosign-release: 'v3.1.2'
+
+      # The rehearsal moved the image to the administrator's store, so it is
+      # sent from there.
+      - name: Mac test build — publish to :45-testing only
+        if: github.ref == 'refs/heads/fedora-45'
+        id: push-testing
+        run: |
+          set -euo pipefail
+          sudo podman push --authfile "${HOME}/.docker/config.json" \
+            --digestfile=/tmp/digest-mac "${IMAGE}" "docker://${PUBLISHED}:45-testing"
+          echo "digest=$(sudo cat /tmp/digest-mac)" >> "${GITHUB_OUTPUT}"
+
+      - name: Mac test build — sign it
+        if: github.ref == 'refs/heads/fedora-45'
+        env:
+          COSIGN_EXPERIMENTAL: false
+          COSIGN_PRIVATE_KEY: ${{ secrets.SIGNING_SECRET }}
+          DIGEST: ${{ steps.push-testing.outputs.digest }}
+        run: |
+          cosign sign -y \
+            --new-bundle-format=false \
+            --use-signing-config=false \
+            --key env://COSIGN_PRIVATE_KEY \
+            "${PUBLISHED}@${DIGEST}"
+
+      - name: Mac test build — read it back
+        if: github.ref == 'refs/heads/fedora-45'
+        env:
+          DIGEST: ${{ steps.push-testing.outputs.digest }}
+        run: |
+          set -euo pipefail
+          if ! command -v skopeo >/dev/null; then
+            sudo apt-get update -qq && sudo apt-get install -y skopeo
+          fi
+          remote="$(skopeo inspect --no-tags --format '{{.Digest}}' "docker://${PUBLISHED}:45-testing")"
+          [ "${remote}" = "${DIGEST}" ] \
+            || { echo "::error::The :45-testing tag is not the image this run pushed."; exit 1; }
+          echo "  OK   the registry tag is this run's image"
+          cosign verify --key cosign.pub --insecure-ignore-tlog=true \
+            "${PUBLISHED}@${DIGEST}" > /dev/null
+          echo "  OK   the signature verifies against cosign.pub"
+          {
+            echo "### AquariusOS for Macs — TEST build"
+            echo ""
+            echo "Published **only** to \`${PUBLISHED}:45-testing\` (${DIGEST}), signed."
+            echo "How to use it: docs/restart/mac.md."
+          } >> "${GITHUB_STEP_SUMMARY}"
+          # A Mac downloads without signing in. GitHub makes a new package
+          # private, and only its owner can change that, by hand, once.
+          if skopeo inspect --no-creds --no-tags "docker://${PUBLISHED}:45-testing" > /dev/null 2>&1; then
+            echo "  OK   anybody can download it"
+          else
+            echo "::warning::The package is still private, so a Mac cannot download it. Royce: open the package on GitHub, then Package settings, Danger Zone, Change visibility, Public."
+          fi

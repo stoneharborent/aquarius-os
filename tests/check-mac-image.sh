@@ -24,6 +24,11 @@ for pkg in aurora-release aurora-logos aurora-firstboot; do
     if rpm -q "${pkg}" > /dev/null 2>&1; then bad "${pkg} came in after all"; else ok "no ${pkg}"; fi
 done
 
+say "The list of packages is sound"
+rpm -qa > /dev/null 2> /tmp/rpm-errors.txt || true
+if [ -s /tmp/rpm-errors.txt ]; then bad "rpm complains about its own list: $(head -n 3 /tmp/rpm-errors.txt | tr '\n' ' ')"; else ok "every package's signature is good"; fi
+if compgen -G '/usr/share/aurora-flatpak-gl/repo/refs/heads/runtime/org.freedesktop.Platform.GL.aurora/aarch64/*' > /dev/null; then ok "the Flatpak graphics driver says which version it is"; else bad "no fingerprint for the Flatpak graphics driver"; fi
+
 say "The kernel and the ramdisk"
 KERNEL="$(aq_kernel_version)"
 KDIR="/usr/lib/modules/${KERNEL}"
@@ -80,5 +85,7 @@ if [ -z "$(ls -A /boot)" ]; then ok "/boot is empty, as an image needs it"; else
 for unit in aquarius-boot-map aquarius-mac-flatpak-graphics; do
     if systemd-analyze verify "/usr/lib/systemd/system/${unit}.service"; then ok "${unit}.service is well-formed"; else bad "${unit}.service is not well-formed"; fi
 done
+
+if [ -x /usr/libexec/aquarius-mac-convert ] && command -v setfiles findmnt bootc > /dev/null; then ok "the converter has what it needs"; else bad "the converter, or a tool it needs, is missing"; fi
 
 aq_finish "The finished Mac image"
