@@ -1,0 +1,158 @@
+# ==============================================================================
+# AquariusOS for Macs with Apple's own chips
+# ==============================================================================
+# The recipe for the Mac image, `aquarius-os-mac`. The PC images are built from
+# the file next to this one, `Containerfile`.
+#
+# IT IS THE SAME OPERATING SYSTEM. Almost every line below runs the same script
+# the PC images run, in the same order, so a change to the desktop reaches the
+# Mac without anybody copying it. Only two scripts belong to the Mac:
+#
+#   11-mac-hardware.sh   the kernel, drivers and start-up programs for Apple's
+#                        chips, from the Aurora Silicon project
+#   88-mac-trim.sh       takes out what only works on Intel and AMD computers
+#
+# LEFT OUT, because each needs Intel, AMD or NVIDIA hardware or software:
+# the kernel pin (58), NVIDIA (60), DaVinci Resolve (62, 63), the virtual camera
+# (62), Steam and Game Mode (68, 71, 72), the handheld (78), USB4 rescue (79)
+# and Decky (81).
+#
+# ⚠️ IF YOU ADD A STEP TO `Containerfile`, DECIDE WHETHER A MAC NEEDS IT.
+# tests/check-mac-recipe.sh fails until the new step is either here or on its
+# list of steps a Mac does without.
+#
+# It has to be built ON an ARM machine. GitHub does that for us: see
+# .github/workflows/build-mac.yml. What works on a Mac, and what does not yet:
+# docs/restart/mac.md.
+# ==============================================================================
+
+ARG FEDORA_VERSION
+
+# The keyboard-shortcut program. The same version as the PC images; the check
+# named above compares the two files.
+ARG XREMAP_VERSION=0.15.12
+ARG XREMAP_COMMIT=7e6649e442ca445b781e4cf0e90c165f86e717db
+
+# Everything the build scripts read. Nothing in here ships by itself.
+FROM scratch AS ctx
+COPY build_files /build_files
+COPY system_files /system_files
+COPY mac_files /mac_files
+COPY ingest /ingest
+COPY tests /tests
+
+FROM quay.io/fedora/fedora:${FEDORA_VERSION} AS xremap-build
+ARG XREMAP_VERSION
+ARG XREMAP_COMMIT
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    XREMAP_VERSION="${XREMAP_VERSION}" XREMAP_COMMIT="${XREMAP_COMMIT}" \
+    /ctx/build_files/74-xremap-build.sh
+
+# ------------------------------------------------------------------------------
+# The image
+# ------------------------------------------------------------------------------
+FROM quay.io/fedora/fedora-bootc:${FEDORA_VERSION}
+ARG IMAGE_NAME=aquarius-os-mac
+ARG IMAGE_VENDOR=stoneharborent
+
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    --mount=type=cache,dst=/var/cache/libdnf5 \
+    /ctx/build_files/10-repos.sh
+
+# The Mac hardware goes in before anything else, so that every later step already
+# sees the right kernel and graphics drivers.
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    --mount=type=cache,dst=/var/cache/libdnf5 \
+    /ctx/build_files/11-mac-hardware.sh
+
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    --mount=type=cache,dst=/var/cache/libdnf5 \
+    /ctx/build_files/20-hardware-media.sh
+
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    --mount=type=cache,dst=/var/cache/libdnf5 \
+    /ctx/build_files/30-session.sh
+
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    --mount=type=cache,dst=/var/cache/libdnf5 \
+    /ctx/build_files/40-gnome-desktop.sh
+
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    --mount=type=cache,dst=/var/cache/libdnf5 \
+    /ctx/build_files/50-aquarius-desktop.sh
+
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    /ctx/build_files/56-aquarius-icons.sh
+
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    IMAGE_NAME="${IMAGE_NAME}" IMAGE_VENDOR="${IMAGE_VENDOR}" \
+    /ctx/build_files/70-image-info.sh
+
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    --mount=type=bind,from=xremap-build,source=/out,target=/ctx-xremap \
+    /ctx/build_files/75-aquarius-keys.sh
+
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    --mount=type=cache,dst=/var/cache/libdnf5 \
+    /ctx/build_files/64-creator-apps.sh
+
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    --mount=type=cache,dst=/var/cache/libdnf5 \
+    /ctx/build_files/66-creator-apps-chooser.sh
+
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    --mount=type=cache,dst=/var/cache/libdnf5 \
+    /ctx/build_files/67-welcome.sh
+
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    --mount=type=cache,dst=/var/cache/libdnf5 \
+    /ctx/build_files/65-installer.sh
+
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    /ctx/build_files/76-automount.sh
+
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    --mount=type=cache,dst=/var/cache/libdnf5 \
+    /ctx/build_files/77-updater.sh
+
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    --mount=type=cache,dst=/var/cache/libdnf5 \
+    /ctx/build_files/82-apfs-drives.sh
+
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    --mount=type=cache,dst=/var/cache/libdnf5 \
+    /ctx/build_files/69-homebrew.sh
+
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    --mount=type=cache,dst=/var/cache/libdnf5 \
+    /ctx/build_files/84-swift.sh
+
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    --mount=type=cache,dst=/var/cache/libdnf5 \
+    /ctx/build_files/85-snapshots.sh
+
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    --mount=type=cache,dst=/var/cache/libdnf5 \
+    /ctx/build_files/86-modes.sh
+
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    --mount=type=cache,dst=/var/cache/libdnf5 \
+    /ctx/build_files/87-pro-media-colour.sh
+
+# After every step that checks those files, and before the ramdisk is built.
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    /ctx/build_files/88-mac-trim.sh
+
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    --mount=type=cache,dst=/var/cache/libdnf5 \
+    /ctx/build_files/80-boot-branding.sh
+
+ARG AQ_RELEASE_NOTES=
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    AQ_RELEASE_NOTES="${AQ_RELEASE_NOTES}" \
+    /ctx/build_files/77-update-notes.sh
+
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    /ctx/build_files/90-cleanup.sh
+
+RUN bootc container lint

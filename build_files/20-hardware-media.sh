@@ -31,13 +31,15 @@ source "$(dirname "$0")/aq-lib.sh"
 # video-decoding drivers, which used to be a separate mesa-va-drivers package;
 # Fedora merged them (mesa-dri-drivers now formally obsoletes mesa-va-drivers).
 # Do not go looking for the old package name — it is gone.
+#
+# On a Mac the Mesa packages are left out here: step 11-mac-hardware.sh has
+# already installed the versions that can drive Apple's graphics, and naming
+# Fedora's would ask dnf to put the ordinary ones back.
 say "Graphics (Mesa)"
+AQ_MESA=(mesa-dri-drivers mesa-vulkan-drivers mesa-libGL mesa-libEGL mesa-libgbm)
+if aq_on_arm; then AQ_MESA=(); fi
 aq_dnf install \
-    mesa-dri-drivers \
-    mesa-vulkan-drivers \
-    mesa-libGL \
-    mesa-libEGL \
-    mesa-libgbm \
+    "${AQ_MESA[@]}" \
     libva \
     libva-utils \
     vulkan-loader \
@@ -61,8 +63,13 @@ aq_dnf install \
 # an older Mesa than Fedora's (26.0 against 26.1), so installing it would be a
 # downgrade of the Vulkan drivers that games and Blender use, in exchange for
 # codecs that the VA-API package above already provides.
-say "Hardware video decoding (RPM Fusion freeworld drivers)"
-aq_dnf install --allowerasing mesa-va-drivers-freeworld
+#
+# Neither this nor the Intel driver below exists for a Mac. Apple's video engine
+# has its own driver, installed and checked in step 11-mac-hardware.sh.
+if ! aq_on_arm; then
+    say "Hardware video decoding (RPM Fusion freeworld drivers)"
+    aq_dnf install --allowerasing mesa-va-drivers-freeworld
+fi
 
 # Intel's own video engine driver (Quick Sync) — 2026-12-18, FEATURES 015
 # item 4. Mesa's VA-API driver above covers AMD; for Intel graphics from
@@ -77,8 +84,10 @@ aq_dnf install --allowerasing mesa-va-drivers-freeworld
 # with every codec). Fedora's own, cut-down build has a different name
 # (libva-intel-media-driver); if a future Fedora renames either, the read-back
 # fails here with the package name in red rather than shipping without it.
-say "Intel video engine driver (Quick Sync / VA-API iHD)"
-aq_dnf install --allowerasing intel-media-driver
+if ! aq_on_arm; then
+    say "Intel video engine driver (Quick Sync / VA-API iHD)"
+    aq_dnf install --allowerasing intel-media-driver
+fi
 
 # ------------------------------------------------------------------------------
 # The codecs themselves
@@ -245,33 +254,44 @@ aq_dnf install \
 # So the rule for this list is: every Wi-Fi and Bluetooth vendor, every GPU
 # vendor, every laptop audio amplifier, and both CPU vendors' microcode. What
 # we leave out is at the bottom of this block, with reasons.
+#
+# A MAC IS THE EXCEPTION. Its Wi-Fi, Bluetooth and speakers are Apple's, and
+# Apple's firmware may not be given away. The Aurora installer copies it from
+# the Mac's own macOS, and the Mac hands it to Linux at every start (step
+# 11-mac-hardware.sh). So the Mac list is short: the common leftovers, and the
+# two families nearly every USB Wi-Fi stick is made from.
 say "Firmware — Wi-Fi, Bluetooth, graphics, audio, CPU microcode"
-aq_dnf install \
-    linux-firmware \
-    linux-firmware-whence \
-    mt7xxx-firmware \
-    mediatek-firmware \
-    atheros-firmware \
-    realtek-firmware \
-    brcmfmac-firmware \
-    iwlwifi-dvm-firmware \
-    iwlwifi-mvm-firmware \
-    iwlwifi-mld-firmware \
-    iwlegacy-firmware \
-    nxpwireless-firmware \
-    tiwilink-firmware \
-    libertas-firmware \
-    qcom-wwan-firmware \
-    amd-gpu-firmware \
-    intel-gpu-firmware \
-    nvidia-gpu-firmware \
-    intel-vsc-firmware \
-    alsa-firmware \
-    alsa-sof-firmware \
-    cirrus-audio-firmware \
-    intel-audio-firmware \
-    amd-ucode-firmware \
+AQ_FIRMWARE=(
+    linux-firmware
+    linux-firmware-whence
+    mt7xxx-firmware
+    mediatek-firmware
+    atheros-firmware
+    realtek-firmware
+    brcmfmac-firmware
+    iwlwifi-dvm-firmware
+    iwlwifi-mvm-firmware
+    iwlwifi-mld-firmware
+    iwlegacy-firmware
+    nxpwireless-firmware
+    tiwilink-firmware
+    libertas-firmware
+    qcom-wwan-firmware
+    amd-gpu-firmware
+    intel-gpu-firmware
+    nvidia-gpu-firmware
+    intel-vsc-firmware
+    alsa-firmware
+    alsa-sof-firmware
+    cirrus-audio-firmware
+    intel-audio-firmware
+    amd-ucode-firmware
     microcode_ctl
+)
+if aq_on_arm; then
+    AQ_FIRMWARE=(linux-firmware linux-firmware-whence mt7xxx-firmware realtek-firmware)
+fi
+aq_dnf install "${AQ_FIRMWARE[@]}"
 
 # WHAT EACH OF THOSE IS FOR, AND ROUGHLY HOW BIG (Fedora 44, 20260810-1.fc44)
 #
@@ -458,10 +478,10 @@ aq_dnf install \
 # quietly substituted something.
 say "Checking the hardware and media floor"
 
+if ! aq_on_arm; then
+    aq_installed mesa-dri-drivers mesa-va-drivers-freeworld intel-media-driver
+fi
 aq_installed \
-    mesa-dri-drivers \
-    mesa-va-drivers-freeworld \
-    intel-media-driver \
     ffmpeg \
     fdk-aac \
     libheif-freeworld \
@@ -492,17 +512,19 @@ aq_installed \
 # rather than written here: on Fedora 45 it is not /usr/lib64/dri, where it
 # lived for years (build 50411199412, 2026-12-18, failed on exactly that). The
 # folder it is in must be one libva searches, so that is checked too.
-aq_ihd="$(rpm -ql intel-media-driver 2> /dev/null | grep '/iHD_drv_video\.so$' | head -n 1 || true)"
-if [ -n "${aq_ihd}" ] && [ -e "${aq_ihd}" ]; then
-    ok "Intel's VA-API driver is on disk (${aq_ihd})"
-    aq_ihd_dir="$(dirname "${aq_ihd}")"
-    aq_libva_dirs="$(grep -aoE '/usr/lib[0-9a-z/_-]*(dri|va)[0-9a-z/_-]*' "$(ldconfig -p | awk '/libva\.so\.2 .*x86-64/ {print $NF; exit}')" 2> /dev/null | sort -u | tr '\n' ' ' || true)"
-    case " ${aq_libva_dirs} " in
-        *"${aq_ihd_dir}"*) ok "and libva looks in ${aq_ihd_dir}" ;;
-        *) echo "  NOTE libva's built-in search folders (${aq_libva_dirs:-could not read them}) do not obviously include ${aq_ihd_dir} — check \`vainfo\` on an Intel machine" ;;
-    esac
-else
-    bad "intel-media-driver has no iHD_drv_video.so on disk — Intel graphics would have no hardware video"
+if ! aq_on_arm; then
+    aq_ihd="$(rpm -ql intel-media-driver 2> /dev/null | grep '/iHD_drv_video\.so$' | head -n 1 || true)"
+    if [ -n "${aq_ihd}" ] && [ -e "${aq_ihd}" ]; then
+        ok "Intel's VA-API driver is on disk (${aq_ihd})"
+        aq_ihd_dir="$(dirname "${aq_ihd}")"
+        aq_libva_dirs="$(grep -aoE '/usr/lib[0-9a-z/_-]*(dri|va)[0-9a-z/_-]*' "$(ldconfig -p | awk '/libva\.so\.2 .*x86-64/ {print $NF; exit}')" 2> /dev/null | sort -u | tr '\n' ' ' || true)"
+        case " ${aq_libva_dirs} " in
+            *"${aq_ihd_dir}"*) ok "and libva looks in ${aq_ihd_dir}" ;;
+            *) echo "  NOTE libva's built-in search folders (${aq_libva_dirs:-could not read them}) do not obviously include ${aq_ihd_dir} — check \`vainfo\` on an Intel machine" ;;
+        esac
+    else
+        bad "intel-media-driver has no iHD_drv_video.so on disk — Intel graphics would have no hardware video"
+    fi
 fi
 
 # ------------------------------------------------------------------------------
@@ -520,32 +542,7 @@ fi
 # "an MT7925 will find its program at boot".
 say "Checking the firmware for every radio, graphics card and CPU"
 
-aq_installed \
-    linux-firmware \
-    linux-firmware-whence \
-    mt7xxx-firmware \
-    mediatek-firmware \
-    atheros-firmware \
-    realtek-firmware \
-    brcmfmac-firmware \
-    iwlwifi-dvm-firmware \
-    iwlwifi-mvm-firmware \
-    iwlwifi-mld-firmware \
-    iwlegacy-firmware \
-    nxpwireless-firmware \
-    tiwilink-firmware \
-    libertas-firmware \
-    qcom-wwan-firmware \
-    amd-gpu-firmware \
-    intel-gpu-firmware \
-    nvidia-gpu-firmware \
-    intel-vsc-firmware \
-    alsa-firmware \
-    alsa-sof-firmware \
-    cirrus-audio-firmware \
-    intel-audio-firmware \
-    amd-ucode-firmware \
-    microcode_ctl
+aq_installed "${AQ_FIRMWARE[@]}"
 
 # aq_firmware_dir <folder> <how many files at least> "<whose hardware this is>"
 #
@@ -572,35 +569,41 @@ aq_firmware_dir() {
     fi
 }
 
-# The bench board first, because it is the reason this whole block exists.
-# An MSI X870 Tomahawk WIFI carries a MediaTek MT7925, and the three files in
-# this folder are its Wi-Fi program, its Wi-Fi patch and its Bluetooth program.
-aq_firmware_dir /usr/lib/firmware/mediatek/mt7925 3 "MediaTek MT7925 Wi-Fi 7 + Bluetooth (the bench board)"
-aq_firmware_dir /usr/lib/firmware/mediatek       40 "MediaTek radios"
-aq_firmware_dir /usr/lib/firmware/rtw89           8 "Realtek Wi-Fi 6/7"
-aq_firmware_dir /usr/lib/firmware/rtl_bt         20 "Realtek Bluetooth"
-aq_firmware_dir /usr/lib/firmware/ath11k          8 "Qualcomm Atheros Wi-Fi 6"
-aq_firmware_dir /usr/lib/firmware/ath12k          4 "Qualcomm Atheros Wi-Fi 7"
-aq_firmware_dir /usr/lib/firmware/qca            20 "Qualcomm Bluetooth"
-aq_firmware_dir /usr/lib/firmware/brcm           50 "Broadcom / Cypress Wi-Fi + Bluetooth"
-aq_firmware_dir /usr/lib/firmware/amdgpu        100 "AMD graphics"
-aq_firmware_dir /usr/lib/firmware/i915           50 "Intel graphics"
-aq_firmware_dir /usr/lib/firmware/nvidia/ad102    1 "NVIDIA graphics, nouveau fallback (RTX 40-series)"
-aq_firmware_dir /usr/lib/firmware/intel/vsc      10 "Intel laptop webcams"
-aq_firmware_dir /usr/lib/firmware/cirrus         20 "Cirrus laptop speaker amplifiers"
-aq_firmware_dir /usr/lib/firmware/amd-ucode       1 "AMD CPU microcode"
-
-# Intel's Wi-Fi blobs are the odd ones out. They live in
-# /usr/lib/firmware/intel/iwlwifi/ and are ALSO reachable by their old names at
-# the top of /usr/lib/firmware, where some of the entries are symbolic links
-# rather than real files. So this counts by name across the whole tree and does
-# not care which of the two a given entry turns out to be — `find -type f`
-# alone would report an empty shelf on a full one.
-n_iwl="$(find /usr/lib/firmware -name 'iwlwifi-*' \( -type f -o -type l \) 2> /dev/null | wc -l | tr -d ' ')" || n_iwl=0
-if [ "${n_iwl}" -ge 40 ]; then
-    ok "Intel Wi-Fi: ${n_iwl} iwlwifi blobs"
+if aq_on_arm; then
+    # The two USB Wi-Fi families; everything built into a Mac brings its own.
+    aq_firmware_dir /usr/lib/firmware/mediatek       40 "MediaTek radios"
+    aq_firmware_dir /usr/lib/firmware/rtw89           8 "Realtek Wi-Fi 6/7"
 else
-    bad "Intel Wi-Fi: only ${n_iwl} iwlwifi blobs, expected at least 40"
+    # The bench board first, because it is the reason this whole block exists.
+    # An MSI X870 Tomahawk WIFI carries a MediaTek MT7925, and the three files in
+    # this folder are its Wi-Fi program, its Wi-Fi patch and its Bluetooth program.
+    aq_firmware_dir /usr/lib/firmware/mediatek/mt7925 3 "MediaTek MT7925 Wi-Fi 7 + Bluetooth (the bench board)"
+    aq_firmware_dir /usr/lib/firmware/mediatek       40 "MediaTek radios"
+    aq_firmware_dir /usr/lib/firmware/rtw89           8 "Realtek Wi-Fi 6/7"
+    aq_firmware_dir /usr/lib/firmware/rtl_bt         20 "Realtek Bluetooth"
+    aq_firmware_dir /usr/lib/firmware/ath11k          8 "Qualcomm Atheros Wi-Fi 6"
+    aq_firmware_dir /usr/lib/firmware/ath12k          4 "Qualcomm Atheros Wi-Fi 7"
+    aq_firmware_dir /usr/lib/firmware/qca            20 "Qualcomm Bluetooth"
+    aq_firmware_dir /usr/lib/firmware/brcm           50 "Broadcom / Cypress Wi-Fi + Bluetooth"
+    aq_firmware_dir /usr/lib/firmware/amdgpu        100 "AMD graphics"
+    aq_firmware_dir /usr/lib/firmware/i915           50 "Intel graphics"
+    aq_firmware_dir /usr/lib/firmware/nvidia/ad102    1 "NVIDIA graphics, nouveau fallback (RTX 40-series)"
+    aq_firmware_dir /usr/lib/firmware/intel/vsc      10 "Intel laptop webcams"
+    aq_firmware_dir /usr/lib/firmware/cirrus         20 "Cirrus laptop speaker amplifiers"
+    aq_firmware_dir /usr/lib/firmware/amd-ucode       1 "AMD CPU microcode"
+
+    # Intel's Wi-Fi blobs are the odd ones out. They live in
+    # /usr/lib/firmware/intel/iwlwifi/ and are ALSO reachable by their old names at
+    # the top of /usr/lib/firmware, where some of the entries are symbolic links
+    # rather than real files. So this counts by name across the whole tree and does
+    # not care which of the two a given entry turns out to be — `find -type f`
+    # alone would report an empty shelf on a full one.
+    n_iwl="$(find /usr/lib/firmware -name 'iwlwifi-*' \( -type f -o -type l \) 2> /dev/null | wc -l | tr -d ' ')" || n_iwl=0
+    if [ "${n_iwl}" -ge 40 ]; then
+        ok "Intel Wi-Fi: ${n_iwl} iwlwifi blobs"
+    else
+        bad "Intel Wi-Fi: only ${n_iwl} iwlwifi blobs, expected at least 40"
+    fi
 fi
 
 # ------------------------------------------------------------------------------

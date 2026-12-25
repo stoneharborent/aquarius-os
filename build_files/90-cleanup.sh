@@ -33,7 +33,7 @@ aq_dnf clean all || true
 # the one Universal Blue's ready-made modules were built against, and a swap can
 # leave the old folder behind holding generated files that no package owns.
 say "Checking there is exactly one kernel"
-AQ_KERNEL="$(rpm -q --queryformat '%{VERSION}-%{RELEASE}.%{ARCH}' kernel-core)"
+AQ_KERNEL="$(aq_kernel_version)"
 echo "The installed kernel is ${AQ_KERNEL}. Folders under /usr/lib/modules:"
 ls -1 /usr/lib/modules/
 
@@ -64,7 +64,7 @@ fi
 say "Checking the kernel is still the one that was pinned"
 AQ_PIN="/usr/share/aquarius/kernel.txt"
 if [ ! -r "${AQ_PIN}" ]; then
-    bad "${AQ_PIN} is missing — build_files/58-kernel-pin.sh did not run"
+    bad "${AQ_PIN} is missing — build_files/58-kernel-pin.sh (or 11-mac-hardware.sh on a Mac) did not run"
 else
     sed 's/^/       /' "${AQ_PIN}"
     AQ_PINNED="$(sed -n 's/^kernel=//p' "${AQ_PIN}")"

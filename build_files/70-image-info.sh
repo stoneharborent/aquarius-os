@@ -66,7 +66,9 @@ HANDHELD="${HANDHELD:-0}"
 # FIRST: it is an AMD image (NVIDIA=0) and would otherwise call itself the
 # Desktop Edition, which is the one thing it certainly is not. See
 # build_files/78-handheld.sh.
-if [ "${HANDHELD}" = "1" ]; then
+if aq_on_arm; then
+    IMAGE_VARIANT="Mac Edition"
+elif [ "${HANDHELD}" = "1" ]; then
     IMAGE_VARIANT="Handheld Edition"
 elif [ "${NVIDIA}" = "1" ]; then
     IMAGE_VARIANT="NVIDIA Edition"
@@ -79,7 +81,7 @@ BUG_REPORT_URL="https://github.com/${IMAGE_VENDOR}/aquarius-os/issues"
 
 FEDORA_VERSION="$(rpm -E %fedora)"
 BUILD_DATE="$(date -u +%Y%m%d)"
-KERNEL_VERSION="$(rpm -q --queryformat '%{VERSION}-%{RELEASE}.%{ARCH}' kernel-core)"
+KERNEL_VERSION="$(aq_kernel_version)"
 
 say "Giving this image its name: ${IMAGE_PRETTY_NAME} — ${IMAGE_VARIANT}"
 

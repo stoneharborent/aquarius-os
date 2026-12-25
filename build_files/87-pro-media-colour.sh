@@ -100,7 +100,11 @@ if aq_have ffmpeg; then
     else
         bad "ffmpeg cannot open AV1 (neither libdav1d nor its own av1 decoder)"
     fi
-    for enc in prores_ks dnxhd hevc_nvenc h264_nvenc av1_nvenc hevc_vaapi h264_vaapi; do
+    # The NVENC and VA-API encoders belong to NVIDIA, AMD and Intel cards. A Mac
+    # has none of those, so the Mac image is not asked for them.
+    AQ_ENCODERS=(prores_ks dnxhd hevc_nvenc h264_nvenc av1_nvenc hevc_vaapi h264_vaapi)
+    if aq_on_arm; then AQ_ENCODERS=(prores_ks dnxhd); fi
+    for enc in "${AQ_ENCODERS[@]}"; do
         if in_list /tmp/aq-pro-enc.txt "${enc}"; then
             ok "ffmpeg can make ${enc}"
         else
