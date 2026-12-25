@@ -81,8 +81,8 @@ for pkg in libfprint fprintd aurora-sep; do
         bad "${pkg} is '${release}' from '${from:-unknown}' and not Aurora's, so it cannot read a Mac's finger"
     fi
 done
-if [ -n "$(find "${KDIR}" -name 'apple_sep.ko*')" ]; then ok "the driver for the Secure Enclave is here, to be loaded when the Mac is up"; else bad "no apple_sep driver in the kernel's folder"; fi
-if grep '/apple_sep\.ko' /tmp/ramdisk.txt > /dev/null; then bad "apple_sep is in the ramdisk, where it would start too early"; else ok "and not in the ramdisk"; fi
+if [ -n "$(find "${KDIR}" -name 'apple[-_]sep.ko*')" ]; then ok "the driver for the Secure Enclave is here, to be loaded when the Mac is up"; else bad "no apple_sep driver in the kernel's folder"; fi
+if grep '/apple[-_]sep\.ko' /tmp/ramdisk.txt > /dev/null; then bad "apple_sep is in the ramdisk, where it would start too early"; else ok "and not in the ramdisk"; fi
 for unit in aurora-sep.timer aurora-touchid-rearm.socket; do
     if [ "$(systemctl is-enabled "${unit}" 2> /dev/null)" = "enabled" ]; then ok "${unit} is on"; else bad "${unit} is not switched on"; fi
 done
@@ -104,12 +104,17 @@ for file in system-auth password-auth; do
         bad "${file} asks for ${module}, which is not in the image"
     done
 done
-# A finger is asked for by the lock screen, sudo and the administrator windows
-# only. This is the line that keeps it out of everything else.
-if grep 'pam_fprintd\.so' /etc/pam.d/system-auth > /dev/null; then
-    aq_file_has /etc/pam.d/system-auth 'pam_succeed_if\.so service notin sudo:sudo-i:polkit-1' "a finger only counts where Aurora allows it"
-else
-    aq_file_has /usr/share/authselect/vendor/local/system-auth 'pam_succeed_if\.so service notin sudo:sudo-i:polkit-1' "once switched on, a finger only counts where Aurora allows it"
+# The Mac switches the finger on by itself, once it has seen a working reader.
+# These are the rules it will have then. The order matters: the finger is only
+# asked for by sudo and the administrator windows, and the password comes after.
+read -r -a LOGIN < <(authselect current --raw)
+authselect test --system-auth "${LOGIN[@]}" with-fingerprint 2>&1 | grep -E '^-?auth' > /tmp/with-finger-auth.txt || true
+sed 's/^/    | /' /tmp/with-finger-auth.txt
+ORDER="$(grep -oE 'service notin sudo:sudo-i:polkit-1|pam_fprintd\.so|pam_unix\.so|pam_deny\.so' /tmp/with-finger-auth.txt | tr '\n' ',')"
+if [ "${ORDER}" = "service notin sudo:sudo-i:polkit-1,pam_fprintd.so,pam_unix.so,pam_deny.so," ]; then ok "with Touch ID on: a finger only where Aurora allows it, and the password still works"; else bad "with Touch ID on, the login rules are not what we expect: ${ORDER}"; fi
+# Fedora's base changed these rules too, for how accounts are looked up.
+if [ -d /usr/share/aquarius/login-rules-fedora ]; then
+    if cmp -s /usr/share/aquarius/login-rules-fedora/nsswitch.conf /usr/share/authselect/vendor/local/nsswitch.conf; then ok "accounts are looked up the way Fedora's base wants it"; else bad "Fedora's own change to nsswitch.conf was lost"; fi
 fi
 
 say "Apple's ProRes engine"

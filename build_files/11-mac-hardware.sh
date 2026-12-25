@@ -323,6 +323,26 @@ aq_file_has /usr/lib/systemd/system/aurora-touchid-setup.service.d/10-aquarius.c
     "^Environment=AURORA_TOUCHID_FIRMWARE_DIR=${AQ_TOUCHID_DIR}\$" "Aurora's tool saves them there"
 aq_file_has /usr/sbin/aurora-touchid-setup 'AURORA_TOUCHID_FIRMWARE_DIR' "and still knows that setting"
 
+# THE LOGIN RULES. Aurora has its own copy of Fedora's, changed so that a finger
+# counts only in the places above, and so that a password wakes Touch ID up. It
+# goes in vendor/local. But Fedora's base for images already has a changed copy
+# there, for how accounts are looked up, and Aurora's tool rightly won't touch
+# a copy that is not its own. We need both changes. So Fedora's copy moves to a
+# folder of ours, and Aurora's tool is told to start from that one.
+AQ_RULES="/usr/share/authselect/vendor/local"
+AQ_RULES_FEDORA="/usr/share/aquarius/login-rules-fedora"
+if [ -e "${AQ_RULES}/.aurora-sep" ]; then
+    ok "Aurora's login rules are in place"
+else
+    echo "  Fedora's own changes to its login rules:"
+    diff -r /usr/share/authselect/default/local "${AQ_RULES}" | sed 's/^/    /' || true
+    install -d -m 0755 "${AQ_RULES_FEDORA}"
+    cp -L --preserve=mode "${AQ_RULES}"/* "${AQ_RULES_FEDORA}/"
+    rm -r "${AQ_RULES}"
+    AURORA_AUTHSELECT_DEFAULT="${AQ_RULES_FEDORA}" /usr/libexec/aurora/authselect-vendor-local
+    if [ -e "${AQ_RULES}/.aurora-sep" ]; then ok "Aurora's changes are on top of Fedora's"; else bad "Aurora's tool did not make its login rules"; fi
+fi
+
 # Package scripts may have left things in /boot, which an image must ship empty.
 echo "Left in /boot by the packages (removed):"
 find /boot -mindepth 1 -maxdepth 2 | sed 's/^/  /'
