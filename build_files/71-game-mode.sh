@@ -83,6 +83,10 @@ source /ctx/build_files/aq-lib.sh
 
 FEDORA="$(rpm -E %fedora)"
 NVIDIA="${NVIDIA:-0}"
+# Which gamescope Game Mode uses (section 6): "1" our NVIDIA one, "0" Fedora's,
+# "mac" our Mac one.
+AQ_GAMESCOPE_KIND="${NVIDIA}"
+if aq_on_arm; then AQ_GAMESCOPE_KIND="mac"; fi
 
 AQ_SESSION_FILE="/usr/share/wayland-sessions/gamescope-session-steam.desktop"
 AQ_NOTE_DIR="/usr/share/aquarius/gaming"
@@ -219,13 +223,48 @@ rm -f /tmp/aq-terra-probe.txt
 # would be maintaining for ever, and the first upstream fix we missed would be a
 # bench day nobody could explain.
 say "The Game Mode packages, with Terra switched on for this one command"
-aq_dnf install "${AQ_TERRA_FLAG}" gamescope-session gamescope-session-steam steamos-manager
+AQ_SESSION_PACKAGES=(gamescope-session gamescope-session-steam steamos-manager)
+if ! aq_on_arm; then
+    aq_dnf install "${AQ_TERRA_FLAG}" "${AQ_SESSION_PACKAGES[@]}"
+else
+    # THE MAC (2026-12-25). Terra makes the two session packages on its Intel
+    # side only, although they are scripts that run on any computer. So they are
+    # fetched from there, their signature is checked, and they are installed as
+    # files. steamos-manager stays out: it is asleep on every desktop image, and
+    # a Mac has none of the hardware it knows.
+    #
+    # Terra's `steam` is fetched too, for ONE thing: its icon. Aurora's Steam
+    # package has none, so Steam and Game Mode would both show a blank square.
+    # Nothing else in it is used.
+    AQ_SESSION_PACKAGES=(gamescope-session gamescope-session-steam)
+    AQ_GET="$(mktemp -d)"
+    aq_dnf download --repo=terra --forcearch=x86_64 --destdir="${AQ_GET}" \
+        "${AQ_SESSION_PACKAGES[@]}" steam
+    mkdir "${AQ_GET}/keys" "${AQ_GET}/steam"
+    rpmkeys --dbpath "${AQ_GET}/keys" --import "${AQ_TERRA_KEY}"
+    for aq_rpm in "${AQ_GET}"/*.rpm; do
+        aq_answer="$(rpmkeys --dbpath "${AQ_GET}/keys" --checksig "${aq_rpm}" || true)"
+        if [[ "${aq_answer}" == *"signatures OK"* ]]; then
+            ok "signed by Terra: $(basename "${aq_rpm}")"
+        else
+            echo "AQUARIUS ERROR: the signature is not good: ${aq_answer}" >&2
+            exit 1
+        fi
+    done
+    aq_dnf install "${AQ_GET}"/gamescope-session-*.noarch.rpm
+    (cd "${AQ_GET}/steam" && rpm2cpio "${AQ_GET}"/steam-[0-9]*.rpm | cpio -idm --quiet './usr/share/icons/*')
+    for aq_png in "${AQ_GET}"/steam/usr/share/icons/hicolor/*/apps/steam.png; do
+        install -Dm644 "${aq_png}" "${aq_png#"${AQ_GET}/steam"}"
+    done
+    if [ -s /usr/share/icons/hicolor/48x48/apps/steam.png ]; then ok "Steam has its icon"; else bad "no Steam icon came out of Terra's package"; fi
+    rm -rf "${AQ_GET}"
+fi
 
 say "Where the Game Mode packages came from"
 rpm -q --queryformat '       %{NAME}-%{VERSION}-%{RELEASE}  (packaged by: %{VENDOR})\n' \
-    gamescope-session gamescope-session-steam steamos-manager 2>&1 || true
+    "${AQ_SESSION_PACKAGES[@]}" 2>&1 || true
 
-aq_installed gamescope-session gamescope-session-steam steamos-manager
+aq_installed "${AQ_SESSION_PACKAGES[@]}"
 
 # ------------------------------------------------------------------------------
 # Terra back out again
@@ -299,8 +338,19 @@ rm -f /tmp/aq-terra-key.txt
 
 # And Fedora still owns the graphics driver. Step 68 asks this too; a second
 # visit from Terra is a second chance to get it wrong, so it is asked again.
-say "The graphics driver is still Fedora's"
-for pkg in mesa-dri-drivers mesa-vulkan-drivers mesa-libGL; do
+# (A Mac's is Aurora's. There the question is whether Fedora's came in beside it.)
+say "The graphics driver is still the right one"
+AQ_MESA=(mesa-dri-drivers mesa-vulkan-drivers mesa-libGL)
+if aq_on_arm; then
+    AQ_MESA=()
+    aq_installed mesa-aurora-dri-drivers mesa-aurora-vulkan-drivers
+    if rpm -qa --queryformat '%{NAME}\n' | grep -xE 'mesa-(dri|vulkan)-drivers' > /dev/null; then
+        bad "Fedora's Mesa came in beside Aurora's"
+    else
+        ok "Fedora's Mesa is not here"
+    fi
+fi
+for pkg in "${AQ_MESA[@]}"; do
     AQ_VENDOR="$(rpm -q --queryformat '%{VENDOR}' "${pkg}" 2> /dev/null || echo '(missing)')"
     echo "  ${pkg}: ${AQ_VENDOR}"
     case "${AQ_VENDOR}" in
@@ -844,7 +894,30 @@ rm -f /tmp/aq-game-help.txt
 # the one place in this whole repository where a build step grants a capability,
 # it is granted to a file we compiled ourselves, and it matches what the
 # distribution does with the same program.
-case "${NVIDIA}" in
+case "${AQ_GAMESCOPE_KIND}" in
+
+    mac)
+        say "Our own gamescope, for a Mac's screen"
+        # Its settings file and the small program that finds the screen are in
+        # mac_files/system, and arrived in step 11.
+        AQ_DROPIN=/usr/lib/systemd/user/gamescope-session-plus@.service.d/10-aquarius-mac.conf
+        aq_file_has "${AQ_DROPIN}" '^Environment=GAMESCOPE_BIN=/usr/libexec/aquarius-mac-gamescope$' \
+            "the Game Mode session is pointed at our gamescope"
+        install -Dm755 /ctx-gamescope/out/usr/bin/gamescope /usr/bin/aquarius-gamescope
+        setcap 'cap_sys_nice=eip' /usr/bin/aquarius-gamescope
+        AQ_CAP="$(getcap /usr/bin/aquarius-gamescope)"
+        if [[ "${AQ_CAP}" == *cap_sys_nice* ]]; then ok "it may ask for smooth timing"; else bad "getcap does not see cap_sys_nice on it"; fi
+        install -Dm644 /ctx-gamescope/out/aquarius/gamescope-build.txt "${AQ_NOTE_DIR}/gamescope-build.txt"
+        sed 's/^/       /' "${AQ_NOTE_DIR}/gamescope-build.txt"
+        /usr/libexec/aquarius-mac-gamescope --help > /tmp/aq-gs-help.txt 2>&1 || true
+        if grep -e '--prefer-drm' /tmp/aq-gs-help.txt > /dev/null; then
+            ok "it starts, and can be told where the screen is"
+        else
+            head -n 5 /tmp/aq-gs-help.txt
+            bad "our gamescope does not start, or does not know --prefer-drm"
+        fi
+        rm -f /tmp/aq-gs-help.txt
+        ;;
 
     1)
         say "Our own gamescope, for the NVIDIA scan-out bug"

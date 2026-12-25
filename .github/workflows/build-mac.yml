@@ -98,13 +98,17 @@ jobs:
       - name: Check how the Touch ID files get their names
         run: python3 tests/test-touchid-names.py
 
+      - name: Check how Game Mode finds the Mac's screen
+        run: ./tests/test-mac-gamescope.sh
+
       - name: Check what the dictation shortcut does
         run: python3 tests/test-dictate.py
 
       - name: Check the Mac scripts for mistakes
         run: |
           shellcheck -x --severity=warning \
-            build_files/68-mac-gamescope.sh \
+            build_files/68-mac-gaming.sh tests/test-mac-gamescope.sh \
+            mac_files/system/usr/libexec/aquarius-mac-gamescope \
             build_files/11-mac-hardware.sh build_files/87-mac-prores.sh \
             build_files/73-mac-dictate-build.sh build_files/87-mac-dictate.sh \
             build_files/mac-speech-model.sh \

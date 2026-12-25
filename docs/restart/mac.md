@@ -39,19 +39,50 @@ one recipe and forgotten in the other.
 | DaVinci Resolve | Blackmagic makes no version for ARM Linux |
 | Aquarius Writer and Aquarius Editor | our own Linux versions are Intel/AMD only so far |
 | OBS Studio and Blender | Flathub only has them for Intel and AMD. Fedora's own packages may fill the gap |
-| Steam, Game Mode, Decky, the Gaming shelf | possible later, using Aurora's Steam. Gamescope itself is here, see [below](#gamescope) |
+| Decky and the Gaming shelf | Decky is only made for Intel and AMD; the shelf's apps have not been checked. Steam and Game Mode are here, see [below](#steam-and-game-mode) |
 | The virtual camera | its kernel part is only made for PC kernels |
 
-`aq resolve`, `aq game`, `aq decky` and `aq handheld` say they are not available
+`aq resolve`, `aq decky` and `aq handheld` say they are not available
 on a Mac.
 
-## Gamescope
+## Steam and Game Mode
 
-Gamescope runs a game in a window with its own private screen. The game can use
-a small, fast picture size while the Mac's screen stays sharp. It is the same
-Fedora package the AMD and Intel image has.
+**Not tried on a real Mac yet.** The test steps are in
+[Testing Steam and Game Mode](#testing-steam-and-game-mode).
 
-**Not tried on a real Mac yet.** To test it, open Terminal and type:
+- **Steam** is Valve's own Steam for ARM computers, started by a small package
+  from Aurora. The first time you open it, it downloads Valve's part and the
+  part that runs Windows games (about 620 MB, and about 2 GB on the disk).
+- **Games made for PCs** run through a translator (FEX and Aurora's Proton). Many
+  work, some don't. Games whose anti-cheat refuses Linux will not work.
+- **Game Mode** gives the whole screen to Steam, as on a Steam Deck. It closes
+  your desktop and asks first. The Mac still starts at the login screen, unless
+  you type `aq game boot on`.
+- **Open Steam on the desktop once before Game Mode.** Game Mode says so if you
+  haven't.
+- **Aurora Play** is a small extra launcher that comes with Aurora's Steam.
+- Missing: Decky, and the Gaming shelf (Heroic, Lutris, ProtonUp-Qt and
+  Protontricks).
+
+Game Mode has its own Gamescope. A Mac's graphics chip and its screen are two
+separate devices, and the ordinary Gamescope looks for the screen on the
+graphics chip. Ours has two changes from Aurora, in `mac_files/patches/gamescope`.
+
+### If Game Mode stays black
+
+Wait one minute. If nothing appears, hold the power button until the Mac turns
+off, and turn it on again. It starts at the login screen, as always. Then open
+Terminal and copy what this says:
+
+```
+journalctl --user -b -1 -u 'gamescope-session-plus@steam' --no-pager | tail -n 80
+```
+
+## Gamescope in a window
+
+You can also run one game in a window with its own private screen. The game uses
+a small, fast picture size while the Mac's screen stays sharp. This is Fedora's
+ordinary Gamescope.
 
 ```
 gamescope -w 1280 -h 800 -W 1920 -H 1200 -- vkcube
@@ -60,14 +91,6 @@ gamescope -w 1280 -h 800 -W 1920 -H 1200 -- vkcube
 A window with a turning cube should open. Close the window to stop. The small
 letters are the size the game sees, the capital letters the size of the window.
 Add `-f` before the `--` for full screen.
-
-If no window opens, copy what Terminal says.
-
-- It works with games made for ARM Linux. Windows games and most Steam games
-  also need Steam and Aurora's translation layer, which are not here yet.
-- It does not start **Game Mode** (the Mac starting straight into Steam). That
-  needs a Gamescope with Aurora's patch: `build_files/68-mac-gamescope.sh` says
-  which one and why.
 
 ## What a Mac has that a PC does not
 
@@ -227,7 +250,7 @@ that, the download in step 3 fails and nothing on the Mac changes.
    ```
 
 3. **Plug in the charger.** Then ask whether the Mac is ready. This only looks,
-   and changes nothing. The first time it downloads about 10 GB:
+   and changes nothing. The first time it downloads more than 10 GB:
 
    ```
    sudo podman run --rm --privileged --pid=host --security-opt label=type:unconfined_t -v /dev:/dev -v /var/lib/containers:/var/lib/containers -v /:/target ghcr.io/stoneharborent/aquarius-os-mac:45-testing /usr/libexec/aquarius-mac-convert --check
@@ -331,7 +354,35 @@ If something goes wrong, type this and copy what it says:
 journalctl --user -b -u aquarius-dictate --no-pager
 ```
 
+## Testing Steam and Game Mode
+
+On the MacBook Neo, after it runs a version of AquariusOS that has them. Plug in
+the charger, and be on Wi-Fi.
+
+1. In Terminal type the `gamescope` line from
+   [Gamescope in a window](#gamescope-in-a-window). A cube should turn.
+2. Open **Steam** from your apps. Nothing shows at first, because it is
+   downloading. Give it ten minutes.
+3. Sign in. Install a small game you know, and play it for a few minutes. Try
+   one made for Windows and one made for Linux if you can.
+4. Save your work. Open **Game Mode** from your apps and say yes. Steam should
+   fill the screen, sharp, with no login.
+5. Check the trackpad, the sound, the brightness keys and a controller.
+6. Start the same game from there.
+7. Steam's power menu, bottom-left, then **Switch to Desktop**. GNOME should
+   come back without a password.
+8. Restart. The Mac should show the login screen, as always.
+
+If something goes wrong, copy what these say:
+
+```
+aq game status
+journalctl --user -b -u 'gamescope-session-plus@steam' --no-pager | tail -n 80
+systemctl status aurora-fex-mesa --no-pager
+```
+
 ## Known gaps
+
 
 - On the plain M5 chip (not the Pro), Aurora adds the start option
   `arm64.nomte`. An image cannot add it for one kind of Mac only, so that Mac
@@ -349,6 +400,9 @@ journalctl --user -b -u aquarius-dictate --no-pager
   compiles its two programs, and `mac-speech-model.sh` makes the speech model
   on GitHub before the image is built, in about four minutes. GitHub keeps the
   result for the next build.
+- `build_files/68-mac-gaming.sh` has Steam. Game Mode is the PC's step,
+  `71-game-mode.sh`, with a few Mac branches, and `72-gamescope-build.sh`
+  compiles its Gamescope.
 - `mac_files/` holds files that only the Mac image gets.
 - `.github/workflows/build-mac.yml` builds, checks and rehearses. From
   `fedora-45` only, it then publishes to `:45-testing` and nothing else.

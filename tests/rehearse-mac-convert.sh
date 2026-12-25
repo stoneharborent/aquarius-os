@@ -130,6 +130,7 @@ t "the login screen is running" systemctl is-active gdm.service
 # In the imitated processor, rpm calls hundreds of good signatures BAD. The image
 # check looks at the same list on a real one, where all are good. So don't judge
 # signatures here.
+t "translated games have their driver" sh -c 'test -e /usr/share/guestos/aurora-fex-mesa/.aurora-mesa-commit && test -e /usr/share/guestos/aurora-fex-mesa/usr/lib64/ld-linux-x86-64.so.2'
 FAILED="$(systemctl --failed --no-legend --plain | awk '{ print $1 }')"
 t "no service failed"           test -z "${FAILED}"
 for unit in ${FAILED}; do journalctl -b --no-pager -o cat -u "${unit}" | tail -n 40 | sed "s/^/REHEARSAL LOG  ${unit}: /"; done

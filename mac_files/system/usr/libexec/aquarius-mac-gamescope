@@ -1,0 +1,37 @@
+#!/usr/bin/bash
+# ==============================================================================
+# aquarius-mac-gamescope — start Game Mode's Gamescope on the Mac's screen
+# ==============================================================================
+# On a PC the screen is plugged into the graphics card. On a Mac the graphics
+# chip and the part that drives the screen are two devices, and which number
+# each gets can change between starts. So look for the one that has a screen,
+# and tell Gamescope (/usr/bin/aquarius-gamescope, built with Aurora's change
+# that lets it be told).
+#
+# The sizes at the end are the ones Aurora uses: they stop the pointer and small
+# games from being tiny, or huge, on a very sharp screen.
+#
+# Started by gamescope-session-plus. Guide: docs/restart/mac.md.
+# ==============================================================================
+set -u
+DRM="${AQ_DRM_DIR:-/sys/class/drm}"
+
+find_screen() { # find_screen <word to look for in a connector's status file>
+    local status name
+    for status in "${DRM}"/card*-*/status; do
+        [ -r "${status}" ] || continue
+        grep -q "$1" "${status}" || continue
+        name="$(basename "$(dirname "${status}")")"
+        echo "${name%%-*}"
+        return 0
+    done
+    return 1
+}
+
+# One with a screen that is on; otherwise anything a screen could be plugged into.
+if [ -z "${GAMESCOPE_PREFER_DRM:-}" ] && card="$(find_screen '^connected' || find_screen .)"; then
+    export GAMESCOPE_PREFER_DRM="/dev/dri/${card}"
+fi
+echo "aquarius: the Mac's screen is on ${GAMESCOPE_PREFER_DRM:-an unknown device}" >&2
+
+exec "${AQ_GAMESCOPE:-/usr/bin/aquarius-gamescope}" --backend drm --max-scale 2 --cursor-scale-height 720 "$@"
