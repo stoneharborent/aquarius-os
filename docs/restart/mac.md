@@ -47,8 +47,8 @@ on a Mac.
 
 ## What a Mac has that a PC does not
 
-Neither of these has been tried on a real Mac with AquariusOS yet. The steps for
-that are in [Testing Touch ID and ProRes](#testing-touch-id-and-prores).
+None of these has been tried on a real Mac with AquariusOS yet. The steps for
+that are in [Testing Touch ID, ProRes and dictation](#testing-touch-id-prores-and-dictation).
 
 ### Touch ID
 
@@ -90,6 +90,26 @@ can't do a clip, the processor does it, and the program says so.
 The ordinary `ffmpeg` still uses the processor for ProRes. Aurora's `ffmpeg` can
 use the engine but lacks the full H.264 and H.265 makers, so it sits beside ours
 in `/usr/lib/aquarius/prores` (`build_files/87-mac-prores.sh`).
+
+### Dictation
+
+1. Click where the words should go.
+2. Press **Control-Command-D** and speak, for up to five minutes.
+3. Press **Control-Command-D** again. The words are typed where the cursor is.
+
+The Mac's Neural Engine turns the sound into text. **Nothing leaves the Mac**,
+and the sound is not saved. It understands English only.
+
+The first time, GNOME asks whether it may control the keyboard. Say yes, and it
+remembers. If you say no, or typing fails for another reason, the words go to
+the clipboard and you can paste them with Command-V.
+
+To stop without typing anything: `aquarius-dictate --cancel`. To use another
+shortcut: **Settings → Keyboard → View and Customize Shortcuts → Custom
+Shortcuts**.
+
+The speech model is made for the Neural Engine in the MacBook Neo and the M5
+Macs. On an M4 Mac dictation will say that it can't start.
 
 ## Apple's firmware
 
@@ -207,7 +227,7 @@ It cannot test Apple's hardware. It also uses a sister command
    as it is.
 5. **Write the refresh** for the start-up file, with a backup and a way back.
 
-## Testing Touch ID and ProRes
+## Testing Touch ID, ProRes and dictation
 
 On the MacBook Neo, after it runs a version of AquariusOS that has them.
 
@@ -249,6 +269,25 @@ nobody can write. To run it again: `sudo systemctl start aurora-touchid-setup`.
 Don't delete an original because a ProRes copy of it exists until step 4 and 5
 have gone well for a few clips.
 
+### Dictation
+
+1. In Terminal type `aquarius-dictate --check`. Every line should say `yes`.
+2. Open Text Editor and click in the page. Press Control-Command-D. A message
+   says "Listening…".
+3. Say two sentences, then press Control-Command-D again.
+4. GNOME asks for permission to control the keyboard. Allow it. The words should
+   appear. Are they right?
+5. Do it again. GNOME should not ask a second time.
+6. Try it in a web page and in Terminal.
+7. Talk for a full minute, and note how long the words take to appear.
+8. Close the lid for a minute, open it, and dictate again.
+
+If something goes wrong, type this and copy what it says:
+
+```
+journalctl --user -b -u aquarius-dictate --no-pager
+```
+
 ## Known gaps
 
 - On the plain M5 chip (not the Pro), Aurora adds the start option
@@ -263,6 +302,10 @@ have gone well for a few clips.
 - `build_files/88-mac-trim.sh` has the list of what is removed. When something
   gets an ARM version, delete its line there.
 - `build_files/87-mac-prores.sh` has Apple's ProRes engine.
+- `build_files/87-mac-dictate.sh` has dictation. `73-mac-dictate-build.sh`
+  compiles its two programs, and `mac-speech-model.sh` makes the speech model
+  on GitHub before the image is built. That can take hours the first time on a
+  branch; after that GitHub keeps the result.
 - `mac_files/` holds files that only the Mac image gets.
 - `.github/workflows/build-mac.yml` builds, checks and rehearses. From
   `fedora-45` only, it then publishes to `:45-testing` and nothing else.

@@ -121,6 +121,28 @@ say "Apple's ProRes engine"
 if /usr/libexec/aquarius-prores-ffmpeg -hide_banner -encoders 2> /dev/null | grep -c ' prores_v4l2m2m ' > /dev/null; then ok "Aurora's ffmpeg still starts and knows the engine"; else bad "Aurora's ffmpeg does not start, or does not know the engine"; fi
 if rpm -q ffmpeg > /dev/null && ! rpm -q ffmpeg-free > /dev/null 2>&1; then ok "the ordinary ffmpeg is still the full one"; else bad "the full ffmpeg was replaced"; fi
 
+say "Dictation"
+SPEECH=/usr/share/aquarius/speech/moonshine-base
+if (cd "${SPEECH}" && sha256sum --check --quiet --strict SHA256SUMS); then ok "the speech model is whole"; else bad "the speech model is missing or damaged"; fi
+for program in vane-dictate eitype; do
+    if [ -x "/usr/libexec/aquarius/${program}" ] && "/usr/libexec/aquarius/${program}" --help > /dev/null 2>&1; then ok "${program} starts"; else bad "${program} does not start"; fi
+done
+if systemd-analyze --user verify /usr/lib/systemd/user/aquarius-dictate.service; then ok "aquarius-dictate.service is well-formed"; else bad "aquarius-dictate.service is not well-formed"; fi
+# Ask the way a new account would: no settings of its own, only the defaults.
+AQ_NEW_HOME="$(mktemp -d)"
+as_new_account() { HOME="${AQ_NEW_HOME}" XDG_CONFIG_HOME="${AQ_NEW_HOME}" XDG_RUNTIME_DIR="${AQ_NEW_HOME}" DCONF_PROFILE=user "$@"; }
+MEDIA=org.gnome.settings-daemon.plugins.media-keys
+DICTATE_AT=/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/aquarius-dictate/
+if [ "$(as_new_account gsettings get "${MEDIA}" custom-keybindings)" = "['${DICTATE_AT}']" ]; then ok "GNOME knows there is an extra shortcut"; else bad "GNOME does not list the dictation shortcut"; fi
+KEY="$(as_new_account gsettings get "${MEDIA}.custom-keybinding:${DICTATE_AT}" binding)"
+STARTS="$(as_new_account gsettings get "${MEDIA}.custom-keybinding:${DICTATE_AT}" command)"
+if [ "${KEY} ${STARTS}" = "'<Control><Super>d' '/usr/bin/aquarius-dictate'" ]; then ok "Control-Command-D starts dictation"; else bad "the dictation shortcut is ${KEY} ${STARTS}"; fi
+# Two things on one shortcut would mean that only one of them works.
+as_new_account gsettings list-recursively | grep -iE "<(control|ctrl|primary)><super>d'|<super><(control|ctrl|primary)>d'" | grep -v 'custom-keybinding' > /tmp/same-key.txt || true
+if [ -s /tmp/same-key.txt ]; then bad "Control-Command-D already does something: $(head -n 2 /tmp/same-key.txt | tr '\n' ' ')"; else ok "nothing else uses Control-Command-D"; fi
+rm -rf "${AQ_NEW_HOME}"
+if grep -E '^ *C(ontrol)?-(Super|Win)-d:|^ *(Super|Win)-C(ontrol)?-d:' /usr/share/aquarius/keys/mac.yaml > /dev/null; then bad "the Mac key layout changes Control-Command-D"; else ok "the Mac key layout leaves it alone"; fi
+
 say "Nothing in the image belongs to Apple"
 if [ -e /usr/lib/firmware/vendor ] && [ -n "$(ls -A /usr/lib/firmware/vendor 2> /dev/null)" ]; then
     bad "/usr/lib/firmware/vendor has files in it. Apple's firmware may not be shipped."
