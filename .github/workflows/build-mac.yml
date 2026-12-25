@@ -53,10 +53,15 @@ jobs:
       - name: Check the start-up check
         run: python3 tests/test-boot-map.py
 
+      - name: Check how the Touch ID files get their names
+        run: python3 tests/test-touchid-names.py
+
       - name: Check the Mac scripts for mistakes
         run: |
           shellcheck -x --severity=warning \
-            build_files/11-mac-hardware.sh build_files/88-mac-trim.sh \
+            build_files/11-mac-hardware.sh build_files/87-mac-prores.sh \
+            build_files/88-mac-trim.sh system_files/usr/libexec/aquarius-codecs \
+            mac_files/system/usr/libexec/aquarius-prores-ffmpeg \
             tests/check-mac-recipe.sh tests/check-mac-image.sh \
             mac_files/system/usr/libexec/aquarius-mac-flatpak-graphics \
             mac_files/system/usr/libexec/aquarius-mac-convert \

@@ -6,10 +6,11 @@
 #
 # IT IS THE SAME OPERATING SYSTEM. Almost every line below runs the same script
 # the PC images run, in the same order, so a change to the desktop reaches the
-# Mac without anybody copying it. Only two scripts belong to the Mac:
+# Mac without anybody copying it. Only three scripts belong to the Mac:
 #
 #   11-mac-hardware.sh   the kernel, drivers and start-up programs for Apple's
 #                        chips, from the Aurora Silicon project
+#   87-mac-prores.sh     Apple's ProRes engine
 #   88-mac-trim.sh       takes out what only works on Intel and AMD computers
 #
 # LEFT OUT, because each needs Intel, AMD or NVIDIA hardware or software:
@@ -138,6 +139,10 @@ RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     --mount=type=cache,dst=/var/cache/libdnf5 \
     /ctx/build_files/87-pro-media-colour.sh
+
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    --mount=type=cache,dst=/var/cache/libdnf5 \
+    /ctx/build_files/87-mac-prores.sh
 
 # After every step that checks those files, and before the ramdisk is built.
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \

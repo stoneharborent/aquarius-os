@@ -71,6 +71,51 @@ for pkg in mesa-dri-drivers mesa-vulkan-drivers kernel-core; do
     if rpm -qa --queryformat '%{NAME}\n' | grep -x "${pkg}" > /dev/null; then bad "Fedora's ${pkg} is here as well"; else ok "no Fedora ${pkg}"; fi
 done
 
+say "Touch ID"
+for pkg in libfprint fprintd aurora-sep; do
+    release="$(rpm -q --queryformat '%{VERSION}-%{RELEASE}' "${pkg}" 2> /dev/null || echo none)"
+    from="$("${AQ_DNF}" -C repoquery --installed --queryformat '%{from_repo}\n' "${pkg}" 2> /dev/null | head -n 1 || true)"
+    if [ "${release}" != "none" ] && { [ "${from}" = "aurora" ] || [[ "${release}" == *aurora* ]]; }; then
+        ok "${pkg} ${release}"
+    else
+        bad "${pkg} is '${release}' from '${from:-unknown}' and not Aurora's, so it cannot read a Mac's finger"
+    fi
+done
+if [ -n "$(find "${KDIR}" -name 'apple_sep.ko*')" ]; then ok "the driver for the Secure Enclave is here, to be loaded when the Mac is up"; else bad "no apple_sep driver in the kernel's folder"; fi
+if grep '/apple_sep\.ko' /tmp/ramdisk.txt > /dev/null; then bad "apple_sep is in the ramdisk, where it would start too early"; else ok "and not in the ramdisk"; fi
+for unit in aurora-sep.timer aurora-touchid-rearm.socket; do
+    if [ "$(systemctl is-enabled "${unit}" 2> /dev/null)" = "enabled" ]; then ok "${unit} is on"; else bad "${unit} is not switched on"; fi
+done
+# The kernel looks here for this Mac's own two files. In the image they must be
+# links to a place the Mac can write to, never files.
+TOUCHID_LINKS="$(find /usr/lib/firmware/apple -type l -lname '/var/lib/aquarius-touchid/apple/*' -printf '%f ')"
+if [ "$(wc -w <<< "${TOUCHID_LINKS}")" -ge 2 ]; then ok "links for this Mac's own files: ${TOUCHID_LINKS}"; else bad "the links for Touch ID's files are missing (found: ${TOUCHID_LINKS:-none})"; fi
+if [ -e /var/lib/aquarius-touchid ] || compgen -G '/var/lib/aurora-sep-*.bin' > /dev/null; then bad "Touch ID files from the build machine are in the image"; else ok "no Touch ID files in the image itself"; fi
+
+# THE PASSWORD. Whatever happens to the finger, these three must hold in both
+# files that every login goes through.
+echo "  login rules: $(authselect current --raw 2> /dev/null || echo 'not managed by authselect')"
+if authselect check > /dev/null 2>&1; then ok "authselect finds its login rules whole"; else bad "authselect check: $(authselect check 2>&1 | head -n 3 | tr '\n' ' ')"; fi
+for file in system-auth password-auth; do
+    aq_file_has "/etc/pam.d/${file}" '^auth.*pam_unix\.so' "${file}: the password works"
+    aq_file_has "/etc/pam.d/${file}" '^auth +required +pam_deny\.so' "${file}: anything else is refused"
+    for module in $(grep -oE 'pam_[a-z0-9_]+\.so' "/etc/pam.d/${file}" | sort -u); do
+        if [ -e "/usr/lib64/security/${module}" ] || grep -E "^-.*${module}" "/etc/pam.d/${file}" > /dev/null; then continue; fi
+        bad "${file} asks for ${module}, which is not in the image"
+    done
+done
+# A finger is asked for by the lock screen, sudo and the administrator windows
+# only. This is the line that keeps it out of everything else.
+if grep 'pam_fprintd\.so' /etc/pam.d/system-auth > /dev/null; then
+    aq_file_has /etc/pam.d/system-auth 'pam_succeed_if\.so service notin sudo:sudo-i:polkit-1' "a finger only counts where Aurora allows it"
+else
+    aq_file_has /usr/share/authselect/vendor/local/system-auth 'pam_succeed_if\.so service notin sudo:sudo-i:polkit-1' "once switched on, a finger only counts where Aurora allows it"
+fi
+
+say "Apple's ProRes engine"
+if /usr/libexec/aquarius-prores-ffmpeg -hide_banner -encoders 2> /dev/null | grep -c ' prores_v4l2m2m ' > /dev/null; then ok "Aurora's ffmpeg still starts and knows the engine"; else bad "Aurora's ffmpeg does not start, or does not know the engine"; fi
+if rpm -q ffmpeg > /dev/null && ! rpm -q ffmpeg-free > /dev/null 2>&1; then ok "the ordinary ffmpeg is still the full one"; else bad "the full ffmpeg was replaced"; fi
+
 say "Nothing in the image belongs to Apple"
 if [ -e /usr/lib/firmware/vendor ] && [ -n "$(ls -A /usr/lib/firmware/vendor 2> /dev/null)" ]; then
     bad "/usr/lib/firmware/vendor has files in it. Apple's firmware may not be shipped."

@@ -137,6 +137,10 @@ AQ_MAC_PACKAGES=(
     fedora-logos
     # Settings for particular Macs, the Touch Bar, and Thunderbolt.
     aurora-neo-platform-config aurora-m5-platform-config tiny-dfr bolt
+    # Touch ID. The first one starts the Mac's Secure Enclave and brings the
+    # rest: Aurora's fingerprint reader driver, the part that makes a password
+    # wake Touch ID up again, and the security rules for all of it.
+    aurora-sep fprintd fprintd-pam
 )
 # Aurora's own identity and first-start questions, and an add-on that moves the
 # clock around a screen notch (neither of the first two test Macs has one).
@@ -288,6 +292,36 @@ if [ -d /usr/share/aurora-flatpak-gl/repo/objects ] && [ -x /usr/libexec/aurora-
 else
     bad "aurora-flatpak-gl does not hold the driver or its tool where we expect them"
 fi
+
+# ------------------------------------------------------------------------------
+# 8. Touch ID
+# ------------------------------------------------------------------------------
+# WHERE A FINGER WORKS: the lock screen, `sudo`, and the windows that ask for an
+# administrator. THE PASSWORD ALWAYS WORKS TOO, and is the only thing that works
+# for the first login after a restart, as on macOS. Those are Aurora's choices,
+# and we keep them.
+#
+# WHAT WE ADD. The reader needs two small files that are different for every
+# single Mac. Aurora's tool makes them from the Mac's own factory data, and
+# saves them in /usr/lib/firmware, where the kernel looks. In AquariusOS nobody
+# can write there. So the tool saves them in /var instead (a setting in
+# aurora-touchid-setup.service.d), and links in the image lead the kernel to
+# them. The names are in the hardware maps, so they are read from there.
+say "Touch ID"
+AQ_TOUCHID_DIR="/var/lib/aquarius-touchid"
+AQ_TOUCHID_NAMES="$(python3 -B /ctx/build_files/mac-touchid-names.py "${KDIR}/dtb/apple")"
+for name in ${AQ_TOUCHID_NAMES}; do
+    if [ -e "/usr/lib/firmware/${name}" ]; then
+        bad "/usr/lib/firmware/${name} is in the image. It belongs to one single Mac and must not be"
+        continue
+    fi
+    install -d -m 0755 "$(dirname "/usr/lib/firmware/${name}")"
+    ln -s "${AQ_TOUCHID_DIR}/${name}" "/usr/lib/firmware/${name}"
+    ok "${name} is read from ${AQ_TOUCHID_DIR}"
+done
+aq_file_has /usr/lib/systemd/system/aurora-touchid-setup.service.d/10-aquarius.conf \
+    "^Environment=AURORA_TOUCHID_FIRMWARE_DIR=${AQ_TOUCHID_DIR}\$" "Aurora's tool saves them there"
+aq_file_has /usr/sbin/aurora-touchid-setup 'AURORA_TOUCHID_FIRMWARE_DIR' "and still knows that setting"
 
 # Package scripts may have left things in /boot, which an image must ship empty.
 echo "Left in /boot by the packages (removed):"
