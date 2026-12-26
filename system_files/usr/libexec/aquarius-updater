@@ -88,14 +88,14 @@ APP_ID = "org.aquariusos.Updater"
 # The facts, read the same way by the window and the terminal
 # -----------------------------------------------------------------------------
 def current_version():
-    """A friendly version string, e.g. 'AquariusOS 44 (20260906)', or a plain
+    """A friendly version string, e.g. 'MiracleOS 44 (20260906)', or a plain
     fallback if the file is somehow not there."""
     try:
         with open(IMAGE_INFO, "r") as handle:
             info = json.load(handle)
     except (OSError, ValueError):
-        return "AquariusOS (version unknown)"
-    return info.get("version-pretty") or info.get("version") or "AquariusOS (version unknown)"
+        return "MiracleOS (version unknown)"
+    return info.get("version-pretty") or info.get("version") or "MiracleOS (version unknown)"
 
 
 def image_ref():
@@ -425,7 +425,7 @@ def headless_apply():
         # terminal it prompts on the terminal; under a desktop, the polkit agent
         # puts up a dialog.
         cmd = ["pkexec", BOOTC, "upgrade"]
-    print("Updating AquariusOS. This can take a few minutes.")
+    print("Updating MiracleOS. This can take a few minutes.")
     try:
         code = subprocess.call(cmd)
     except FileNotFoundError as exc:
@@ -528,7 +528,7 @@ def gui():
         def _build_checking_page(self):
             mark, title, blurb = aquarius_ui.hero(
                 "Checking for updates",
-                "Asking whether there is a newer version of AquariusOS. This "
+                "Asking whether there is a newer version of MiracleOS. This "
                 "takes a moment.",
             )
             self.check_bar = Gtk.ProgressBar()
@@ -575,7 +575,7 @@ def gui():
 
         def _build_working_page(self):
             mark, self.working_title, self.working_blurb = aquarius_ui.hero(
-                "Updating AquariusOS",
+                "Updating MiracleOS",
                 "This downloads the new version and prepares it. You can leave "
                 "it and come back. Nothing changes until you restart.",
                 style="title-2",
@@ -685,7 +685,7 @@ def gui():
                 aquarius_ui.set_status_glyph(self.result_glyph, ok=True)
                 self.result_title.set_label("You're up to date")
                 self.result_blurb.set_label(
-                    "You have the newest version of AquariusOS. There is nothing "
+                    "You have the newest version of MiracleOS. There is nothing "
                     "to install."
                 )
                 self.result_version.set_visible(False)
@@ -694,7 +694,7 @@ def gui():
                 aquarius_ui.set_status_glyph(self.result_glyph, ok=True)
                 self.result_title.set_label("An update is available")
                 self.result_blurb.set_label(
-                    "A newer version of AquariusOS is ready to install."
+                    "A newer version of MiracleOS is ready to install."
                 )
                 if result.get("version"):
                     self.result_version.set_label("New version: %s" % result["version"])
@@ -708,7 +708,7 @@ def gui():
                 aquarius_ui.set_status_glyph(self.result_glyph, ok=True)
                 self.result_title.set_label("An update is ready")
                 self.result_blurb.set_label(
-                    "A newer version of AquariusOS is already downloaded. Restart "
+                    "A newer version of MiracleOS is already downloaded. Restart "
                     "the computer to finish it."
                 )
                 if result.get("version"):
@@ -726,7 +726,7 @@ def gui():
                 aquarius_ui.set_status_glyph(self.result_glyph, ok=False)
                 self.result_title.set_label("Couldn't check")
                 self.result_blurb.set_label(
-                    "AquariusOS could not reach the update server. Check that you "
+                    "MiracleOS could not reach the update server. Check that you "
                     "are connected to the internet and choose \"Check again\"."
                 )
                 self.result_version.set_visible(False)
@@ -736,7 +736,7 @@ def gui():
                 aquarius_ui.set_status_glyph(self.result_glyph, ok=False)
                 self.result_title.set_label("Couldn't confirm the update status")
                 self.result_blurb.set_label(
-                    "AquariusOS could not confirm whether an update is available. "
+                    "MiracleOS could not confirm whether an update is available. "
                     "It is always safe to update — the previous version stays on "
                     "the disk — so you can try, or check again later."
                 )
@@ -757,7 +757,7 @@ def gui():
             self.fail_close.set_visible(False)
             self.cancel_button.set_visible(True)
             self.working_status.set_visible(False)
-            self.working_title.set_label("Updating AquariusOS")
+            self.working_title.set_label("Updating MiracleOS")
             self.working_title.remove_css_class("error")
             self.work_log.clear()
             self.header_title.set_subtitle("Updating")

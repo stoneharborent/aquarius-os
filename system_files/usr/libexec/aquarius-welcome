@@ -170,7 +170,7 @@ TIPS = [
     ),
     (
         "view-grid-symbolic",
-        "Aquarius Apps adds or removes apps any time",
+        "Miracle Apps adds or removes apps any time",
         "Everything you skipped is still there, and nothing you installed is "
         "stuck. Open it from your apps, or type aq apps list.",
     ),
@@ -282,7 +282,7 @@ def rehearse(pretend_apps_seen):
     apps_seen = apps_already_chosen(pretend_apps_seen)
     steps = steps_for(apps_seen)
 
-    print("welcome window: Welcome to AquariusOS")
+    print("welcome window: Welcome to MiracleOS")
     print("steps: %d" % len(steps))
 
     number = 0
@@ -381,7 +381,7 @@ def run_window(apps_seen):
             self.app = app
             self.chooser_running = False
 
-            self.set_title("Welcome to AquariusOS")
+            self.set_title("Welcome to MiracleOS")
             self.set_default_size(760, 660)
 
             self.choice = DEFAULT_KEYBOARD
@@ -396,7 +396,7 @@ def run_window(apps_seen):
 
             header = Adw.HeaderBar()
             self.header_title = Adw.WindowTitle(
-                title="Welcome to AquariusOS", subtitle=""
+                title="Welcome to MiracleOS", subtitle=""
             )
             header.set_title_widget(self.header_title)
 
@@ -429,7 +429,7 @@ def run_window(apps_seen):
         def _build_keyboard_page(self):
             mark, title, blurb = aquarius_ui.hero(
                 "How should keyboard shortcuts work?",
-                "AquariusOS can work the way a Mac does — Copy is ⌘C, Quit is "
+                "MiracleOS can work the way a Mac does — Copy is ⌘C, Quit is "
                 "⌘Q, Search is ⌘Space. Most people who edit video came from a "
                 "Mac, so that is what it does unless you say otherwise. This "
                 "changes the keyboard and nothing else.",
@@ -640,7 +640,7 @@ def run_window(apps_seen):
                 group.add(row)
 
             start = aquarius_ui.pill_button(
-                "Start using AquariusOS", suggested=True
+                "Start using MiracleOS", suggested=True
             )
             # Not "it will not open again" — `aq welcome` opens it again, and a
             # first screen that says something not quite true is a bad first
@@ -673,7 +673,7 @@ def run_window(apps_seen):
             write_welcome_stamp()
 
     GLib.set_prgname(APP_ID)
-    GLib.set_application_name("Aquarius Welcome")
+    GLib.set_application_name("Miracle Welcome")
     return WelcomeApp().run([sys.argv[0]])
 
 
@@ -694,7 +694,7 @@ def main(argv):
             dry_run = True
         elif arg in ("-h", "--help"):
             print(
-                "aquarius-welcome — the AquariusOS welcome\n"
+                "aquarius-welcome — the MiracleOS welcome\n"
                 "\n"
                 "    aquarius-welcome [--first-run]\n"
                 "    aquarius-welcome --dry-run [--pretend-apps-seen]\n"

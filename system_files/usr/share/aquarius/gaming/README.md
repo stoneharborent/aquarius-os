@@ -1,4 +1,4 @@
-# Gaming on AquariusOS
+# Gaming on MiracleOS
 
 *This note ships inside the operating system, at
 `/usr/share/aquarius/gaming/README.md`. The longer, friendlier version is in the
@@ -12,7 +12,7 @@ Nothing to install, nothing to set up:
 
 | Thing | What it is for |
 | --- | --- |
-| **Steam** | The game shop and launcher. In the app grid, and in "Your creator apps" under **Included with AquariusOS**. |
+| **Steam** | The game shop and launcher. In the app grid, and in "Your creator apps" under **Included with MiracleOS**. |
 | **Proton** | Runs Windows games on Linux. It arrives with Steam and turns itself on. |
 | **gamescope** | Gives a game its own private screen — useful for locking resolution or frame rate. |
 | **gamemode** | A temporary performance boost while a game is running. Starts when asked, stops after. |
@@ -49,4 +49,4 @@ is a desktop gaming machine. See `docs/restart/gaming.md` for why.
 `xone=installed` and `xpadneo=installed` mean yes. `unavailable` means the
 ready-made drivers were built for a different kernel than this image runs — it
 happens for a day or two after a Fedora kernel update, the next update of
-AquariusOS fixes it, and every other controller keeps working meanwhile.
+MiracleOS fixes it, and every other controller keeps working meanwhile.

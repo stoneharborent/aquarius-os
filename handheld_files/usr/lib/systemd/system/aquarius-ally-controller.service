@@ -21,7 +21,7 @@
 # Plain-language guide: docs/restart/handheld.md
 # =============================================================================
 [Unit]
-Description=Set the ROG Xbox Ally X controller to gamepad mode with the AquariusOS button layout
+Description=Set the ROG Xbox Ally X controller to gamepad mode with the MiracleOS button layout
 Documentation=https://github.com/stoneharborent/aquarius-os/blob/main/docs/restart/handheld.md
 After=suspend.target hibernate.target hybrid-sleep.target suspend-then-hibernate.target
 ConditionPathExists=/usr/libexec/aquarius-ally-controller

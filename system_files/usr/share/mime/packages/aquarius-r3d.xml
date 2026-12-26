@@ -11,7 +11,7 @@
   "unknown", and an unknown file cannot be handed to a thumbnail maker.
 
   This one small file adds the name. With it, a .R3D is a "RED camera clip",
-  it gets the generic video icon, and Files hands it to the AquariusOS R3D
+  it gets the generic video icon, and Files hands it to the MiracleOS R3D
   thumbnail maker (/usr/share/thumbnailers/aquarius-r3d.thumbnailer).
 
   WHERE THE NAME COMES FROM. RED have never registered one and neither has the

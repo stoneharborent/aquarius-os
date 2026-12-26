@@ -615,7 +615,7 @@ def _mac_drive_cases(agent, GLib, lines, media, mountinfo):
     del lines[:]
     mounter.consider(OBJECT)
     if not rec.calls:
-        ok("⚠️ a Mac partition on the disk AquariusOS is installed on is refused"
+        ok("⚠️ a Mac partition on the disk MiracleOS is installed on is refused"
            " on the Mac path too, exactly as on the udisks2 path")
     else:
         bad("a partition of the system disk was opened as a Mac drive: %r" % (rec.calls,))

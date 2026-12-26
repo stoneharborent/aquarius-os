@@ -1,16 +1,16 @@
 ==============================================================================
- The AquariusOS DaVinci Resolve runtime
+ The MiracleOS DaVinci Resolve runtime
 ==============================================================================
 
 WHAT THIS IS
 
 You are inside a Rocky Linux container. It is a complete, separate Linux
-userland sitting on top of AquariusOS, and its only job is to be the kind of
+userland sitting on top of MiracleOS, and its only job is to be the kind of
 Linux that DaVinci Resolve expects.
 
 There is no DaVinci Resolve in this image as it ships. Blackmagic's licence
 does not allow anyone else to hand out their installer, so you download it from
-them and AquariusOS installs it into a copy of this image on your own machine.
+them and MiracleOS installs it into a copy of this image on your own machine.
 
 
 WHY A CONTAINER AT ALL
@@ -60,8 +60,8 @@ WHAT IS IN HERE
 
   The piece that carries sound out. Resolve plays audio the oldest way there
   is, expecting a sound card, and there is no sound card in here — the real
-  one belongs to AquariusOS. `pipewire-alsa` bridges the two through the
-  socket AquariusOS already shares, and it makes itself the default, so
+  one belongs to MiracleOS. `pipewire-alsa` bridges the two through the
+  socket MiracleOS already shares, and it makes itself the default, so
   nothing has to be set in Resolve or in here.
 
   Two scripts of ours:
@@ -72,7 +72,7 @@ WHAT IS NOT IN HERE
 
   DaVinci Resolve itself (licensing — see above).
 
-  A graphics driver. The driver comes in from AquariusOS at run time. On an
+  A graphics driver. The driver comes in from MiracleOS at run time. On an
   NVIDIA machine that is the NVIDIA container toolkit's job and it is already
   set up. On AMD, Resolve needs ROCm's OpenCL, which is a ~24 GB install and is
   NOT configured here — an AMD machine will start Resolve and be told its GPU

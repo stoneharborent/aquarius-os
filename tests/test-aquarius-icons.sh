@@ -343,7 +343,7 @@ fi
 echo
 echo "test-aquarius-icons: ${PASSED} passed, ${FAILED} failed"
 if [ "${FAILED}" -ne 0 ]; then
-    echo "::error::The AquariusOS app icons are not right. Scroll up for the FAIL lines."
+    echo "::error::The MiracleOS app icons are not right. Scroll up for the FAIL lines."
     exit 1
 fi
 exit 0

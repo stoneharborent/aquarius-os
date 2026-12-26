@@ -73,7 +73,7 @@ OVERRIDE_SRC="/usr/share/aquarius/flatpak-overrides"
 OVERRIDE_DST="/var/lib/flatpak/overrides"
 STATE_DIR="/etc/aquarius"
 STAMP_FILE="${STATE_DIR}/flatpak-preinstall-done"
-LOG_TAG="AquariusOS creator apps:"
+LOG_TAG="MiracleOS creator apps:"
 
 # Bump this by hand to make every machine do the whole thing again even though
 # the script itself has not changed. The hash underneath means ordinary edits
@@ -110,7 +110,7 @@ notify() {          # notify <tag> <summary> <body>
         runuser -u "${user}" -- env \
             DBUS_SESSION_BUS_ADDRESS="unix:path=${bus}" \
             notify-send \
-            --app-name="AquariusOS" \
+            --app-name="MiracleOS" \
             --icon=aquarius-logo \
             --hint=string:x-canonical-private-synchronous:"${tag}" \
             "${summary}" "${body}" > /dev/null 2>&1 || true
@@ -269,11 +269,11 @@ catalog() {
     # Silence here would be read by a chooser window as "there are no apps",
     # which is never true on an image that ships a list. Say what is wrong.
     if [ -z "${entries}" ]; then
-        say "ERROR — the shipped app list could not be read; this is a bug in AquariusOS, not something you did" >&2
+        say "ERROR — the shipped app list could not be read; this is a bug in MiracleOS, not something you did" >&2
         return 1
     fi
     if [ ! -r "${CATALOG_FILE}" ]; then
-        say "ERROR — ${CATALOG_FILE} is missing from this copy of AquariusOS; this is a bug in AquariusOS, not something you did" >&2
+        say "ERROR — ${CATALOG_FILE} is missing from this copy of MiracleOS; this is a bug in MiracleOS, not something you did" >&2
         return 1
     fi
     printf '%s\n' "${entries}" | awk -v cat="${CATALOG_FILE}" '
@@ -511,14 +511,14 @@ TOTAL="${#WANTED[@]}"
 
 if [ "${TOTAL}" -eq 0 ]; then
     if shipped_list_exists; then
-        say "ERROR — the shipped list at /usr/share/flatpak/preinstall.d/ could not be read; this is a bug in AquariusOS, not something you did"
+        say "ERROR — the shipped list at /usr/share/flatpak/preinstall.d/ could not be read; this is a bug in MiracleOS, not something you did"
     else
-        say "ERROR — this copy of AquariusOS ships no app list at /usr/share/flatpak/preinstall.d/ at all; this is a bug in AquariusOS, not something you did"
+        say "ERROR — this copy of MiracleOS ships no app list at /usr/share/flatpak/preinstall.d/ at all; this is a bug in MiracleOS, not something you did"
     fi
     say "no stamp is being written, so it will try again — and you can install"
     say "them yourself at any time with:  sudo flatpak preinstall -y --system"
-    notify aq-apps "AquariusOS could not read its own app list" \
-        "This is a fault in AquariusOS, not something you did. Your creator apps have not been installed. You can install them yourself in a terminal with: sudo flatpak preinstall -y --system"
+    notify aq-apps "MiracleOS could not read its own app list" \
+        "This is a fault in MiracleOS, not something you did. Your creator apps have not been installed. You can install them yourself in a terminal with: sudo flatpak preinstall -y --system"
     exit 1
 fi
 
@@ -547,7 +547,7 @@ say "${TOTAL} apps on the list, ${BEFORE} already here."
 
 if [ "${BEFORE}" -lt "${TOTAL}" ]; then
     notify aq-apps "Setting up your creator apps" \
-        "AquariusOS is downloading ${TOTAL} apps in the background. You can carry on using the computer — this takes about ten to twenty minutes on a normal connection."
+        "MiracleOS is downloading ${TOTAL} apps in the background. You can carry on using the computer — this takes about ten to twenty minutes on a normal connection."
 fi
 
 # ------------------------------------------------------------------------------
@@ -657,6 +657,6 @@ if [ "${AFTER}" -gt "${BEFORE}" ] || [ "${INSTALL_OK}" -eq 1 ]; then
 fi
 
 notify aq-apps "Your creator apps are not installed yet" \
-    "AquariusOS could not reach the app store — usually that just means this computer is not online yet. It will keep trying."
+    "MiracleOS could not reach the app store — usually that just means this computer is not online yet. It will keep trying."
 say "nothing could be installed — probably no internet yet. This will be retried automatically."
 exit 1

@@ -42,7 +42,7 @@ esac
 
 if ! command -v ffmpeg > /dev/null 2>&1; then
     echo "ffmpeg is missing from this computer, so no video format can be checked."
-    echo "That should never happen on AquariusOS — please report it."
+    echo "That should never happen on MiracleOS — please report it."
     exit 1
 fi
 
@@ -60,7 +60,7 @@ line() { printf '  %-4s %s\n' "$1" "$2"; }
 echo "What this computer can do with professional video"
 echo "================================================="
 echo
-echo "OPEN (decode) — the processor does this; every AquariusOS has it"
+echo "OPEN (decode) — the processor does this; every MiracleOS has it"
 line "$(yn has dec prores)" "Apple ProRes (422, 4444) — Nikon ZR's ProRes, most editors' exports"
 line "$(yn has dec prores_raw)" "ProRes RAW — needs ffmpeg 8 or newer; DaVinci Resolve reads it either way"
 line "$(yn has dec dnxhd)" "Avid DNxHD / DNxHR"

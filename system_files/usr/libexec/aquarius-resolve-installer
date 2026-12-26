@@ -302,7 +302,7 @@ class InstallerWindow(Adw.ApplicationWindow):
         """
         if self.state == "ready":
             return (
-                "Almost everything is already done. AquariusOS set up the "
+                "Almost everything is already done. MiracleOS set up the "
                 "protected environment Resolve runs in when you first logged "
                 "in, so all that is left is your own download from Blackmagic "
                 "and %s." % self.minutes
@@ -312,7 +312,7 @@ class InstallerWindow(Adw.ApplicationWindow):
                 "Resolve runs inside its own protected environment on this "
                 "computer, so it stays stable across updates and cannot clash "
                 "with anything else you have installed. That environment is "
-                "already inside AquariusOS — there is nothing of ours to "
+                "already inside MiracleOS — there is nothing of ours to "
                 "download — so this takes %s." % self.minutes
             )
         return (
@@ -334,13 +334,13 @@ class InstallerWindow(Adw.ApplicationWindow):
         if self.state == "ready":
             return (
                 "Set up the environment",
-                "Already done — AquariusOS did this in the background when you "
+                "Already done — MiracleOS did this in the background when you "
                 "first logged in.",
             )
         if self.state in ("unpacked", "carried"):
             return (
                 "Set up the environment",
-                "It is already inside AquariusOS, so this is a quick unpack "
+                "It is already inside MiracleOS, so this is a quick unpack "
                 "with nothing to download. It happens once.",
             )
         return (
@@ -369,7 +369,7 @@ class InstallerWindow(Adw.ApplicationWindow):
             [
                 (
                     "Pick the download",
-                    "The file you got from Blackmagic. AquariusOS looks in your "
+                    "The file you got from Blackmagic. MiracleOS looks in your "
                     "Downloads folder first.",
                 ),
                 self._environment_step(),
@@ -434,14 +434,14 @@ class InstallerWindow(Adw.ApplicationWindow):
             "Studio-only here, and need an NVIDIA card. And no version of "
             "Resolve on Linux, paid or free, can play AAC sound, which is what "
             "is inside those same files.\n\n"
-            "AquariusOS fixes both from the outside, and this is the part no "
+            "MiracleOS fixes both from the outside, and this is the part no "
             "other operating system does: right-click your footage in Files and "
             "choose \"Make Editor-Ready\" (or run aq ingest). It makes a copy "
             "that Resolve opens with picture and sound, and leaves your "
             "originals alone.\n\n"
             "So the free version is genuinely usable here. Studio is worth "
             "buying if you want to open camera files directly, and you buy it "
-            "from Blackmagic — AquariusOS installs whichever one you downloaded.",
+            "from Blackmagic — MiracleOS installs whichever one you downloaded.",
         )
 
         self.install_button = aquarius_ui.pill_button("Install", suggested=True)
@@ -499,7 +499,7 @@ class InstallerWindow(Adw.ApplicationWindow):
         # "ok\tsentence" — the word chooses the icon, the sentence is printed.
         kind, _, text = gpu.partition("\t")
         if not text:
-            kind, text = "none", "AquariusOS could not tell what graphics card is in this computer."
+            kind, text = "none", "MiracleOS could not tell what graphics card is in this computer."
         self.gpu_row.set_subtitle(text)
         if kind == "ok":
             self.gpu_icon.set_from_icon_name("emblem-ok-symbolic")
@@ -1057,7 +1057,7 @@ def main(argv):
                 "    --finish-setup\n"
                 "                say 'finish setting up' rather than 'install'. It is what\n"
                 "                clicking DaVinci Resolve in your apps passes, because on a\n"
-                "                machine AquariusOS already prepared that is the truth.\n"
+                "                machine MiracleOS already prepared that is the truth.\n"
                 "    file        the download from Blackmagic, if you already have it\n"
                 "\n"
                 "It runs %s, which is the same installer 'aq resolve install'\n"
@@ -1073,7 +1073,7 @@ def main(argv):
     if not os.access(CLI, os.X_OK):
         print(
             "aquarius-resolve-installer: %s is missing from this system.\n"
-            "That is a fault in AquariusOS, not in anything you did." % CLI,
+            "That is a fault in MiracleOS, not in anything you did." % CLI,
             file=sys.stderr,
         )
         return 1

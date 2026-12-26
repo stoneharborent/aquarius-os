@@ -290,9 +290,9 @@ aq_file_has "${AQ_MATCH_C}" 'acp70_rc74xa_links' \
 # A label inside each compiled driver, so anybody can ask a driver file
 # "are you ours?" with `modinfo -F aquarius_x20 <file>`. It is metadata only —
 # it changes nothing about what the driver does.
-printf '\n/* AquariusOS: label only (build_files/78-handheld-audio-build.sh). */\n#include <linux/module.h>\nMODULE_INFO(aquarius_x20, "%s");\n' \
+printf '\n/* MiracleOS: label only (build_files/78-handheld-audio-build.sh). */\n#include <linux/module.h>\nMODULE_INFO(aquarius_x20, "%s");\n' \
     "rc74xa-acp-config" >> "${AQ_ACP_C}"
-printf '\n/* AquariusOS: label only (build_files/78-handheld-audio-build.sh). */\n#include <linux/module.h>\nMODULE_INFO(aquarius_x20, "%s");\n' \
+printf '\n/* MiracleOS: label only (build_files/78-handheld-audio-build.sh). */\n#include <linux/module.h>\nMODULE_INFO(aquarius_x20, "%s");\n' \
     "rc74xa-soundwire-links" >> "${AQ_MATCH_C}"
 
 # ------------------------------------------------------------------------------

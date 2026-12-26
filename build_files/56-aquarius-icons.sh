@@ -372,4 +372,4 @@ else
     bad "aquarius-logo.svg has gone missing from hicolor — the About page and boot screen use it"
 fi
 
-aq_finish "STEP 5.6 — the AquariusOS app icons"
+aq_finish "STEP 5.6 — the MiracleOS app icons"

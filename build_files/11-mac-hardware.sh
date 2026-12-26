@@ -277,7 +277,7 @@ fi
 # ------------------------------------------------------------------------------
 # 7. Our own files for the Mac
 # ------------------------------------------------------------------------------
-say "AquariusOS's own Mac files"
+say "MiracleOS's own Mac files"
 cp -a --no-preserve=ownership "${MAC_FILES}/system/." /
 if python3 -B /ctx/tests/test-boot-map.py /usr/libexec/aquarius-boot-map; then
     ok "the start-up check gives the right answer for every case"

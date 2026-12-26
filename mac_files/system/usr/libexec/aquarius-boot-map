@@ -1,9 +1,9 @@
 #!/usr/bin/python3
-"""Does this Mac's start-up file suit the AquariusOS that is installed?
+"""Does this Mac's start-up file suit the MiracleOS that is installed?
 
 A Mac starts Linux with the help of a file on a small start-up partition. That
 file carries a map of the hardware (a "device tree"). The kernel comes from the
-AquariusOS image and carries its own copy of the same map. An update replaces
+MiracleOS image and carries its own copy of the same map. An update replaces
 the kernel and leaves the start-up file alone, so the two can drift apart.
 
 That is fine while both have the same "DT ABI" number, which is Aurora's promise
@@ -39,12 +39,12 @@ AURORA = os.environ.get("AQ_BOOTCHAIN_DIR", "/usr/libexec/aurora")
 UUID = re.compile(r"[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}")
 
 MESSAGES = {
-    "current": "The start-up file matches this version of AquariusOS exactly.",
+    "current": "The start-up file matches this version of MiracleOS exactly.",
     "older": "The start-up file is from another version, and works with every "
-             "AquariusOS on this Mac. Nothing to do.",
-    "refresh": "DO NOT RESTART YET. An installed AquariusOS needs a newer "
+             "MiracleOS on this Mac. Nothing to do.",
+    "refresh": "DO NOT RESTART YET. An installed MiracleOS needs a newer "
                "start-up file than this Mac has. It might not start.",
-    "unknown": "Could not compare the start-up file with this version of AquariusOS.",
+    "unknown": "Could not compare the start-up file with this version of MiracleOS.",
 }
 
 
@@ -79,7 +79,7 @@ def judge(board, stage2_trees, kernel_trees, running_abi, installed_abis):
 
 
 def installed_kernels(root):
-    """The kernel folder of every AquariusOS on this Mac: running, older, waiting."""
+    """The kernel folder of every MiracleOS on this Mac: running, older, waiting."""
     return sorted(
         path.parent
         for path in root.glob("ostree/deploy/*/deploy/*/usr/lib/modules/*/vmlinuz")

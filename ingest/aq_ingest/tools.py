@@ -20,7 +20,7 @@ class ToolFailed(Exception):
 
 
 INSTALL_HINTS = {
-    "ffmpeg": "ffmpeg is missing. On AquariusOS it ships with the system; "
+    "ffmpeg": "ffmpeg is missing. On MiracleOS it ships with the system; "
     "on another Linux install it with your package manager (for example: "
     "sudo dnf install ffmpeg, or sudo apt install ffmpeg).",
     "ffprobe": "ffprobe is missing. It comes with ffmpeg — installing ffmpeg installs it too.",

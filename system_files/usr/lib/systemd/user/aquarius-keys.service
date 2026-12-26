@@ -40,7 +40,7 @@
 # =============================================================================
 
 [Unit]
-Description=Aquarius Keys — Mac-style keyboard shortcuts
+Description=Miracle Keys — Mac-style keyboard shortcuts
 Documentation=file:///usr/share/aquarius/keys/mac.yaml
 
 # PartOf: if the graphical session ends, this ends with it. Without this the

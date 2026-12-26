@@ -3,7 +3,7 @@
 
 WHAT THIS IS FOR, IN PLAIN ENGLISH
 ----------------------------------
-Two of our tests open a REAL window — the Aquarius Installer window, and the
+Two of our tests open a REAL window — the Miracle Installer window, and the
 DaVinci Resolve geometry check. A window needs a desktop to open onto, and a
 build machine has no screen. So these tests start a compositor (the program
 that draws windows) with an INVISIBLE screen, open the window onto it, read
@@ -23,14 +23,14 @@ So the choice of compositor is asked here, once, and both tests ask this file.
 WHAT IT TRIES, IN ORDER, AND WHY — CHANGED 2026-10-19
 ------------------------------------------------------
 ⚠️ Until 2026-10-19 the first answer was KDE Plasma's kwin_wayland, because
-every AquariusOS image had it. On that day AquariusOS became GNOME only
+every MiracleOS image had it. On that day MiracleOS became GNOME only
 (../docs/decision-2026-10-19-gnome-only-and-open-drives.md) and KWin left the
 image. So now:
 
   1. labwc                    a small compositor that CAN be pointed at a
                               different Xwayland, which the Resolve test needs,
                               and the one these tests were first written
-                              against. It is NOT in the AquariusOS image: the
+                              against. It is NOT in the MiracleOS image: the
                               CI steps that run these tests install it into a
                               throwaway copy of the finished image first (see
                               .github/workflows/build.yml, "Prepare an invisible
@@ -39,7 +39,7 @@ image. So now:
                               First, so that CI always uses the same, proven
                               desktop rather than whichever happens to start.
   2. gnome-shell --headless   GNOME's own compositor, in its headless mode. It
-                              is in every AquariusOS image, so it is the answer
+                              is in every MiracleOS image, so it is the answer
                               when labwc is not there. It has no "start this
                               program for me" switch, so when one is asked for
                               we start that program ourselves once the desktop
@@ -48,7 +48,7 @@ image. So now:
                               test asks for one.
   3. kwin_wayland --virtual   KDE's compositor — only if a machine running these
                               tests by hand happens to have it. Never in an
-                              AquariusOS image any more.
+                              MiracleOS image any more.
 
 ⚠️ HOW EACH ONE FINDS Xwayland — MEASURED, NOT GUESSED — 2026-09-15
 -------------------------------------------------------------------

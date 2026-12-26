@@ -240,7 +240,7 @@ aq__overlay_cleanup() {   # aq__overlay_cleanup <overlay-root> <built-in-version
         [ "$comparison" = "1" ] && continue   # newer than the OS — not ours to touch
 
         if rm -rf -- "$dir" 2>/dev/null; then
-            aq__note "update cache: deleted ${dir} — version ${name} is no newer than the ${baked_version} built into AquariusOS, so it was only taking up space."
+            aq__note "update cache: deleted ${dir} — version ${name} is no newer than the ${baked_version} built into MiracleOS, so it was only taking up space."
         else
             aq__note "update cache: tried to delete ${dir} and could not. Left alone; this is harmless."
         fi
@@ -300,7 +300,7 @@ aq_overlay_prepare() {
     # No home folder means no writable place for an update to have been put, and
     # no safe place to delete anything from. Nothing to do.
     if [ -z "${HOME:-}" ]; then
-        aq__note "update overlay: this session has no home folder, so no downloaded update can exist. Starting the copy built into AquariusOS."
+        aq__note "update overlay: this session has no home folder, so no downloaded update can exist. Starting the copy built into MiracleOS."
         return 0
     fi
 
@@ -314,7 +314,7 @@ aq_overlay_prepare() {
         # cannot say what is superseded — so we compare nothing and delete
         # nothing. This should be impossible: the image build writes the file and
         # both the build and CI refuse to ship without it.
-        aq__note "update overlay: ${baked_dir}/VERSION is missing or unreadable, so there is no version to compare a downloaded update against. Starting the copy built into AquariusOS, and deleting nothing."
+        aq__note "update overlay: ${baked_dir}/VERSION is missing or unreadable, so there is no version to compare a downloaded update against. Starting the copy built into MiracleOS, and deleting nothing."
         return 0
     fi
 
@@ -328,12 +328,12 @@ aq_overlay_prepare() {
         # nothing if the trail ends at something that does not exist.
         target="$(readlink -f -- "$current" 2>/dev/null || true)"
         if [ -z "$target" ] || [ ! -d "$target" ]; then
-            aq__note "update overlay: '${current}' does not lead to a folder — the download it pointed at is gone. Starting the copy built into AquariusOS."
+            aq__note "update overlay: '${current}' does not lead to a folder — the download it pointed at is gone. Starting the copy built into MiracleOS."
             target=""
         else
             overlay_version="$(basename -- "$target")"
             if ! aq_semver_valid "$overlay_version"; then
-                aq__note "update overlay: '${current}' leads to ${target}, and '${overlay_version}' is not a version number like 0.4.1. Starting the copy built into AquariusOS."
+                aq__note "update overlay: '${current}' leads to ${target}, and '${overlay_version}' is not a version number like 0.4.1. Starting the copy built into MiracleOS."
                 target=""
                 overlay_version=""
             fi
@@ -342,7 +342,7 @@ aq_overlay_prepare() {
 
     # --- nothing usable downloaded: start the built-in copy, tidy up ----------
     if [ -z "$overlay_version" ]; then
-        aq__note "versions: AquariusOS has ${baked_version}; no usable downloaded update in ${overlay_root}."
+        aq__note "versions: MiracleOS has ${baked_version}; no usable downloaded update in ${overlay_root}."
         aq__overlay_cleanup "$overlay_root" "$baked_version"
         return 0
     fi
@@ -350,7 +350,7 @@ aq_overlay_prepare() {
     # --- the comparison this whole file is for --------------------------------
     comparison="$(aq_semver_compare "$overlay_version" "$baked_version")" || comparison=""
     if [ "$comparison" != "1" ]; then
-        aq__note "versions: AquariusOS has ${baked_version}, the downloaded update is ${overlay_version}. The built-in copy is the same or newer, so it wins."
+        aq__note "versions: MiracleOS has ${baked_version}, the downloaded update is ${overlay_version}. The built-in copy is the same or newer, so it wins."
         aq__overlay_cleanup "$overlay_root" "$baked_version"
         return 0
     fi
@@ -371,7 +371,7 @@ aq_overlay_prepare() {
     fi
 
     if [ -n "$why" ]; then
-        aq__note "update overlay: version ${overlay_version} IS newer than the ${baked_version} built into AquariusOS, but ${why} (${target}). Starting the built-in copy instead. Nothing has been deleted — the newer download is still there to be looked at."
+        aq__note "update overlay: version ${overlay_version} IS newer than the ${baked_version} built into MiracleOS, but ${why} (${target}). Starting the built-in copy instead. Nothing has been deleted — the newer download is still there to be looked at."
         return 0
     fi
 
@@ -379,6 +379,6 @@ aq_overlay_prepare() {
     #                              caller (/usr/bin/aquarius-editor, or
     #                              /usr/bin/aquarius-writer) reads it.
     AQ_INSTALL_ROOT="$target"
-    aq__note "versions: AquariusOS has ${baked_version}, the downloaded update is ${overlay_version}. STARTING THE DOWNLOADED UPDATE from ${target}."
+    aq__note "versions: MiracleOS has ${baked_version}, the downloaded update is ${overlay_version}. STARTING THE DOWNLOADED UPDATE from ${target}."
     return 0
 }

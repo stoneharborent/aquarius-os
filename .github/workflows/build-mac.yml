@@ -13,7 +13,7 @@
 # See docs/restart/mac.md.
 # ==============================================================================
 
-name: Build AquariusOS for Macs
+name: Build MiracleOS for Macs
 
 on:
   push:
@@ -270,7 +270,7 @@ jobs:
             "${PUBLISHED}@${DIGEST}" > /dev/null
           echo "  OK   the signature verifies against cosign.pub"
           {
-            echo "### AquariusOS for Macs — TEST build"
+            echo "### MiracleOS for Macs — TEST build"
             echo ""
             echo "Published **only** to \`${PUBLISHED}:45-testing\` (${DIGEST}), signed."
             echo "How to use it: docs/restart/mac.md."

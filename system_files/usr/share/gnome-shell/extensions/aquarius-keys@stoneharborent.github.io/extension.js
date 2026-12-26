@@ -253,7 +253,7 @@ class AquariusKeysToggle extends QuickSettings.QuickMenuToggle {
                 [AQ_COMMAND, 'keys', mode],
                 Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_PIPE);
         } catch (error) {
-            complain(`AquariusOS could not start ${AQ_COMMAND}. ${error.message}`);
+            complain(`MiracleOS could not start ${AQ_COMMAND}. ${error.message}`);
             return;
         }
 

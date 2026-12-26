@@ -69,7 +69,7 @@ if [ -r /usr/libexec/aquarius-app-overlay ]; then
     aq_overlay_prepare "$APP_ID"
     APPDIR="$AQ_INSTALL_ROOT"
 else
-    AQ_LAUNCH_NOTES="update overlay: /usr/libexec/aquarius-app-overlay is missing from this system, so no check for a downloaded update was made. Starting the copy built into AquariusOS."
+    AQ_LAUNCH_NOTES="update overlay: /usr/libexec/aquarius-app-overlay is missing from this system, so no check for a downloaded update was made. Starting the copy built into MiracleOS."
 fi
 
 # ------------------------------------------------------------------------------

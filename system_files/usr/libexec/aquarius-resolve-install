@@ -354,9 +354,9 @@ CONTAINER="aquarius-resolve"
 # none of them needs this file to be readable. Everything else does.
 if [ -z "${QUERY}" ] && [ "${DRY_RUN}" != "1" ]; then
     if [ ! -r "${RUNTIME_ENV}" ]; then
-        fail "This copy of AquariusOS is missing its Resolve support files. That is a fault in the operating system, not in anything you did."
+        fail "This copy of MiracleOS is missing its Resolve support files. That is a fault in the operating system, not in anything you did."
         echo "aquarius-resolve: ${RUNTIME_ENV} is missing from this system." >&2
-        echo "  That is a fault in AquariusOS, not in anything you typed." >&2
+        echo "  That is a fault in MiracleOS, not in anything you typed." >&2
         exit 1
     fi
     # shellcheck source=/dev/null
@@ -370,7 +370,7 @@ if [ -z "${QUERY}" ] && [ "${DRY_RUN}" != "1" ]; then
 
     if [ -n "${OVERRIDE_IMAGE}${OVERRIDE_TAG}" ]; then
         echo "NOTE: using a runtime named in the environment, not the one this"
-        echo "      version of AquariusOS ships with:  ${IMAGE}"
+        echo "      version of MiracleOS ships with:  ${IMAGE}"
     fi
 fi
 
@@ -494,7 +494,7 @@ load_baked_runtime() {
     archive="$(baked_archive)" || return 1
     [ -n "${archive}" ] || return 1
 
-    echo "The environment is already inside AquariusOS — no download needed."
+    echo "The environment is already inside MiracleOS — no download needed."
     echo "Unpacking it into your own container store (this is quick, and it"
     echo "happens once)."
     if ! podman load --input "${archive}" > /dev/null 2>&1; then
@@ -1259,7 +1259,7 @@ if [ "${MODE}" = "remove" ]; then
     if [ "${DRY_RUN}" = "1" ]; then
         echo " A REHEARSAL — nothing is being removed"
     else
-        echo " Removing DaVinci Resolve from AquariusOS"
+        echo " Removing DaVinci Resolve from MiracleOS"
     fi
     echo "=================================================================="
     echo ""
@@ -1497,7 +1497,7 @@ if [ "${DRY_RUN}" = "1" ]; then
     if [ -x /usr/libexec/aquarius-resolve-launch ]; then
         echo "  $(/usr/libexec/aquarius-resolve-launch --report 2>&1)"
     else
-        echo "  The AquariusOS launcher is not on this system to ask."
+        echo "  The MiracleOS launcher is not on this system to ask."
     fi
     echo "  Pretending to check the app-menu entry goes through that launcher."
     # Not pretended: the entry helper really is run, against a file this
@@ -1528,7 +1528,7 @@ AQ_DRY_ENTRY
             | sed 's/^/      /'
         rm -rf "${aq_dry_apps}"
     else
-        echo "  The AquariusOS app-menu entry helper is not on this system."
+        echo "  The MiracleOS app-menu entry helper is not on this system."
     fi
     echo "  Pretending to check your own size setting was not touched."
     # Not pretended either, WHEN THERE IS SOMETHING TO PRETEND WITH. Listing the
@@ -1659,9 +1659,9 @@ fi
 echo ""
 echo "=================================================================="
 if [ "${MODE}" = "update" ]; then
-    echo " Updating DaVinci Resolve on AquariusOS"
+    echo " Updating DaVinci Resolve on MiracleOS"
 else
-    echo " Setting up DaVinci Resolve on AquariusOS"
+    echo " Setting up DaVinci Resolve on MiracleOS"
 fi
 echo "=================================================================="
 echo ""
@@ -1693,10 +1693,10 @@ echo ""
 # somebody who is three minutes from finishing is a worse kind of wrong than
 # saying nothing, so the sentence is chosen from what we just found out.
 if [ "${HAVE_CONTAINER}" = "1" ]; then
-    echo "The slow part is already done — AquariusOS set the environment up when"
+    echo "The slow part is already done — MiracleOS set the environment up when"
     echo "you first logged in. This takes about three minutes."
 elif [ "${HAVE_IMAGE}" = "1" ] || [ -n "$(baked_archive)" ]; then
-    echo "The environment is already inside AquariusOS, so there is nothing of"
+    echo "The environment is already inside MiracleOS, so there is nothing of"
     echo "ours to download. This takes about five minutes."
 else
     echo "This takes roughly fifteen minutes, nearly all of it downloading."
@@ -1709,9 +1709,9 @@ echo ""
 # ==============================================================================
 for tool in podman distrobox; do
     if ! command -v "${tool}" > /dev/null 2>&1; then
-        fail "This computer is missing '${tool}', which the setup needs. That should not be possible on AquariusOS — please report it."
+        fail "This computer is missing '${tool}', which the setup needs. That should not be possible on MiracleOS — please report it."
         echo "This needs '${tool}', which is missing from this system." >&2
-        echo "That should not be possible on AquariusOS — please report it." >&2
+        echo "That should not be possible on MiracleOS — please report it." >&2
         exit 1
     fi
 done
@@ -1785,7 +1785,7 @@ if have_nvidia; then
             echo ""
             echo "  ⚠️  Your driver is ${NV_VERSION}. DaVinci Resolve 21 expects 580 or"
             echo "      newer. Setup will carry on, but if Resolve behaves strangely"
-            echo "      this is the first thing to suspect. AquariusOS updates the"
+            echo "      this is the first thing to suspect. MiracleOS updates the"
             echo "      driver with the operating system:   sudo bootc upgrade"
         fi
     fi
@@ -1802,7 +1802,7 @@ elif [ -e /dev/dri ]; then
     echo "      Intel graphics are not supported by Resolve on Linux at all."
     echo ""
     echo "      Blackmagic's only supported Linux graphics is NVIDIA, and that"
-    echo "      is Blackmagic's decision, not AquariusOS's. Getting AMD working"
+    echo "      is Blackmagic's decision, not MiracleOS's. Getting AMD working"
     echo "      properly is on the plan; it is not done."
     echo ""
     GPU_METHOD="none"
@@ -2019,7 +2019,7 @@ if [ "${MODE}" = "update" ]; then
     if pull_with_progress; then
         RUNTIME_NOW="$(podman image inspect --format '{{index .RepoDigests 0}}' "${IMAGE}" 2> /dev/null || true)"
         if [ -n "${RUNTIME_NOW}" ] && [ "${RUNTIME_NOW}" != "${RUNTIME_WAS}" ]; then
-            echo "  The environment moved from ${RUNTIME_WAS:-a copy carried in AquariusOS}"
+            echo "  The environment moved from ${RUNTIME_WAS:-a copy carried in MiracleOS}"
             echo "                          to ${RUNTIME_NOW}"
             echo "  It takes effect the next time the environment is rebuilt"
             echo "  (aq resolve remove, then aq resolve install)."
@@ -2045,7 +2045,7 @@ else
         echo "" >&2
         echo "If the message above says 'manifest unknown', it means this exact" >&2
         echo "runtime has not been published yet. That happens when a machine is" >&2
-        echo "running a test build of AquariusOS from a branch. The fix is to name" >&2
+        echo "running a test build of MiracleOS from a branch. The fix is to name" >&2
         echo "the branch's own runtime — see the note at the top of" >&2
         echo "docs/restart/resolve.md — and it does not affect released versions." >&2
         exit 1
@@ -2160,7 +2160,7 @@ done < <(find "${APPS_DIR}" -maxdepth 1 -type f \
     -o -iname '*davinci*.desktop' \
     -o -iname '*blackmagic*.desktop' \) 2> /dev/null | sort)
 
-[ "${patched}" -gt 0 ] && echo "  ${patched} entries now go through the AquariusOS launcher."
+[ "${patched}" -gt 0 ] && echo "  ${patched} entries now go through the MiracleOS launcher."
 if [ "${skipped}" -gt 0 ]; then
     echo "  ${skipped} entries were left alone — they did not look the way we expected."
     echo "  Resolve will still start; the mouse pointer inside it may look wrong."
@@ -2260,7 +2260,7 @@ else
                 case "${entry##*/}" in
                     davincibox.desktop)
                         echo "      (This one is from 'davincibox', the container the FIRST"
-                        echo "       AquariusOS used. It is not used by anything now.)"
+                        echo "       MiracleOS used. It is not used by anything now.)"
                         ;;
                 esac
             fi
@@ -2453,13 +2453,13 @@ if [ "${#bypass_list[@]}" -gt 0 ]; then
         done
     else
         echo "  ⚠️  ${#bypass_list[@]} app-menu entry(ies) do not go through the"
-        echo "      AquariusOS launcher, and there is no other one to use, so they"
+        echo "      MiracleOS launcher, and there is no other one to use, so they"
         echo "      have been left alone. Resolve will start; it may open small on"
         echo "      a big screen, with the wrong mouse pointer. Fix it with:"
         echo "          aq resolve install"
     fi
 else
-    echo "  ${ours} app-menu entry(ies), all going through the AquariusOS launcher."
+    echo "  ${ours} app-menu entry(ies), all going through the MiracleOS launcher."
 fi
 update-desktop-database "${APPS_DIR}" > /dev/null 2>&1 || true
 
@@ -2505,7 +2505,7 @@ if [ -x /usr/libexec/aquarius-resolve-launch ]; then
         echo "      still start. Check with:  aq resolve scale"
     fi
 else
-    echo "  ⚠️  The AquariusOS launcher is missing from this system, which is a"
+    echo "  ⚠️  The MiracleOS launcher is missing from this system, which is a"
     echo "      fault in the operating system rather than in anything you did."
 fi
 
@@ -2573,7 +2573,7 @@ write_record "${RECORD}" "${INSTALLER}" "${IMAGE}" "${DIGEST}" "${GPU_METHOD}"
 if [ -z "${RECORDED_VERSION}" ] || [ -z "${RECORDED_EDITION}" ]; then
     echo ""
     echo "NOTE: the file you gave this was not named the way Blackmagic name"
-    echo "      their downloads, so AquariusOS could not write down which"
+    echo "      their downloads, so MiracleOS could not write down which"
     echo "      version of Resolve this is. Everything works; the only thing"
     echo "      lost is being told when a newer one comes out."
 fi
@@ -2612,7 +2612,7 @@ echo "    all on Linux — no H.264 or H.265. That is Blackmagic's licensing."
 echo "  * Even Resolve STUDIO opens MP4s with SILENT AUDIO on Linux, because"
 echo "    it has no AAC decoder on this platform."
 echo ""
-echo "  AquariusOS fixes both from the outside. Right-click your footage and"
+echo "  MiracleOS fixes both from the outside. Right-click your footage and"
 echo "  choose 'Make Editor-Ready', or run:   aq-ingest --help"
 echo "  It rewraps the audio and makes proxies, and Resolve then imports the"
 echo "  files with picture and sound. No other operating system does this."

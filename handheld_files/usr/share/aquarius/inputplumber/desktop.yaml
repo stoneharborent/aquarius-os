@@ -40,7 +40,7 @@
 # =============================================================================
 version: 1
 kind: DeviceProfile
-name: AquariusOS Desktop
+name: MiracleOS Desktop
 description: The Ally X controller as a mouse and a few keys, for the desktop
 
 mapping:

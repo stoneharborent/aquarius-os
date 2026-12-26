@@ -114,7 +114,7 @@ NEW="$(find "${MNT}/ostree/deploy/default/deploy" -mindepth 1 -maxdepth 1 -type 
 cat > "${NEW}/etc/aquarius-rehearsal.sh" << 'INSIDE'
 #!/usr/bin/bash
 t() { if "${@:2}" > /dev/null 2>&1; then echo "REHEARSAL OK   $1"; else echo "REHEARSAL FAIL $1"; fi; }
-t "it is AquariusOS"            grep -q '^NAME="AquariusOS"$' /etc/os-release
+t "it is MiracleOS"            grep -q '^NAME="MiracleOS"$' /etc/os-release
 t "it started as an image"      test -e /run/ostree-booted
 t "bootc knows what is running" bootc status
 t "the account exists"          id tester

@@ -52,7 +52,7 @@ def method(connection, sender, path, interface, name, params, invocation):
     if name == "GetCapabilities":
         invocation.return_value(GLib.Variant("(as)", (["actions", "body"],)))
     elif name == "GetServerInformation":
-        invocation.return_value(GLib.Variant("(ssss)", ("ZIP test", "AquariusOS", "1", "1.2")))
+        invocation.return_value(GLib.Variant("(ssss)", ("ZIP test", "MiracleOS", "1", "1.2")))
     elif name == "Notify":
         received.append(params.unpack())
         invocation.return_value(GLib.Variant("(u)", (42,)))

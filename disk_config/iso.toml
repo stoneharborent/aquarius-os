@@ -62,7 +62,7 @@
 # `volume_id` is the name written onto the disc image itself. It is what shows up
 # when the stick is plugged into a Mac or a Windows machine, and — this is the
 # useful part — the installer's own boot menu is built from it too, so the first
-# screen a person sees when booting the stick says AQUARIUSOS instead of
+# screen a person sees when booting the stick says MIRACLEOS instead of
 # "Fedora-bootc-…".
 #
 # ⚠️ Only capital letters, digits, `-` and `_` are allowed here. It is an old
@@ -84,8 +84,8 @@
 #   of screens seen once on the way to a machine that says AquariusOS everywhere
 #   forever. See docs/restart/installer.md and docs/restart/boot-branding.md.
 [customizations.iso]
-volume_id = "AQUARIUSOS"
-application_id = "AquariusOS"
+volume_id = "MIRACLEOS"
+application_id = "MiracleOS"
 publisher = "Stone Harbor Entertainment"
 
 # ------------------------------------------------------------------------------
@@ -174,7 +174,7 @@ bootc switch --mutate-in-place --transport registry ghcr.io/stoneharborent/aquar
 
 awk '$1 ~ /^#/ || $2 != "/"' /etc/fstab > /tmp/aq-fstab
 if grep -q '[[:space:]]/boot[[:space:]]' /tmp/aq-fstab; then
-  echo '# The entry for / was removed by the AquariusOS installer, on purpose.' >> /tmp/aq-fstab
+  echo '# The entry for / was removed by the MiracleOS installer, on purpose.' >> /tmp/aq-fstab
   echo '# bootc mounts / itself, from the kernel command line. An entry here makes' >> /tmp/aq-fstab
   echo '# systemd-remount-fs.service fail on every boot. Do not add one back.' >> /tmp/aq-fstab
   cat /tmp/aq-fstab > /etc/fstab

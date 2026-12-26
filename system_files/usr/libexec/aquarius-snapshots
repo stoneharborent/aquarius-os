@@ -442,7 +442,7 @@ aqs_boot_setup() {
     aqs_need_root boot-setup
     local kind sub
     if ! command -v "${AQS_SNAPPER}" > /dev/null 2>&1; then
-        aqs_write_state no-snapper "the snapper program is missing from this copy of AquariusOS"
+        aqs_write_state no-snapper "the snapper program is missing from this copy of MiracleOS"
         return 0
     fi
     if sub="$(aqs_config_named home)"; then
@@ -619,7 +619,7 @@ EOF
 ${p} cannot be snapshotted on its own — yet.
 
 It is on btrfs, which can take snapshots, but it is an ordinary folder rather
-than a "subvolume", and btrfs only snapshots whole subvolumes. AquariusOS will
+than a "subvolume", and btrfs only snapshots whole subvolumes. MiracleOS will
 never convert a folder for you, because doing it means moving every file in it.
 If you want to do it yourself, this is how. Close every app using the folder
 first, and READ ALL OF IT before typing anything.
@@ -663,7 +663,7 @@ aqs_status() {
             not-subvolume)
                 echo "  Your home folder: NOT snapshotted."
                 echo "    ${detail}"
-                echo "    That depends on how the disk was set up when AquariusOS was installed."
+                echo "    That depends on how the disk was set up when MiracleOS was installed."
                 echo "    'aq snapshot explain' says what it means and what the choices are."
                 ;;
             not-btrfs)

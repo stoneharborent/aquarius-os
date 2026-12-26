@@ -357,7 +357,7 @@ aq_repair() {
     : > "${AQ_STAMP}" 2> /dev/null || true
 
     note "REPAIRING THE LOGIN SCREEN. What was seen: ${why}."
-    note "The most likely cause is the display arrangement AquariusOS copied for"
+    note "The most likely cause is the display arrangement MiracleOS copied for"
     note "the login screen, so both copies are being removed and the login screen"
     note "restarted once. It will come back at 100%."
 
@@ -441,7 +441,7 @@ if ! systemctl is-enabled gdm.service > /dev/null 2>&1; then
     say "  when it names a login screen that is no longer in the image (greetd,"
     say "  retired 2026-09-15). Here is what it says right now:"
     say "    $(readlink -f /etc/systemd/system/display-manager.service 2> /dev/null || echo "nothing — the link is missing or points at nothing")"
-    say "  AquariusOS repairs this by itself: aquarius-login-screen-alias runs"
+    say "  MiracleOS repairs this by itself: aquarius-login-screen-alias runs"
     say "  early in every boot and points the name back at GDM, so the next"
     say "  restart should already be right. To fix it now, by hand:"
     say "    sudo systemctl enable --force gdm.service && sudo systemctl start gdm.service"
@@ -463,7 +463,7 @@ fi
 # this?" on any machine that has not run `sudo aq login scale on`. It could not.
 # It was already finished.
 if ! aq_copies_exist; then
-    stand_aside "there is no copied display arrangement to take away, so there is nothing it could repair (this is the normal state of an AquariusOS machine)"
+    stand_aside "there is no copied display arrangement to take away, so there is nothing it could repair (this is the normal state of a MiracleOS machine)"
 fi
 
 say "watching for the login screen (${AQ_TOTAL_WAIT}s)."

@@ -38,7 +38,7 @@
 # shellcheck source=build_files/aq-lib.sh
 source "$(dirname "$0")/aq-lib.sh"
 
-IMAGE_PRETTY_NAME="AquariusOS"
+IMAGE_PRETTY_NAME="MiracleOS"
 IMAGE_HOSTNAME="aquarius"
 IMAGE_VARIANT_ID="aquarius-os"
 LOGO_ICON="aquarius-logo"
@@ -224,15 +224,15 @@ aq_file_has /usr/lib/bootc/install/20-aquarius.toml \
 # ------------------------------------------------------------------------------
 # Check the identity actually applied
 # ------------------------------------------------------------------------------
-say "Checking the AquariusOS identity"
+say "Checking the MiracleOS identity"
 
 echo "--- ${OS_RELEASE} ---"
 cat "${OS_RELEASE}"
 echo "---"
 
 for f in "${OS_RELEASE}" "${ETC_OS_RELEASE}"; do
-    aq_file_has "$f" '^NAME="AquariusOS"$' "${f}: NAME"
-    aq_file_has "$f" '^PRETTY_NAME="AquariusOS"$' "${f}: PRETTY_NAME"
+    aq_file_has "$f" '^NAME="MiracleOS"$' "${f}: NAME"
+    aq_file_has "$f" '^PRETTY_NAME="MiracleOS"$' "${f}: PRETTY_NAME"
     aq_file_has "$f" "^VARIANT=\"${IMAGE_VARIANT}\"$" "${f}: VARIANT"
     aq_file_has "$f" "^VARIANT_ID=${IMAGE_VARIANT_ID}$" "${f}: VARIANT_ID"
     aq_file_has "$f" "^DEFAULT_HOSTNAME=\"${IMAGE_HOSTNAME}\"$" "${f}: DEFAULT_HOSTNAME"
@@ -251,4 +251,4 @@ else
     bad "LOGO is '${LOGO_ICON}' but ${LOGO_FILE} does not exist"
 fi
 
-aq_finish "AquariusOS identity"
+aq_finish "MiracleOS identity"

@@ -44,7 +44,7 @@ source "$(dirname "$0")/aq-lib.sh"
 
 FEDORA="$(rpm -E %fedora)"
 
-say "Building AquariusOS on Fedora ${FEDORA}"
+say "Building MiracleOS on Fedora ${FEDORA}"
 cat /usr/lib/os-release
 echo "Kernel in this image: $(rpm -q --queryformat '%{VERSION}-%{RELEASE}.%{ARCH}\n' kernel-core 2> /dev/null || echo '(none — that would be very wrong)')"
 

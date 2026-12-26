@@ -19,7 +19,7 @@
 # ==============================================================================
 
 [Unit]
-Description=Look every 20 minutes for a downloaded AquariusOS update
+Description=Look every 20 minutes for a downloaded MiracleOS update
 Documentation=https://github.com/stoneharborent/aquarius-os/blob/main/docs/restart/updater.md
 
 [Timer]

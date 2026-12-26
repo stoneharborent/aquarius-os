@@ -89,7 +89,7 @@ if [ -s /tmp/aq-dangling.txt ]; then
     bad "services are switched on that no longer exist:"
     sed 's/^/       /' /tmp/aq-dangling.txt >&2
 else
-    ok "every AquariusOS service that is switched on exists"
+    ok "every MiracleOS service that is switched on exists"
 fi
 if grep -lE '^Exec=.*(resolve|steam|decky|aquarius-game-mode|aquarius-writer)' "${APPS}"/*.desktop > /tmp/aq-left.txt; then
     bad "launchers for removed apps are still in the menu:"
