@@ -1,25 +1,25 @@
-[scion] native: /mnt/t/apps/Audacity/Audacity-4.0.2/Audacity 4.app/Contents/MacOS/../Frameworks/QtQuickControls2.framework/Versions/A/../../../QtQuickTemplates2.framework/Versions/A/../../..//QtQuick.framework/Versions/A/../../../QtQmlModels.framework/Versions/A/../../..//QtCore.framework/Versions/A
-[scion] TLV: 1 sections, template 89 bytes, key 503
-[scion] native: /mnt/t/apps/Audacity/Audacity-4.0.2/Audacity 4.app/Contents/MacOS/../Frameworks/QtQuickControls2.framework/Versions/A/../../../QtQuickTemplates2.framework/Versions/A/../../..//QtQuick.framework/Versions/A/../../../QtQmlWorkerScript.framework/Versions/A/QtQmlWorkerScript, 0 thread rea
-[scion] native: /mnt/t/apps/Audacity/Audacity-4.0.2/Audacity 4.app/Contents/MacOS/../Frameworks/QtQuickControls2.framework/Versions/A/../../../QtQuickTemplates2.framework/Versions/A/../../..//QtQuick.framework/Versions/A/../../../QtQmlWorkerScript.framework/Versions/A/../../..//QtQml.framework/Versi
-[scion] TLV: 1 sections, template 4 bytes, key 504
-[scion] native: /mnt/t/apps/Audacity/Audacity-4.0.2/Audacity 4.app/Contents/MacOS/../Frameworks/QtQuickControls2.framework/Versions/A/../../../QtQuickTemplates2.framework/Versions/A/../../..//QtQuick.framework/Versions/A/../../../QtQmlWorkerScript.framework/Versions/A/../../..//QtQml.framework/Versi
-[scion] native: /mnt/t/apps/Audacity/Audacity-4.0.2/Audacity 4.app/Contents/MacOS/../Frameworks/QtQuickControls2.framework/Versions/A/../../../QtQuickTemplates2.framework/Versions/A/../../..//QtQuick.framework/Versions/A/../../../QtQmlWorkerScript.framework/Versions/A/../../..//QtQml.framework/Versi
-[scion] TLV: 1 sections, template 89 bytes, key 505
-[scion] native: /mnt/t/apps/Audacity/Audacity-4.0.2/Audacity 4.app/Contents/MacOS/../Frameworks/QtQuickControls2.framework/Versions/A/../../../QtQuickTemplates2.framework/Versions/A/../../..//QtQuick.framework/Versions/A/../../../QtQmlWorkerScript.framework/Versions/A/../../..//QtQml.framework/Versi
-[scion] TLV: 1 sections, template 89 bytes, key 506
-[scion] native: /mnt/t/apps/Audacity/Audacity-4.0.2/Audacity 4.app/Contents/MacOS/../Frameworks/QtQuickControls2.framework/Versions/A/../../../QtQuickTemplates2.framework/Versions/A/../../..//QtQuick.framework/Versions/A/../../../QtQmlWorkerScript.framework/Versions/A/../../..//QtNetwork.framework/V
-[scion] native: /mnt/t/apps/Audacity/Audacity-4.0.2/Audacity 4.app/Contents/MacOS/../Frameworks/QtQuickControls2.framework/Versions/A/../../../QtQuickTemplates2.framework/Versions/A/../../..//QtQuick.framework/Versions/A/../../../QtQmlWorkerScript.framework/Versions/A/../../..//QtNetwork.framework/V
-[scion] TLV: 1 sections, template 89 bytes, key 507
-[scion] native: /mnt/t/apps/Audacity/Audacity-4.0.2/Audacity 4.app/Contents/MacOS/../Frameworks/QtQuickControls2.framework/Versions/A/../../../QtQuickTemplates2.framework/Versions/A/../../..//QtQuick.framework/Versions/A/../../../QtQmlWorkerScript.framework/Versions/A/../../..//QtCore.framework/Vers
-[scion] TLV: 1 sections, template 89 bytes, key 508
-[scion] native: /mnt/t/apps/Audacity/Audacity-4.0.2/Audacity 4.app/Contents/MacOS/../Frameworks/QtQuickControls2.framework/Versions/A/../../../QtQuickTemplates2.framework/Versions/A/../../..//QtQuick.framework/Versions/A/../../../QtQml.framework/Versions/A/QtQml, 0 thread reads rewritten
-[scion] TLV: 1 sections, template 4 bytes, key 509
-[scion] native: /mnt/t/apps/Audacity/Audacity-4.0.2/Audacity 4.app/Contents/MacOS/../Frameworks/QtQuickControls2.framework/Versions/A/../../../QtQuickTemplates2.framework/Versions/A/../../..//QtQuick.framework/Versions/A/../../../QtQml.framework/Versions/A/../../../QtNetwork.framework/Versions/A/QtN
-[scion] native: /mnt/t/apps/Audacity/Audacity-4.0.2/Audacity 4.app/Contents/MacOS/../Frameworks/QtQuickControls2.framework/Versions/A/../../../QtQuickTemplates2.framework/Versions/A/../../..//QtQuick.framework/Versions/A/../../../QtQml.framework/Versions/A/../../../QtNetwork.framework/Versions/A/../
-[scion] TLV: 1 sections, template 89 bytes, key 510
-[scion] native: /mnt/t/apps/Audacity/Audacity-4.0.2/Audacity 4.app/Contents/MacOS/../Frameworks/QtQuickControls2.framework/Versions/A/../../../QtQuickTemplates2.framework/Versions/A/../../..//QtQuick.framework/Versions/A/../../../QtQml.framework/Versions/A/../../../QtCore.framework/Versions/A/QtCore
-[scion] TLV: 1 sections, template 89 bytes, key 511
-[scion] native: /mnt/t/apps/Audacity/Audacity-4.0.2/Audacity 4.app/Contents/MacOS/../Frameworks/QtQuickControls2.framework/Versions/A/../../../QtQuickTemplates2.framework/Versions/A/../../..//QtQuick.framework/Versions/A/../../../QtNetwork.framework/Versions/A/QtNetwork, 0 thread reads rewritten
-[scion] native: /mnt/t/apps/Audacity/Audacity-4.0.2/Audacity 4.app/Contents/MacOS/../Frameworks/QtQuickControls2.framework/Versions/A/../../../QtQuickTemplates2.framework/Versions/A/../../..//QtQuick.framework/Versions/A/../../../QtNetwork.framework/Versions/A/../../../QtCore.framework/Versions/A/Qt
-scion: too many images with thread-local variables
+[scion] unimplemented import: _gethostbyname
+[scion] unimplemented import: _nl_langinfo
+[scion] unimplemented import: _setpriority
+[scion] unimplemented import: _swscanf
+[scion] unimplemented import: _umask
+[scion] unimplemented import: _uname
+[scion] unimplemented import: _utime
+[scion] unimplemented import: _wcscasecmp
+[scion] unimplemented import: _wcschr
+[scion] unimplemented import: _wcscpy
+[scion] unimplemented import: _wcsdup
+[scion] unimplemented import: _wcsftime
+[scion] unimplemented import: _wcsncpy
+[scion] unimplemented import: _wcspbrk
+[scion] unimplemented import: _wcsspn
+[scion] unimplemented import: _wcsstr
+[scion] unimplemented import: _wcstod_l
+[scion] unimplemented import: _wcstol_l
+[scion] unimplemented import: _wcstoul_l
+[scion] unimplemented import: _LSCopyDefaultApplicationURLForContentType
+[scion] unimplemented import: _LSGetExtensionInfo
+[scion] unimplemented import: _UTTypeCopyDeclaration
+[scion] unimplemented import: _UTTypeCopyPreferredTagWithClass
+[scion] unimplemented import: _getpwnam_r
+[scion] unimplemented import: _pathconf

@@ -1,0 +1,25 @@
+[scion] called a missing function: $s10Foundation3URLV3for2in14appropriateFor6createACSo21NSSearchPathDirectoryV_So0hI10DomainMaskVACSgSbtKcfC
+scion: signal 11 (pc=10447216c addr=20)
+  lr 104472250 /usr/lib/libobjc.A.dylib+0x2250 __scion_objc_forward_target+0xa64
+  pc 10447216c /usr/lib/libobjc.A.dylib+0x216c __scion_objc_forward_target+0x980
+     1044780a8 /usr/lib/libobjc.A.dylib+0x80a8 __objc_msgForward+0x38
+     105c411d0 /usr/lib/swift/libswiftCore.dylib+0x2d11d0 _swift_copyPOD+0xdf8
+     105c156f8 /usr/lib/swift/libswiftCore.dylib+0x2a56f8 _$ss20CollectionDifferenceV5IndexVMa+0x298
+     100198e00 /mnt/t/apps/CotEditor/CotEditor.app/Contents/MacOS/CotEditor+0x198e00 __mh_execute_header+0x198e00
+     1002633dc /mnt/t/apps/CotEditor/CotEditor.app/Contents/MacOS/CotEditor+0x2633dc __mh_execute_header+0x2633dc
+     100264928 /mnt/t/apps/CotEditor/CotEditor.app/Contents/MacOS/CotEditor+0x264928 __mh_execute_header+0x264928
+     100262e8c /mnt/t/apps/CotEditor/CotEditor.app/Contents/MacOS/CotEditor+0x262e8c __mh_execute_header+0x262e8c
+     103c708d4 /usr/lib/libSystem.B.dylib+0x108d4 _dispatch_once_f+0x38
+     10000a110 /mnt/t/apps/CotEditor/CotEditor.app/Contents/MacOS/CotEditor+0xa110 __mh_execute_header+0xa110
+     1000095dc /mnt/t/apps/CotEditor/CotEditor.app/Contents/MacOS/CotEditor+0x95dc __mh_execute_header+0x95dc
+     10000af18 /mnt/t/apps/CotEditor/CotEditor.app/Contents/MacOS/CotEditor+0xaf18 __mh_execute_header+0xaf18
+     1041901fc /System/Library/Frameworks/Foundation.framework/Versions/A/Foundation+0x501fc _CFRunLoopObserverInvalidate+0xc20
+     1049d5954 /System/Library/Frameworks/AppKit.framework/Versions/C/AppKit+0x5954 _mw_app_activate+0x11f0
+     1049d5d3c /System/Library/Frameworks/AppKit.framework/Versions/C/AppKit+0x5d3c _mw_app_activate+0x15d8
+     1049d74e0 /System/Library/Frameworks/AppKit.framework/Versions/C/AppKit+0x74e0 _NSApplicationMain+0x74
+     10000f414 /mnt/t/apps/CotEditor/CotEditor.app/Contents/MacOS/CotEditor+0xf414 __mh_execute_header+0xf414
+     ab478d9de62c ?
+     ab478d9e0f38 ?
+     ab478da032b4 ?
+     ff558e8357bc ?
+     ff558e89ba8c ?

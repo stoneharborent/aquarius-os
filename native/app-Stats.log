@@ -1,3 +1,36 @@
-[scion] signal 11 (code 1) in the host, address 0x280262d0001b3b, pc 100fc2c28, instruction b9402929
-[scion]   100fc0000-100fcc000 rwxp 00018000 08:01 6303298                          /mnt/t/scion/lib/libobjc.A.dylib
-timeout: the monitored command dumped core
+[tolerant] -setCanDrawSubviewsIntoLayer: to NSTextField
+[tolerant] +configurationWithTextStyle:scale: to NSImageSymbolConfiguration
+[tolerant] -imageWithSymbolConfiguration: to NSImage
+[tolerant] -setCanDrawSubviewsIntoLayer: to _TtC3Kit10LabelField
+[tolerant] -setCanDrawSubviewsIntoLayer: to _TtC3Kit10ValueField
+[tolerant] -setCanDrawSubviewsIntoLayer: to _TtC3Kit10LabelField
+[tolerant] -setCanDrawSubviewsIntoLayer: to _TtC3Kit10ValueField
+2026-12-26 19:13:20 SystemKit.swift:295 ERR error call sysctl(): (os/kern) failure
+[tolerant] +fileHandleWithNullDevice to NSFileHandle
+[tolerant] +fileHandleWithNullDevice to NSFileHandle
+2026-12-26 19:13:20 helpers.swift:987 DBG /usr/sbin/system_profiler: The operation couldn't be completed. (NSCocoaErrorDomain error 4.)
+2026-12-26 19:13:20 SystemKit.swift:326 ERR error get boot time: (os/kern) failure
+scion: signal 5 (pc=1008c43e8 addr=1008c43e8)
+  lr 1008c6d80 /mnt/t/apps/Stats/Stats/Stats.app/Contents/Frameworks/Kit.framework/Versions/A/Kit+0x76d80 _$s3Kit06SystemA0CfD+0xa8f8
+  pc 1008c43e8 /mnt/t/apps/Stats/Stats/Stats.app/Contents/Frameworks/Kit.framework/Versions/A/Kit+0x743e8 _$s3Kit06SystemA0CfD+0x7f60
+     1008bbf54 /mnt/t/apps/Stats/Stats/Stats.app/Contents/Frameworks/Kit.framework/Versions/A/Kit+0x6bf54 _$s3Kit06SystemA0CACycfc+0x6a4
+     1008bb738 /mnt/t/apps/Stats/Stats/Stats.app/Contents/Frameworks/Kit.framework/Versions/A/Kit+0x6b738 _$s3Kit8device_sV7displaySayAA0C2_sVGSgvM+0x30c
+     1003708d4 /usr/lib/libSystem.B.dylib+0x108d4 _dispatch_once_f+0x38
+     1008b833c /mnt/t/apps/Stats/Stats/Stats.app/Contents/Frameworks/Kit.framework/Versions/A/Kit+0x6833c _$s3Kit06SystemA0C6sharedACvau+0x38
+     105e560e8 /mnt/t/apps/Stats/Stats/Stats.app/Contents/Frameworks/CPU.framework/Versions/A/CPU+0x260e8 _$s3CPU6PortalC4loadyyF+0x488
+     105e55dc8 /mnt/t/apps/Stats/Stats/Stats.app/Contents/Frameworks/CPU.framework/Versions/A/CPU+0x25dc8 _$s3CPU6PortalC4loadyyF+0x168
+     10095f9ec /mnt/t/apps/Stats/Stats/Stats.app/Contents/Frameworks/Kit.framework/Versions/A/Kit+0x10f9ec _$s3Kit13PortalWrapperC_6heightAcA10ModuleTypeO_12CoreGraphics7CGFloatVtcfc+0x198
+     105e32edc /mnt/t/apps/Stats/Stats/Stats.app/Contents/Frameworks/CPU.framework/Versions/A/CPU+0x2edc _$s3CPUAACABycfc+0x134
+     100001afc /mnt/t/apps/Stats/Stats/Stats.app/Contents/MacOS/Stats+0x1afc __mh_execute_header+0x1afc
+     1003708d4 /usr/lib/libSystem.B.dylib+0x108d4 _dispatch_once_f+0x38
+     10001dcac /mnt/t/apps/Stats/Stats/Stats.app/Contents/MacOS/Stats+0x1dcac __mh_execute_header+0x1dcac
+     10001e1f8 /mnt/t/apps/Stats/Stats/Stats.app/Contents/MacOS/Stats+0x1e1f8 __mh_execute_header+0x1e1f8
+     1000038a8 /mnt/t/apps/Stats/Stats/Stats.app/Contents/MacOS/Stats+0x38a8 __mh_execute_header+0x38a8
+     100003a5c /mnt/t/apps/Stats/Stats/Stats.app/Contents/MacOS/Stats+0x3a5c __mh_execute_header+0x3a5c
+     100003ed8 /mnt/t/apps/Stats/Stats/Stats.app/Contents/MacOS/Stats+0x3ed8 __mh_execute_header+0x3ed8
+     100003a74 /mnt/t/apps/Stats/Stats/Stats.app/Contents/MacOS/Stats+0x3a74 __mh_execute_header+0x3a74
+     aab4ad3ce62c ?
+     aab4ad3d0f38 ?
+     aab4ad3f32b4 ?
+     ff62917a57bc ?
+     ff629180ba8c ?

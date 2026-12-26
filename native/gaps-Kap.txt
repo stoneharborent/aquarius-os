@@ -1,0 +1,2 @@
+      1 [scion] called a missing function: pthread_mutexattr_setprotocol
+      1 [scion] called a missing function: malloc_get_all_zones

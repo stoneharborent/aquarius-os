@@ -1,3 +1,31 @@
-2026-12-26 18:29:09.686 KeyCastr[5524:1595] Could not load ._KCDefaultVisualizer.kcplugin from /mnt/t/apps/KeyCastr/KeyCastr.app/Contents/PlugIns
-2026-12-26 18:29:09.686 KeyCastr[5524:1595] Could not load ._Minimal.kcplugin from /mnt/t/apps/KeyCastr/KeyCastr.app/Contents/PlugIns
-2026-12-26 18:29:09.686 KeyCastr[5524:1595] Could not load ._Svelte.kcplugin from /mnt/t/apps/KeyCastr/KeyCastr.app/Contents/PlugIns
+2026-12-26 19:09:39.805 KeyCastr[5544:15a9] Could not load ._KCDefaultVisualizer.kcplugin from /mnt/t/apps/KeyCastr/KeyCastr.app/Contents/PlugIns
+2026-12-26 19:09:39.805 KeyCastr[5544:15a9] Could not load ._Minimal.kcplugin from /mnt/t/apps/KeyCastr/KeyCastr.app/Contents/PlugIns
+2026-12-26 19:09:39.805 KeyCastr[5544:15a9] Could not load ._Svelte.kcplugin from /mnt/t/apps/KeyCastr/KeyCastr.app/Contents/PlugIns
+[scion] called a missing function: _os_activity_initiate
+2026-12-26 19:09:39.833 KeyCastr[5544:15a9] *** Assertion failure in -[SRRecorderControlStyle recorderControlAppearanceDidChange:], SRRecorderControlStyle.m:1339
+*** Terminating app due to uncaught exception 'NSInternalInconsistencyException', reason: 'Missing image for bezel-normal-left!'
+[scion] abort()
+     100f95148 /usr/lib/libobjc.A.dylib+0x5148 _objc_exception_throw+0x1a0
+     101234bf8 /usr/lib/libc++.1.dylib+0x84bf8 __ZSt13get_terminatev+0x1c
+     101234260 /usr/lib/libc++.1.dylib+0x84260 ___cxa_get_exception_ptr+0x0
+     101234240 /usr/lib/libc++.1.dylib+0x84240 ___cxa_throw+0x58
+     100f95078 /usr/lib/libobjc.A.dylib+0x5078 _objc_exception_throw+0xd0
+     100cbc32c /System/Library/Frameworks/Foundation.framework/Versions/A/Foundation+0x5c32c _NSTemporaryDirectory+0x358
+     100cbc314 /System/Library/Frameworks/Foundation.framework/Versions/A/Foundation+0x5c314 _NSTemporaryDirectory+0x340
+     100cbc51c /System/Library/Frameworks/Foundation.framework/Versions/A/Foundation+0x5c51c _NSGetUncaughtExceptionHandler+0x130
+     1019b299c /mnt/t/apps/KeyCastr/KeyCastr.app/Contents/Frameworks/ShortcutRecorder.framework/Versions/A/ShortcutRecorder+0x2299c __SRQuartzEventHandler+0x3aa0
+     1019a825c /mnt/t/apps/KeyCastr/KeyCastr.app/Contents/Frameworks/ShortcutRecorder.framework/Versions/A/ShortcutRecorder+0x1825c _SRRecorderControlStyleComponentsLayoutDirectionToSystem+0x7d04
+     1019a76dc /mnt/t/apps/KeyCastr/KeyCastr.app/Contents/Frameworks/ShortcutRecorder.framework/Versions/A/ShortcutRecorder+0x176dc _SRRecorderControlStyleComponentsLayoutDirectionToSystem+0x7184
+     1019a74c4 /mnt/t/apps/KeyCastr/KeyCastr.app/Contents/Frameworks/ShortcutRecorder.framework/Versions/A/ShortcutRecorder+0x174c4 _SRRecorderControlStyleComponentsLayoutDirectionToSystem+0x6f6c
+     101993f44 /mnt/t/apps/KeyCastr/KeyCastr.app/Contents/Frameworks/ShortcutRecorder.framework/Versions/A/ShortcutRecorder+0x3f44 +0x101993f44
+     101993cf0 /mnt/t/apps/KeyCastr/KeyCastr.app/Contents/Frameworks/ShortcutRecorder.framework/Versions/A/ShortcutRecorder+0x3cf0 +0x101993cf0
+     1019989d0 /mnt/t/apps/KeyCastr/KeyCastr.app/Contents/Frameworks/ShortcutRecorder.framework/Versions/A/ShortcutRecorder+0x89d0 +0x1019989d0
+     10063a570 /System/Library/Frameworks/AppKit.framework/Versions/C/AppKit+0x7a570 _mw_windows_update+0x1f30
+     10063a4f0 /System/Library/Frameworks/AppKit.framework/Versions/C/AppKit+0x7a4f0 _mw_windows_update+0x1eb0
+     10063a4f0 /System/Library/Frameworks/AppKit.framework/Versions/C/AppKit+0x7a4f0 _mw_windows_update+0x1eb0
+     10063a4f0 /System/Library/Frameworks/AppKit.framework/Versions/C/AppKit+0x7a4f0 _mw_windows_update+0x1eb0
+     10063a4f0 /System/Library/Frameworks/AppKit.framework/Versions/C/AppKit+0x7a4f0 _mw_windows_update+0x1eb0
+     100605690 /System/Library/Frameworks/AppKit.framework/Versions/C/AppKit+0x45690 _mw_nib_init_view+0x2284
+     100c73b20 /System/Library/Frameworks/Foundation.framework/Versions/A/Foundation+0x13b20 _CFAttributedStringEndEditing+0x3064
+     100c72eac /System/Library/Frameworks/Foundation.framework/Versions/A/Foundation+0x12eac _CFAttributedStringEndEditing+0x23f0
+     100c734d4 /System/Library/Frameworks/Foundation.framework/Versions/A/Foundation+0x134d4 _CFAttributedStringEndEditing+0x2a18

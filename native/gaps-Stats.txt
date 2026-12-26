@@ -1,0 +1,6 @@
+      2 [tolerant] -setCanDrawSubviewsIntoLayer: to _TtC3Kit10ValueField
+      2 [tolerant] -setCanDrawSubviewsIntoLayer: to _TtC3Kit10LabelField
+      2 [tolerant] +fileHandleWithNullDevice to NSFileHandle
+      1 [tolerant] -setCanDrawSubviewsIntoLayer: to NSTextField
+      1 [tolerant] -imageWithSymbolConfiguration: to NSImage
+      1 [tolerant] +configurationWithTextStyle:scale: to NSImageSymbolConfiguration

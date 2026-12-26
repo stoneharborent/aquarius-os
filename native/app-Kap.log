@@ -1,3 +1,15 @@
-[scion] signal 11 (code 1) in the host, address 0x280262d0001b3b, pc 108bb2c28, instruction b9402929
-[scion]   108bb0000-108bbc000 rwxp 00018000 08:01 6303298                          /mnt/t/scion/lib/libobjc.A.dylib
-timeout: the monitored command dumped core
+[scion] called a missing function: pthread_mutexattr_setprotocol
+[scion] called a missing function: malloc_get_all_zones
+scion: signal 11 (pc=101d51840 addr=aaaaaaaaaaaaaaaa)
+  lr 101d51828 /mnt/t/apps/Kap/Kap 3.6.0-arm64/Kap.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework+0x1791828 __ZN2v88internal20SetupIsolateDelegate9SetupHeapEPNS0_4HeapE+0x87fe2c
+  pc 101d51840 /mnt/t/apps/Kap/Kap 3.6.0-arm64/Kap.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework+0x1791840 __ZN2v88internal20SetupIsolateDelegate9SetupHeapEPNS0_4HeapE+0x87fe44
+     101d5b9c4 /mnt/t/apps/Kap/Kap 3.6.0-arm64/Kap.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework+0x179b9c4 __ZN2v88internal20SetupIsolateDelegate9SetupHeapEPNS0_4HeapE+0x889fc8
+     100c7ed5c /mnt/t/apps/Kap/Kap 3.6.0-arm64/Kap.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework+0x6bed5c __ZN8electron5fuses25IsCookieEncryptionEnabledEv+0x50c530
+     100c7f518 /mnt/t/apps/Kap/Kap 3.6.0-arm64/Kap.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework+0x6bf518 __ZN8electron5fuses25IsCookieEncryptionEnabledEv+0x50ccec
+     1005db254 /mnt/t/apps/Kap/Kap 3.6.0-arm64/Kap.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework+0x1b254 _ElectronMain+0x70
+     10000152c /mnt/t/apps/Kap/Kap 3.6.0-arm64/Kap.app/Contents/MacOS/Kap+0x152c __mh_execute_header+0x152c
+     ab651b72e62c ?
+     ab651b730f38 ?
+     ab651b7532b4 ?
+     ff90316657bc ?
+     ff90316cba8c ?

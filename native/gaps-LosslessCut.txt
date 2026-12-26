@@ -1,0 +1,5 @@
+      1 [scion] called a missing function: pthread_mutexattr_setprotocol
+      1 [scion] called a missing function: malloc_get_all_zones
+      1 [scion] called a missing function: malloc_default_purgeable_zone
+      1 [scion] called a missing function: mach_continuous_time
+      1 [scion] called a missing function: SecTaskCreateFromSelf

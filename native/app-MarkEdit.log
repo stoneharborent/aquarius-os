@@ -1,3 +1,27 @@
-[scion] signal 11 (code 1) in the host, address 0x280262d0001b3b, pc 100b52c28, instruction b9402929
-[scion]   100b50000-100b5c000 rwxp 00018000 08:01 6303298                          /mnt/t/scion/lib/libobjc.A.dylib
-timeout: the monitored command dumped core
+[scion] called a missing function: $sSS10FoundationE4data5using20allowLossyConversionAA4DataVSgSSAAE8EncodingV_SbtF
+*** Terminating app due to uncaught exception 'NSInvalidArgumentException', reason: '-[_TtC8MarkEdit21AppDocumentController initWithCoder:]: unrecognized selector sent to instance 0x105a14df0'
+[scion] abort()
+     100b55148 /usr/lib/libobjc.A.dylib+0x5148 _objc_exception_throw+0x1a0
+     100df4bf8 /usr/lib/libc++.1.dylib+0x84bf8 __ZSt13get_terminatev+0x1c
+     100df4260 /usr/lib/libc++.1.dylib+0x84260 ___cxa_get_exception_ptr+0x0
+     100df4240 /usr/lib/libc++.1.dylib+0x84240 ___cxa_throw+0x58
+     100b55078 /usr/lib/libobjc.A.dylib+0x5078 _objc_exception_throw+0xd0
+     10087c32c /System/Library/Frameworks/Foundation.framework/Versions/A/Foundation+0x5c32c _NSTemporaryDirectory+0x358
+     10087c314 /System/Library/Frameworks/Foundation.framework/Versions/A/Foundation+0x5c314 _NSTemporaryDirectory+0x340
+     10087a784 /System/Library/Frameworks/Foundation.framework/Versions/A/Foundation+0x5a784 _mw_posix_error+0x1a0
+     10084d2f0 /System/Library/Frameworks/Foundation.framework/Versions/A/Foundation+0x2d2f0 _NSGetSizeAndAlignment+0x1828
+     100b51910 /usr/lib/libobjc.A.dylib+0x1910 __scion_objc_forward_target+0x124
+     100b580a8 /usr/lib/libobjc.A.dylib+0x80a8 __objc_msgForward+0x38
+     1000d96e0 /mnt/t/apps/MarkEdit/MarkEdit.app/Contents/MacOS/MarkEdit+0xd96e0 __mh_execute_header+0xd96e0
+     100833b20 /System/Library/Frameworks/Foundation.framework/Versions/A/Foundation+0x13b20 _CFAttributedStringEndEditing+0x3064
+     100832eac /System/Library/Frameworks/Foundation.framework/Versions/A/Foundation+0x12eac _CFAttributedStringEndEditing+0x23f0
+     1008334d4 /System/Library/Frameworks/Foundation.framework/Versions/A/Foundation+0x134d4 _CFAttributedStringEndEditing+0x2a18
+     102d30b60 /System/Library/Frameworks/AppKit.framework/Versions/C/AppKit+0x40b60 _mw_drop_event+0x152c
+     100833b20 /System/Library/Frameworks/Foundation.framework/Versions/A/Foundation+0x13b20 _CFAttributedStringEndEditing+0x3064
+     102d35c3c /System/Library/Frameworks/AppKit.framework/Versions/C/AppKit+0x45c3c _mw_nib_init_view+0x2830
+     102d36500 /System/Library/Frameworks/AppKit.framework/Versions/C/AppKit+0x46500 _mw_load_main_nib+0xc4
+     102cf74cc /System/Library/Frameworks/AppKit.framework/Versions/C/AppKit+0x74cc _NSApplicationMain+0x60
+     1000d3710 /mnt/t/apps/MarkEdit/MarkEdit.app/Contents/MacOS/MarkEdit+0xd3710 __mh_execute_header+0xd3710
+     1000d42e0 /mnt/t/apps/MarkEdit/MarkEdit.app/Contents/MacOS/MarkEdit+0xd42e0 __mh_execute_header+0xd42e0
+     aba84651e62c ?
+     aba846520f38 ?

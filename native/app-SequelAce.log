@@ -1,3 +1,9 @@
-[scion] signal 11 (code 1) in the host, address 0x280262d0001b3b, pc 1019f2c28, instruction b9402929
-[scion]   1019f0000-1019fc000 rwxp 00018000 08:01 6303298                          /mnt/t/scion/lib/libobjc.A.dylib
-timeout: the monitored command dumped core
+[tolerant] -addCharactersInString: to NSCharacterSet
+[tolerant] -addCharactersInString: to NSCharacterSet
+[tolerant] -addCharactersInString: to NSCharacterSet
+[tolerant] +sharedScriptExecutionContext to NSScriptExecutionContext
+[scion] called a missing function: SecRandomCopyBytes
+[scion] called a missing function: SCNetworkReachabilityCreateWithAddress
+[scion] called a missing function: SCNetworkReachabilitySetDispatchQueue
+[scion] called a missing function: SCNetworkReachabilitySetCallback
+[scion] called a missing function: SCNetworkReachabilityGetFlags

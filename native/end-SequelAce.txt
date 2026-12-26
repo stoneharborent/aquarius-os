@@ -1,17 +1,3 @@
-[scion] open /mnt/t/apps/SequelAce/Sequel Ace.app/Contents/Resources
-[scion] open /mnt/t/apps/SequelAce/Sequel Ace.app/Contents/Info.plist
-[scion] objc: registering /mnt/t/apps/SequelAce/Sequel Ace.app/Contents/MacOS/../Frameworks/ShortcutRecorder.framework/Versions/A/ShortcutRecorder (hook=1019f2508)
-[scion] objc: registering /mnt/t/apps/SequelAce/Sequel Ace.app/Contents/MacOS/../Frameworks/QueryKit.framework/Versions/A/QueryKit (hook=1019f2508)
-[scion] objc: registering /mnt/t/scion/lib/libswiftCore.dylib (hook=1019f2508)
-[scion] objc: registering /mnt/t/scion/lib/libswiftCoreFoundation.dylib (hook=1019f2508)
-[scion] objc: registering /mnt/t/scion/lib/libswiftDarwin.dylib (hook=1019f2508)
-[scion] objc: registering /mnt/t/scion/lib/Combine.dylib (hook=1019f2508)
-[scion] objc: registering /mnt/t/scion/lib/libswiftDispatch.dylib (hook=1019f2508)
-[scion] objc: registering /mnt/t/scion/lib/libswiftObjectiveC.dylib (hook=1019f2508)
-[scion] objc: registering /mnt/t/apps/SequelAce/Sequel Ace.app/Contents/MacOS/../Frameworks/SPMySQL.framework/Versions/A/SPMySQL (hook=1019f2508)
-[scion] objc: registering /mnt/t/scion/lib/libswift_Concurrency.dylib (hook=1019f2508)
-[scion] objc: registering /mnt/t/scion/lib/libswiftCoreGraphics.dylib (hook=1019f2508)
-[scion] objc: registering /mnt/t/scion/lib/libswiftFoundation.dylib (hook=1019f2508)
 [scion] objc: registering /mnt/t/scion/lib/CryptoKit.dylib (hook=1019f2508)
 [scion] objc: registering /mnt/t/scion/lib/Symbols.dylib (hook=1019f2508)
 [scion] objc: registering /mnt/t/scion/lib/UniformTypeIdentifiers.dylib (hook=1019f2508)
@@ -20,6 +6,20 @@
 [scion] objc: registering /mnt/t/scion/lib/SwiftUI.dylib (hook=1019f2508)
 [scion] objc: registering /mnt/t/scion/lib/libswiftAppKit.dylib (hook=1019f2508)
 [scion] objc: registering /mnt/t/apps/SequelAce/Sequel Ace.app/Contents/MacOS/Sequel Ace (hook=1019f2508)
-[scion] signal 11 (code 1) in the host, address 0x280262d0001b3b, pc 1019f2c28, instruction b9402929
-[scion]   1019f0000-1019fc000 rwxp 00018000 08:01 6303298                          /mnt/t/scion/lib/libobjc.A.dylib
-timeout: the monitored command dumped core
+[tolerant] -addCharactersInString: to NSCharacterSet
+[scion] open /mnt/t/home/Library/Preferences/com.sequel-ace.sequel-ace.plist
+[tolerant] -addCharactersInString: to NSCharacterSet
+[os_log] %{public}@ | 12.11.0 - [FirebaseCore][I-COR000027] The library name (fire-install) or version number (12.11.0) contain invalid characters. Only alphanumeric, dash, underscore and period characters are allowed.
+[os_log] %{public}@ | 12.11.0 - [FirebaseCore][I-COR000027] The library name (firebase-crashlytics) or version number (12.11.0) contain invalid characters. Only alphanumeric, dash, underscore and period characters are allowed.
+[tolerant] -addCharactersInString: to NSCharacterSet
+[os_log] %{public}@ | 12.11.0 - [FirebaseCore][I-COR000027] The library name (fire-analytics) or version number (12.11.0) contain invalid characters. Only alphanumeric, dash, underscore and period characters are allowed.
+[scion] open /mnt/t/apps/SequelAce/Sequel Ace.app/Contents/Resources/MainMenu.nib
+[scion] open /mnt/t/apps/SequelAce/Sequel Ace.app/Contents/Resources/PreferenceDefaults.plist
+[tolerant] +sharedScriptExecutionContext to NSScriptExecutionContext
+[scion] called a missing function: SecRandomCopyBytes
+[scion] open /mnt/t/apps/SequelAce/Sequel Ace.app/Contents/Resources
+[scion] open /mnt/t/apps/SequelAce/Sequel Ace.app/Contents/Resources/en.lproj/Localizable.strings
+[scion] called a missing function: SCNetworkReachabilityCreateWithAddress
+[scion] called a missing function: SCNetworkReachabilitySetDispatchQueue
+[scion] called a missing function: SCNetworkReachabilitySetCallback
+[scion] called a missing function: SCNetworkReachabilityGetFlags

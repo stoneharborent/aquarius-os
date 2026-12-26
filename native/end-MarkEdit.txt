@@ -1,25 +1,25 @@
-[scion] objc: registering /mnt/t/scion/lib/Combine.dylib (hook=100b52508)
-[scion] objc: registering /mnt/t/scion/lib/libswiftDispatch.dylib (hook=100b52508)
-[scion] objc: registering /mnt/t/scion/lib/libswiftObjectiveC.dylib (hook=100b52508)
-[scion] objc: registering /mnt/t/scion/lib/libswiftDarwin.dylib (hook=100b52508)
-[scion] objc: registering /mnt/t/scion/lib/Metal.dylib (hook=100b52508)
-[scion] objc: registering /mnt/t/scion/lib/AppKit.dylib (hook=100b52508)
-[scion] open /mnt/t/apps/MarkEdit/MarkEdit.app/Contents/Resources
-[scion] open /mnt/t/apps/MarkEdit/MarkEdit.app/Contents/Info.plist
-[scion] objc: registering /mnt/t/scion/lib/libswiftCoreGraphics.dylib (hook=100b52508)
-[scion] objc: registering /mnt/t/scion/lib/libswiftFoundation.dylib (hook=100b52508)
-[scion] objc: registering /mnt/t/scion/lib/AppIntents.dylib (hook=100b52508)
-[scion] objc: registering /mnt/t/scion/lib/CryptoKit.dylib (hook=100b52508)
-[scion] objc: registering /mnt/t/scion/lib/Symbols.dylib (hook=100b52508)
-[scion] objc: registering /mnt/t/scion/lib/UniformTypeIdentifiers.dylib (hook=100b52508)
-[scion] objc: registering /mnt/t/scion/lib/libswiftObservation.dylib (hook=100b52508)
-[scion] objc: registering /mnt/t/scion/lib/libswiftos.dylib (hook=100b52508)
-[scion] objc: registering /mnt/t/scion/lib/SwiftUI.dylib (hook=100b52508)
-[scion] objc: registering /mnt/t/scion/lib/libswiftCoreFoundation.dylib (hook=100b52508)
-[scion] objc: registering /mnt/t/scion/lib/libswift_RegexParser.dylib (hook=100b52508)
-[scion] objc: registering /mnt/t/scion/lib/libswift_StringProcessing.dylib (hook=100b52508)
-[scion] objc: registering /mnt/t/scion/lib/libswiftAppKit.dylib (hook=100b52508)
-[scion] objc: registering /mnt/t/apps/MarkEdit/MarkEdit.app/Contents/MacOS/MarkEdit (hook=100b52508)
-[scion] signal 11 (code 1) in the host, address 0x280262d0001b3b, pc 100b52c28, instruction b9402929
-[scion]   100b50000-100b5c000 rwxp 00018000 08:01 6303298                          /mnt/t/scion/lib/libobjc.A.dylib
-timeout: the monitored command dumped core
+[scion] unimplemented import: _$s7SwiftUI4ViewPAAE5badgeyQrSiF
+[scion] unimplemented import: _$s7SwiftUI4ViewPAAE5badgeyQrSiFQOMQ
+[scion] unimplemented import: _$s7SwiftUI6CanvasVA2A9EmptyViewVRszrlE6opaque9colorMode21rendersAsynchronously8rendererACyAEGSb_AA014ColorRenderingH0OSbyAA15GraphicsContextVz_So6CGSizeVtctcfC
+[scion] unimplemented import: _$s7SwiftUI6CanvasVMn
+[scion] unimplemented import: _$s7SwiftUI6CanvasVyxGAA4ViewAAMc
+[scion] unimplemented import: _$s7SwiftUI7ForEachVAAE6create_2id7contentACyxq_q0_Gx_s7KeyPathCy7ElementQzq_Gq0_AKctFZ
+[scion] unimplemented import: _$s7SwiftUI7SectionV6create10isExpanded7content6header6footerACyxq_q0_GAA7BindingVySbGSg_q_xq0_tFZ
+[scion] unimplemented import: _$s7SwiftUI9TextFieldV4text6prompt5labelACyxGAA7BindingVySSG_AA0C0VSgxyXEtcfC
+[scion] unimplemented import: _$sxSg7SwiftUI7GestureA2bCRzlMc
+[scion] unimplemented import: _$s11Translation0A7SessionC07prepareA0yyYaKFTjTu
+[scion] unimplemented import: _$s11Translation0A7SessionC15installedSource6targetAC10Foundation6LocaleV8LanguageV_AJSgtcfC
+[scion] unimplemented import: _$s11Translation0A7SessionC8ResponseV10targetTextSSvg
+[scion] unimplemented import: _$s11Translation0A7SessionC8ResponseVMa
+[scion] unimplemented import: _$s11Translation0A7SessionC9translateyAC8ResponseVSSYaKFTjTu
+[scion] unimplemented import: _$s11Translation0A7SessionCMa
+[scion] unimplemented import: _$sSo9WKWebViewC6WebKitE19callAsyncJavaScript_9arguments2in12contentWorldypSgSS_SDySSypGSo11WKFrameInfoCSgSo09WKContentL0CtYaKF
+[scion] unimplemented import: _$sSo9WKWebViewC6WebKitE19callAsyncJavaScript_9arguments2in12contentWorldypSgSS_SDySSypGSo11WKFrameInfoCSgSo09WKContentL0CtYaKFTu
+[scion] unimplemented import: _$sSo9WKWebViewC6WebKitE19callAsyncJavaScript_9arguments2inAF17completionHandlerySS_SDySSypGSo11WKFrameInfoCSgSo14WKContentWorldCys6ResultOyyps5Error_pGcSgtF
+[scion] unimplemented import: _OBJC_CLASS_$_WKContentWorld
+[scion] unimplemented import: _OBJC_CLASS_$_WKPreferences
+[scion] unimplemented import: _swift_coroFrameAlloc
+[scion] unimplemented import: _$sSo11NLTokenizerC15NaturalLanguageE10tokenRange2atSnySS5IndexVGAG_tF
+[scion] unimplemented import: _$sSo11NLTokenizerC15NaturalLanguageE6tokens3forSaySnySS5IndexVGGAH_tF
+[scion] unimplemented import: _$s15Synchronization5MutexVMn
+[scion] unimplemented import: _$s10Foundation17URLResourceValuesV22UniformTypeIdentifiersE07contentE0AD6UTTypeVSgvg

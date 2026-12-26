@@ -1,0 +1,7 @@
+      3 [tolerant] -addCharactersInString: to NSCharacterSet
+      1 [tolerant] +sharedScriptExecutionContext to NSScriptExecutionContext
+      1 [scion] called a missing function: SecRandomCopyBytes
+      1 [scion] called a missing function: SCNetworkReachabilitySetDispatchQueue
+      1 [scion] called a missing function: SCNetworkReachabilitySetCallback
+      1 [scion] called a missing function: SCNetworkReachabilityGetFlags
+      1 [scion] called a missing function: SCNetworkReachabilityCreateWithAddress

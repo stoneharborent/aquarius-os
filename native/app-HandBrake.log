@@ -1,5 +1,5 @@
 
-thread '<unnamed>' (5174) panicked at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std/src/sys/platform_version/darwin/mod.rs:200:59:
+thread '<unnamed>' (5129) panicked at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std/src/sys/platform_version/darwin/mod.rs:200:59:
 failed reading "/System/Library/CoreServices/SystemVersion.plist": No such file or directory (os error 2)
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 [scion] abort()

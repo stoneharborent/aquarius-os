@@ -1,25 +1,25 @@
-[scion] unimplemented weak import (NULL): _kSecKeyAlgorithmRSASignatureDigestPKCS1v15SHA256
-[scion] unimplemented weak import (NULL): _kSecKeyAlgorithmRSASignatureDigestPKCS1v15SHA384
-[scion] unimplemented weak import (NULL): _kSecKeyAlgorithmRSASignatureDigestPKCS1v15SHA512
-[scion] unimplemented weak import (NULL): _kSecKeyAlgorithmRSASignatureDigestPSSSHA256
-[scion] unimplemented weak import (NULL): _kSecKeyAlgorithmRSASignatureDigestPSSSHA384
-[scion] unimplemented weak import (NULL): _kSecKeyAlgorithmRSASignatureDigestPSSSHA512
-[scion] unimplemented weak import (NULL): _kSecKeyAlgorithmRSASignatureRaw
-[scion] unimplemented weak import (NULL): _posix_spawnattr_set_csm_np
-[scion] unimplemented weak import (NULL): _pthread_chdir_np
-[scion] unimplemented weak import (NULL): _pthread_fchdir_np
-[scion] unimplemented weak import (NULL): _voucher_mach_msg_set
-[scion] objc: registering /mnt/t/scion/lib/libobjc.A.dylib (hook=108bb2508)
-[scion] objc: registering /mnt/t/scion/lib/Foundation.dylib (hook=108bb2508)
-[scion] objc: registering /mnt/t/scion/lib/Metal.dylib (hook=108bb2508)
-[scion] objc: registering /mnt/t/scion/lib/AppKit.dylib (hook=108bb2508)
-[scion] open /mnt/t/apps/Kap/Kap 3.6.0-arm64/Kap.app/Contents/Resources
-[scion] open /mnt/t/apps/Kap/Kap 3.6.0-arm64/Kap.app/Contents/Info.plist
-[scion] objc: registering /mnt/t/apps/Kap/Kap 3.6.0-arm64/Kap.app/Contents/MacOS/../Frameworks/Mantle.framework/Mantle (hook=108bb2508)
-[scion] objc: registering /mnt/t/apps/Kap/Kap 3.6.0-arm64/Kap.app/Contents/MacOS/../Frameworks/ReactiveObjC.framework/ReactiveObjC (hook=108bb2508)
-[scion] objc: registering /mnt/t/apps/Kap/Kap 3.6.0-arm64/Kap.app/Contents/MacOS/../Frameworks/Squirrel.framework/Squirrel (hook=108bb2508)
-[scion] objc: registering /mnt/t/scion/lib/GameController.dylib (hook=108bb2508)
-[scion] objc: registering /mnt/t/apps/Kap/Kap 3.6.0-arm64/Kap.app/Contents/MacOS/../Frameworks/Electron Framework.framework/Electron Framework (hook=108bb2508)
-[scion] signal 11 (code 1) in the host, address 0x280262d0001b3b, pc 108bb2c28, instruction b9402929
-[scion]   108bb0000-108bbc000 rwxp 00018000 08:01 6303298                          /mnt/t/scion/lib/libobjc.A.dylib
-timeout: the monitored command dumped core
+[scion] unimplemented import: _kSMErrorDomainLaunchd
+[scion] unimplemented import: _IOPMAssertionCreateWithDescription
+[scion] unimplemented import: _IOPMAssertionRelease
+[scion] unimplemented import: _SecCodeCopySelf
+[scion] unimplemented import: _SecCopyErrorMessageString
+[scion] unimplemented import: _SecRequirementCopyData
+[scion] unimplemented import: _SecRequirementCreateWithData
+[scion] unimplemented import: _class_copyPropertyList
+[scion] unimplemented import: _class_getProperty
+[scion] unimplemented import: _property_getAttributes
+[scion] unimplemented import: _property_getName
+[scion] unimplemented import: _CFArrayApplyFunction
+[scion] unimplemented import: _CFBinaryHeapAddValue
+[scion] unimplemented import: _CFBinaryHeapCreate
+[scion] unimplemented import: _CFBinaryHeapGetMinimumIfPresent
+[scion] unimplemented import: _CFBinaryHeapRemoveMinimumValue
+[scion] unimplemented import: _CFDateCompare
+[scion] unimplemented import: _OSAtomicAnd32Barrier
+[scion] unimplemented import: _OSAtomicOr32Barrier
+[scion] unimplemented import: _class_copyMethodList
+[scion] unimplemented import: _class_getProperty
+[scion] unimplemented import: _imp_implementationWithBlock
+[scion] unimplemented import: _property_getAttributes
+[scion] unimplemented import: _property_getName
+[scion] unimplemented import: _fdopen$DARWIN_EXTSN
