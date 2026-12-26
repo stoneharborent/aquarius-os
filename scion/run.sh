@@ -26,6 +26,7 @@ for name in ${LIST:-$(ls "$T/apps" | sed -n 's/\.path$//p')}; do
   [ -f "$T/apps/$name.path" ] || { say "app-$name" SKIP "not downloaded"; continue; }
   app="$T/$(cat "$T/apps/$name.path")"
   t0=$SECONDS
+  [ -z "${ENGINE:-}" ] || export SCION_PLUGINS="$T/scion/additions.dylib"
   SCION_TEST_GUI="$WAIT" timeout -k 5 "$LIMIT" "$S" "$app" > "$O/app-$name.log" 2>&1 < /dev/null & p=$!
   # a picture shortly before the app reports
   ( sleep $((WAIT * 3 / 4)); import -window root "$O/app-$name.png" 2>/dev/null ) &

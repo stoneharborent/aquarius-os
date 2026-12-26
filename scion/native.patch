@@ -251,7 +251,7 @@ index 319132c..c910e01 100644
      Image *im = map_image(path, cpu);
      if (!im) die((path + ": " + g_load_err).c_str());
 diff --git a/src/host_linux.cpp b/src/host_linux.cpp
-index e5b0a24..c3c1a69 100644
+index e5b0a24..c4568ae 100644
 --- a/src/host_linux.cpp
 +++ b/src/host_linux.cpp
 @@ -6,6 +6,7 @@
@@ -274,7 +274,28 @@ index e5b0a24..c3c1a69 100644
  /* a guest pointer as host code must use it: inside a vm_remap alias (arm64 guests) it becomes the source page */
  static inline A G(A x) { return g_guest_arm ? (A)arm64_translate((uint64_t)x) : x; }
  int host_pid() { return getpid(); }
-@@ -307,10 +313,10 @@ HC hc_safecopy(A dst, A src, A n, A need_w, A, A) {
+@@ -89,6 +95,20 @@ HC hc_read(A fd, A buf, A n, A, A, A) { return chk(read((int)fd, (void *)G(buf),
+ HC hc_pread(A fd, A buf, A n, A off, A, A) { return chk(pread((int)fd, (void *)G(buf), (size_t)n, off)); }
+ HC hc_open(A dirfd, A path, A flags, A mode, A, A) {
+     TRACE("open %s\n", (const char *)path);
++    if (!strcmp((const char *)path, "/System/Library/CoreServices/SystemVersion.plist")) {   /* as host.cpp writes it on Windows: Rust programs stop without it */
++        static const char plist[] =
++            "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
++            "<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n"
++            "<plist version=\"1.0\">\n<dict>\n"
++            "\t<key>ProductBuildVersion</key>\n\t<string>23G80</string>\n"
++            "\t<key>ProductName</key>\n\t<string>macOS</string>\n"
++            "\t<key>ProductUserVisibleVersion</key>\n\t<string>14.6</string>\n"
++            "\t<key>ProductVersion</key>\n\t<string>14.6</string>\n"
++            "</dict>\n</plist>\n";
++        int fd = memfd_create("SystemVersion.plist", MFD_CLOEXEC);
++        if (fd >= 0) { if (write(fd, plist, sizeof plist - 1) < 0) {} lseek(fd, 0, SEEK_SET); }
++        return chk(fd);
++    }
+     return chk(openat(dfd(dirfd), (const char *)path, (int)host_open_flags(flags), (mode_t)mode));
+ }
+ /* readdir state of directory descriptors */
+@@ -307,10 +327,10 @@ HC hc_safecopy(A dst, A src, A n, A need_w, A, A) {
      return r == (ssize_t)n ? 0 : -D_EFAULT;
  }
  static bool readable(uint64_t a, size_t n) { uint64_t tmp[4]; return n <= sizeof tmp && hc_safecopy((A)tmp, (A)a, (A)n, 0, 0, 0) == 0; }
@@ -287,7 +308,7 @@ index e5b0a24..c3c1a69 100644
      uint64_t n = ((uint64_t)len + 0xFFF) & ~0xFFFull, s = arm64_translate((uint64_t)src), lo, hi; int prot;
      if (!n || !host_mem_query(s, &lo, &hi, &prot)) return -D_EINVAL;
      void *d = fixed ? mmap((void *)dst, n, PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE | MAP_FIXED, -1, 0)
-@@ -657,8 +663,94 @@ static void host_crash(int sig, siginfo_t *si, ucontext_t *uc) {
+@@ -657,8 +677,94 @@ static void host_crash(int sig, siginfo_t *si, ucontext_t *uc) {
      }
      signal(sig, SIG_DFL);
  }
@@ -384,7 +405,7 @@ index e5b0a24..c3c1a69 100644
  #endif
  static std::atomic<bool> g_pump_on;
  static std::mutex g_pump_mu; static std::condition_variable g_pump_cv; static uint64_t g_pump_seq;
-@@ -676,7 +768,7 @@ static void *signal_pump(void *) {
+@@ -676,7 +782,7 @@ static void *signal_pump(void *) {
  HC hc_tkill(A tp, A sig, A, A, A, A) {
      struct gthread *t = (struct gthread *)tp;
      if (!t || !t->handle || sig <= 0 || sig >= 64) return -3;   /* ESRCH */
@@ -393,7 +414,7 @@ index e5b0a24..c3c1a69 100644
      ht(t)->pending.fetch_or(1ull << sig);
      if (!g_pump_on.exchange(true)) { pthread_t p; pthread_create(&p, nullptr, signal_pump, nullptr); pthread_detach(p); }
      pthread_kill(ht(t)->pt, SIG_GUEST);
-@@ -694,7 +786,7 @@ static void on_suspend(int, siginfo_t *, void *ucv) {
+@@ -694,7 +800,7 @@ static void on_suspend(int, siginfo_t *, void *ucv) {
  HC hc_thread_ctl(A port, A op, A flavor, A state, A, A) {
      struct gthread *t = thread_by_port(port);
      if (!t || !t->handle || t == tl_self) return -1;
@@ -402,7 +423,7 @@ index e5b0a24..c3c1a69 100644
      HostThread *h = ht(t);
      switch (op) {
      case D_THREAD_SUSPEND:
-@@ -708,7 +800,20 @@ HC hc_thread_ctl(A port, A op, A flavor, A state, A, A) {
+@@ -708,7 +814,20 @@ HC hc_thread_ctl(A port, A op, A flavor, A state, A, A) {
          return 0;
      }
  #ifndef __x86_64__
@@ -424,7 +445,7 @@ index e5b0a24..c3c1a69 100644
  #else
      if (flavor != D_x86_THREAD_STATE64) return -4;
      if (!h->parked.load() || !h->uc) return -1;
-@@ -758,7 +863,7 @@ static void publish_image(Image *im) {
+@@ -758,7 +877,7 @@ static void publish_image(Image *im) {
      t[*n] = {im->mh_rt(), im->slide, im->dpath.c_str()};
      __atomic_store_n(n, *n + 1, __ATOMIC_RELEASE);
  }
@@ -433,7 +454,7 @@ index e5b0a24..c3c1a69 100644
  static std::recursive_mutex g_dlmu;
  static std::string g_dlerr;
  struct DlInfo { const char *fname; uint64_t fbase; const char *sname; uint64_t saddr; };
-@@ -930,8 +1035,8 @@ int main(int argc, char **argv) {
+@@ -930,8 +1049,8 @@ int main(int argc, char **argv) {
      if (!table) die("libSystem lacks _scion_hc");
      if (main->arm) {   /* host calls arrive as SVC #n through these thunks (arm64.cpp) */
          arm64_init(mainpath);

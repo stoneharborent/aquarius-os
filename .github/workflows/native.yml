@@ -22,15 +22,23 @@ jobs:
           set -euo pipefail
           sudo apt-get update -q
           sudo apt-get install -y -q --no-install-recommends g++ cmake ninja-build libboost-dev libsdl2-dev libfreetype-dev libfontconfig-dev \
-            libpng-dev libjpeg-turbo8-dev libcurl4-openssl-dev libx11-dev
+            libpng-dev libjpeg-turbo8-dev libcurl4-openssl-dev libx11-dev clang-18 lld-18
           git clone -q --depth 1 -b v0.6.3 https://github.com/inigo99/scion /tmp/scion; cd /tmp/scion
           git apply "$GITHUB_WORKSPACE/scion/native.patch"
           DYNARMIC_ONLY=1 scripts/fetch-deps.sh; scripts/build-dynarmic.sh --linux > /tmp/dyn.log 2>&1 || { tail -40 /tmp/dyn.log; exit 1; }
           scripts/rust-targets.sh; HOST_ONLY=1 src/build.sh; strip bin/scion; mv bin/scion bin/scion-native
+          # our additions, linked against the released libraries
+          mkdir /tmp/rel; curl -fsSL https://github.com/inigo99/scion/releases/download/v0.6.3/scion-0.6.3-linux-aarch64.tar.xz | tar -xJ -C /tmp/rel --strip-components=1
+          F="-target arm64-apple-macos11 -isysroot sdk/darwin -isystem sdk/include -O2 -fblocks -fobjc-runtime=macosx-11 -fobjc-exceptions -fconstant-cfstrings -w"
+          clang-18 $F -ffreestanding -c "$GITHUB_WORKSPACE/scion/additions.c" -o /tmp/ac.o; clang-18 $F -c "$GITHUB_WORKSPACE/scion/additions.m" -o /tmp/am.o
+          L=/tmp/rel/lib; ld64.lld-18 -arch arm64 -platform_version macos 11.0 11.0 -dylib -install_name @rpath/additions.dylib -o bin/additions.dylib /tmp/ac.o /tmp/am.o \
+            $L/AppKit.dylib $L/Foundation.dylib $L/libobjc.A.dylib $L/libSystem.B.dylib
       - uses: actions/upload-artifact@v4
         with:
           name: scion-native
-          path: /tmp/scion/bin/scion-native
+          path: |
+            /tmp/scion/bin/scion-native
+            /tmp/scion/bin/additions.dylib
   native:
     needs: build
     runs-on: ubuntu-24.04-arm
