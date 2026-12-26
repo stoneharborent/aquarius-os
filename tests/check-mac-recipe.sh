@@ -15,7 +15,7 @@ cd "$(dirname "$0")/.."
 # Steps a Mac does without, and why.
 NOT_ON_A_MAC="
 58-kernel-pin.sh             PC kernel; a Mac has 11-mac-hardware.sh
-60-nvidia.sh                 NVIDIA cards
+60-nvidia.sh                 PC driver; a Mac has 60-mac-nvidia.sh
 62-resolve-runtime.sh        no DaVinci Resolve for ARM Linux
 63-resolve-runtime-bake.sh   no DaVinci Resolve for ARM Linux
 stage-resolve-menu.sh        no DaVinci Resolve for ARM Linux
@@ -28,7 +28,7 @@ stage-resolve-menu.sh        no DaVinci Resolve for ARM Linux
 79-usb4-rescue.sh            one PC motherboard
 81-decky.sh                  Steam comes later
 "
-ONLY_ON_A_MAC="11-mac-hardware.sh 73-mac-dictate-build.sh 87-mac-dictate.sh 87-mac-prores.sh 88-mac-trim.sh"
+ONLY_ON_A_MAC="11-mac-hardware.sh 12-mac-nvidia-build.sh 60-mac-nvidia.sh 73-mac-dictate-build.sh 87-mac-dictate.sh 87-mac-prores.sh 88-mac-trim.sh"
 
 steps() { grep -v '^#' "$1" | grep -oE '/ctx/build_files/[a-z0-9-]+\.sh' | sed 's|.*/||'; }
 fails=0
