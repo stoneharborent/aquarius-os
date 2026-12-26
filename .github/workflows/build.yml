@@ -1040,9 +1040,13 @@ jobs:
       # ------------------------------------------------------------------------
       # THE MARK IS ONE DRAWING, AND IT IS THE RIGHT ONE
       # ------------------------------------------------------------------------
-      # Royce redrew the AquariusOS mark on 2026-09-06. The "A" is now three
-      # straight moves with one clean point at the top; the little hand-drawn
-      # loop that used to sit at the apex is retired.
+      # Royce chose the MiracleOS mark on 2026-12-26: "Two peaks", two sheets of
+      # coloured glass that cross into an M. It replaces the Aquarius "A" on the
+      # logo files, the boot screen, the login screen and the About page.
+      #
+      # The wallpapers' watermark and the app chooser's icon still carry the "A"
+      # (its 2026-09-06 drawing, one clean point at the top). They belong to the
+      # old look and go when the new wallpaper and app icons arrive.
       #
       # ⚠️ WHY THIS IS CHECKED AT ALL. There is no such thing as a wrong-shaped
       # logo error. A stale copy of the old drawing renders perfectly, installs
@@ -1062,9 +1066,11 @@ jobs:
           ok()  { echo "  OK   $*"; }
           bad() { echo "  FAIL $*"; fails=1; }
 
-          # The apex, at the two scales it is ever drawn at.
-          #   logo grid   the 64x64 files in branding/ and the wallpaper watermarks
+          # The two peaks of the mark, and then the old "A" at its two scales:
+          #   logo grid   the wallpaper watermarks
           #   icon scale  the app icon, where the mark is shrunk to sit on a plate
+          WANT_PEAK_A='M12 80L34 24L56 80'
+          WANT_PEAK_B='M44 80L66 24L88 80'
           WANT_LOGO='M14 54L32 12L50 54'
           WANT_ICON='M17.24 50.22L32 15.78L46.76 50.22'
           # What the same two used to be. These are what a stale copy looks like.
@@ -1076,8 +1082,9 @@ jobs:
                    branding/logo-mono.svg \
                    system_files/usr/share/icons/hicolor/scalable/apps/aquarius-logo.svg; do
             if [ ! -r "${f}" ]; then bad "${f} is missing"; continue; fi
-            if grep -qF "${WANT_LOGO}" "${f}"; then ok "${f} draws the clean point"
-            else bad "${f} does not draw the clean point (${WANT_LOGO})"; fi
+            if grep -qF "${WANT_PEAK_A}" "${f}" && grep -qF "${WANT_PEAK_B}" "${f}" \
+               && ! grep -qF "${WANT_LOGO}" "${f}"; then ok "${f} draws the two peaks"
+            else bad "${f} does not draw the two peaks (${WANT_PEAK_A}, ${WANT_PEAK_B})"; fi
           done
 
           # logo.svg is meant to BE the Ice mark, and the icon the OS installs is
@@ -1089,6 +1096,9 @@ jobs:
           if cmp -s branding/logo.svg system_files/usr/share/icons/hicolor/scalable/apps/aquarius-logo.svg; then
             ok "the installed aquarius-logo.svg is byte-for-byte logo.svg"
           else bad "aquarius-logo.svg has drifted from branding/logo.svg"; fi
+          if cmp -s branding/logo-midnight.svg system_files/usr/share/icons/Aquarius-Midnight/scalable/apps/aquarius-logo.svg; then
+            ok "the dark desktop's aquarius-logo.svg is byte-for-byte logo-midnight.svg"
+          else bad "the dark desktop's aquarius-logo.svg has drifted from branding/logo-midnight.svg"; fi
 
           echo "== the wallpapers' watermarks =="
           for f in branding/wallpapers/the-pour.svg \
@@ -1135,14 +1145,17 @@ jobs:
             ok "icons.mjs markPaths() writes the clean point"
           else bad "icons.mjs markPaths() no longer writes the clean point"; fi
 
-          # The boot animation draws the same mark, but as TWO strokes that both
-          # start at the point on top — that is what lets both legs pour downward
-          # at the same time. Same geometry, written differently, so it needs its
-          # own line here rather than the one above.
-          if grep -qF "LEG_L = 'M32 12L14 54'" branding/pour.mjs \
-             && grep -qF "LEG_R = 'M32 12L50 54'" branding/pour.mjs; then
-            ok "pour.mjs pours the A out of the clean point (32,12)"
-          else bad "pour.mjs no longer pours the A out of the clean point"; fi
+          # The boot animation draws the two peaks, but each as TWO strokes that
+          # both start at the point on top — that is what lets both sides pour
+          # downward at the same time. Same geometry, written differently, so it
+          # needs its own lines here.
+          if grep -q '^const PEAK_A = 34;' branding/pour.mjs \
+             && grep -q '^const PEAK_B = 66;' branding/pour.mjs \
+             && grep -q '^const TOP = 24;' branding/pour.mjs \
+             && grep -q '^const FOOT = 80;' branding/pour.mjs \
+             && grep -q '^const SPREAD = 22;' branding/pour.mjs; then
+            ok "pour.mjs pours the two peaks from their points (34,24) and (66,24)"
+          else bad "pour.mjs no longer pours the two peaks of the mark"; fi
 
           echo "== the retired apex is nowhere =="
           # Two deliberate exclusions:

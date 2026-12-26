@@ -256,6 +256,12 @@ for i in "${!THEME_DIRS[@]}"; do
         done
     } > "${dest}/index.theme"
 
+    # The system's own mark, for a dark desktop. Everywhere else it is found in
+    # hicolor, drawn for a light one, and its navy half would vanish on dark.
+    if [ "${theme_key}" = "midnight" ]; then
+        cp "$REPO_ROOT/branding/logo-midnight.svg" "${dest}/scalable/apps/aquarius-logo.svg"
+    fi
+
     # --------------------------------------------------------------------------
     # The icons
     # --------------------------------------------------------------------------

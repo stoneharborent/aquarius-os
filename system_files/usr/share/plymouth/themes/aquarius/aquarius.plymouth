@@ -50,11 +50,11 @@
 #     shutting down, and it cannot play something once and then stop.
 #
 # WHAT CHANGED. On 2026-09-06 Royce approved a designed boot ANIMATION rather
-# than a still logo with a row of pulsing dots under it: AquariusOS is named
-# after Aquarius, the water-bearer, so the "A" is POURED — a stream falls from
-# above the screen, both legs of the A run downward out of it, the wave spills
-# across, the name fades in — and on shutdown the wind takes the whole thing
-# apart again and blows it away to the right.
+# than a still logo with a row of pulsing dots under it: the mark is POURED —
+# since 2026-12-26 that is the MiracleOS mark, two peaks that fall from above the
+# screen as two streams, run downward and cross into an M, and the name fades
+# in — and on shutdown the wind takes the whole thing apart again and blows it
+# away to the right.
 #
 # That is a STORY, and a story needs a sequence: it has to play once, in order,
 # and then hold still. It also has to be a DIFFERENT story on the way down from
@@ -91,7 +91,7 @@
 
 [Plymouth Theme]
 Name=MiracleOS
-Description=The Aquarius mark poured out of falling water, and blown away by the wind.
+Description=The MiracleOS mark poured out of falling water, and blown away by the wind.
 
 # The drawing plug-in. `script` means "run the little program named below and let
 # it draw everything". It comes from the plymouth-plugin-script package, which

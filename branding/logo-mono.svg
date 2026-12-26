@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none">
-  <!-- AquariusOS mark · mono · takes the surrounding text colour (2026-09-06) -->
-  <path d="M14 54L32 12L50 54" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-  <path d="M20 40q6-6 12 0t12 0" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 100 100" fill="none">
+  <!-- MiracleOS mark · Two peaks · one colour, takes the surrounding text colour (Royce, 2026-12-26): two sheets of coloured glass that cross into an M -->
+  <path d="M12 80L34 24L56 80" stroke="currentColor" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M44 80L66 24L88 80" stroke="currentColor" stroke-opacity=".8" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
