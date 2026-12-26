@@ -29,8 +29,8 @@
 # a second — the same way any moving picture works. This script's main job is to
 # draw those stills:
 #
-#   boot-0001.png … boot-0066.png       THE ARRIVAL. 2.2 seconds. A line of light
-#                                       falls from above the screen and opens
+#   boot-0001.png … boot-0066.png       THE ARRIVAL. 2.2 seconds. The two halves
+#                                       shoot out of a point of light and open
 #                                       into the star, and the word "MiracleOS"
 #                                       fades in underneath.
 #
@@ -44,8 +44,8 @@
 #
 #   shutdown-0001.png … shutdown-0057.png
 #                                       THE RETURN. 1.9 seconds. The word fades,
-#                                       then the star closes into a line of
-#                                       light that rises out of the picture.
+#                                       then the star collapses back into the
+#                                       point of light and is gone.
 #
 # The SHAPES in those frames are not decided here. They come from
 # branding/pour.mjs, which is the animation itself written down as arithmetic —

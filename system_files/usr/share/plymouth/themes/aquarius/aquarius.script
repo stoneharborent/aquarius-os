@@ -17,16 +17,16 @@
 # ------------------------------------------------------------------------------
 #
 #   1. STARTING UP — "the arrival".  The MiracleOS mark is a star in two halves,
-#      one ice and one in the accent colour. A thin line of light falls from
-#      above the screen and opens to both sides into the star, and the word
+#      one ice and one in the accent colour. They shoot out of a point of
+#      light in the middle, to both sides, and open into the star, and the word
 #      "MiracleOS" fades in underneath. 2.2 seconds. Then it HOLDS — stands
 #      still — until the login screen takes over.
 #      (The code below still calls it "the pour". That was its name when the
 #      mark was the Aquarius "A" and it was poured out of water.)
 #
 #   2. SHUTTING DOWN or RESTARTING — "the return".  The opposite. The word fades,
-#      the star closes into a line of light, and the line rises out of the
-#      picture. 1.9 seconds, then the screen is dark.
+#      and the star collapses back into the point of light it came from. 1.9
+#      seconds, then the screen is dark.
 #      (The code calls this one "the wind", for the same reason.)
 #
 #   3. INSTALLING UPDATES.  The pour, then the hold, and underneath it: what is
@@ -93,7 +93,7 @@ WIND_FRAMES  = 57;      # the wind: 1.9 seconds
 # still showing the motherboard's logo. A big screen takes a second or two to
 # switch over after the machine starts drawing, and by the time the picture
 # arrived the pour was over and only the held mark was left. So at boot the
-# screen stays plain navy for this long, then the stream falls. Shutdown is not
+# screen stays plain navy for this long, then the star arrives. Shutdown is not
 # delayed: the screen is already awake. (The login screen is also held back
 # until the pour has finished — see aquarius-boot-hold.service.)
 # Raised from 45 (1.5 s) to 120 (4.0 s) on 2026-10-03: on the bench PC the
@@ -380,7 +380,7 @@ fun step_animation ()
       }
 
     # The wait before the pour: nothing on screen but the navy, so the first
-    # thing the person sees is the stream falling, not a frozen first frame.
+    # thing the person sees is the star arriving, not a frozen first frame.
     # BOOT_DELAY is explained beside BOOT_FRAMES at the top.
     if (animation.waited < BOOT_DELAY)
       {

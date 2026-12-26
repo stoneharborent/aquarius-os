@@ -1158,12 +1158,11 @@ jobs:
           # it has to open and close them. Same star as the logo files, written
           # differently, so it needs its own lines here.
           if grep -q '^const GAP = 3\.4;' branding/pour.mjs \
-             && grep -q '^const TOP = 4;' branding/pour.mjs \
              && grep -q '^const ARM = 50;' branding/pour.mjs \
-             && grep -q '^const TAIL = 96;' branding/pour.mjs \
+             && grep -q '^const RAY = 46;' branding/pour.mjs \
              && grep -q '^const REACH = 35;' branding/pour.mjs \
              && grep -q '^const HOLLOW = \.2;' branding/pour.mjs; then
-            ok "pour.mjs opens the light into the star of the logo files"
+            ok "pour.mjs opens the halves into the star of the logo files"
           else bad "pour.mjs no longer draws the star of the logo files"; fi
 
           echo "== the retired apex is nowhere =="

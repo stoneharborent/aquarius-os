@@ -11,14 +11,15 @@
 //   THE ARRIVAL (starting up).  The MiracleOS mark is a star in two halves, one
 //     ice and one in the accent color. It comes from an Akan proverb, "God, there
 //     is something in the heavens; please let it be delivered into my hands."
-//     So that is what happens: a thin line of light falls from above the screen,
-//     and where it lands it opens to both sides and is the star. The word
-//     "MiracleOS" fades in underneath. Two and a bit seconds, and then it stops
-//     and holds still until the login screen takes over.
+//     So something appears: a point of light in the middle of the dark. The two
+//     halves shoot out of it, the ice one to the left and the accent one to the
+//     right, and they open into the star. The word "MiracleOS" fades in
+//     underneath. Two and a bit seconds, and then it stops and holds still until
+//     the login screen takes over.
 //
 //   THE RETURN (shutting down).  The opposite. The word fades out first, then the
-//     star closes into a line of light and the line rises out of the picture.
-//     Just under two seconds, and then the screen is dark.
+//     star collapses back into the point of light it came from, faster and faster,
+//     and is gone. Just under two seconds, and then the screen is dark.
 //
 // ------------------------------------------------------------------------------
 // HOW A "FRAME" WORKS
@@ -87,13 +88,12 @@ export const M = {
 // the side and a ray down, with two hollow curves between them.
 const CX = 50;          // the middle, left to right
 const GAP = 3.4;        // the space between the halves
-const TOP = 4;          // the tip of the upper ray
 const ARM = 50;         // how far down the arms sit
-const TAIL = 96;        // the tip of the lower ray
+const RAY = 46;         // how far a ray goes up, and down, from there
 const REACH = 35;       // how far an arm reaches
 const HOLLOW = .2;      // how hollow the curves are
-const LIGHT = 1.5;      // how wide half of the falling line is
-const ABOVE = -52;      // just above the picture's top edge
+const FLAT = 2.6;       // how tall half of the shooting line is
+const SHOT = 50;        // how far a half shoots before it settles back to REACH
 
 // The mark is drawn on a grid of 100, and the frame is 64 wide. This shrinks the
 // mark and sets it down where the word underneath expects it.
@@ -151,35 +151,29 @@ const word = (opacity) =>
 // `id` has to be different in every frame. Two drawings on one page that both
 // call their gradient "a" would end up sharing one gradient, and we do put many
 // frames on one page while checking them.
-//
-// The mask lets the line of light appear out of nothing at the picture's top
-// edge. The picture is smaller than the screen, so a hard end would show.
 const defs = (id) => `<defs>
     <linearGradient id="a${id}" x1="30" y1="8" x2="66" y2="94" gradientUnits="userSpaceOnUse"><stop stop-color="${M.ice[0]}"/><stop offset="1" stop-color="${M.ice[1]}"/></linearGradient>
     <linearGradient id="b${id}" x1="42" y1="20" x2="60" y2="82" gradientUnits="userSpaceOnUse"><stop stop-color="${M.accent[0]}"/><stop offset="1" stop-color="${M.accent[1]}"/></linearGradient>
-    <filter id="g${id}" x="-150%" y="-40%" width="400%" height="180%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="5"/></filter>
-    <linearGradient id="e${id}" x1="0" y1="-41" x2="0" y2="-8" gradientUnits="userSpaceOnUse"><stop stop-color="#000"/><stop offset="1" stop-color="#FFF"/></linearGradient>
-    <mask id="m${id}" maskUnits="userSpaceOnUse" x="-60" y="-60" width="220" height="240"><path d="M-60 -60H160V180H-60z" fill="url(#e${id})"/></mask>
+    <filter id="g${id}" x="-60" y="-40" width="220" height="180" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="5"/></filter>
   </defs>`;
 
-// One half. `side` is -1 for the left one and 1 for the right one. The four
-// lengths are what the animation moves: a line of light is only a very long and
-// very narrow star, so the one becomes the other without a cut.
-const half = (side, top, arm, tail, reach, paint) => {
-  const x = (v) => (CX + side * (GAP / 2 + v)).toFixed(2);
-  const y = (v) => v.toFixed(2);
+// One half. `side` is -1 for the left one and 1 for the right one. `tall` is how
+// far the rays go up and down from the arms, `reach` how far the arm goes out.
+// Those two are all the animation moves: a line of light is only a very wide and
+// very flat star, so the one becomes the other without a cut. The space between
+// the halves grows with them, so that they come out of one single point.
+const half = (side, tall, reach, paint) => {
+  const gap = GAP * clamp(reach / REACH);
+  const x = (v) => (CX + side * (gap / 2 + v)).toFixed(2);
+  const y = (v) => (ARM + v).toFixed(2);
   const a = reach * HOLLOW;
-  const up = (arm - top) * HOLLOW;
-  const down = (tail - arm) * HOLLOW;
-  return `<path d="M${x(0)} ${y(top)}C${x(a)} ${y(arm - 2 * up)} ${x(2 * a)} ${y(arm - up)} ${x(reach)} ${y(arm)}`
-    + `C${x(2 * a)} ${y(arm + down)} ${x(a)} ${y(arm + 2 * down)} ${x(0)} ${y(tail)}Z" fill="${paint}"/>`;
+  const b = tall * HOLLOW;
+  return `<path d="M${x(0)} ${y(-tall)}C${x(a)} ${y(-2 * b)} ${x(2 * a)} ${y(-b)} ${x(reach)} ${y(0)}`
+    + `C${x(2 * a)} ${y(b)} ${x(a)} ${y(2 * b)} ${x(0)} ${y(tall)}Z" fill="${paint}"/>`;
 };
 
-const star = (id, top, tail, reach) => {
-  if (tail - top < 1) return '';
-  const arm = Math.min(ARM, (top + tail) / 2);
-  return half(-1, top, arm, tail, reach, `url(#a${id})`) + half(1, top, arm, tail, reach, `url(#b${id})`);
-};
+const star = (id, tall, reach) => (reach < 0.2 ? ''
+  : half(-1, tall, reach, `url(#a${id})`) + half(1, tall, reach, `url(#b${id})`));
 
 const mix = (from, to, k) => from + (to - from) * k;
 
@@ -188,7 +182,7 @@ const open = (size) =>
 
 const picture = (size, id, glow, drawn, wordNow) => `${open(size)}
   ${defs(id)}
-  <g transform="${PLACE}" mask="url(#m${id})">
+  <g transform="${PLACE}">
   <g filter="url(#g${id})" opacity="${glow.toFixed(2)}">${drawn}</g>
   ${drawn}
   </g>
@@ -198,15 +192,15 @@ const picture = (size, id, glow, drawn, wordNow) => `${open(size)}
 // ------------------------------------------------------------------------------
 // The arrival: one moment of starting up
 // ------------------------------------------------------------------------------
-// The line falls in the first third, faster and faster. When its tip reaches the
-// lower end of the star the upper end is still catching up, and the arms open.
+// The halves shoot out in the first quarter: very fast at first, braking hard, and
+// a little too far. While they come back to their place the rays open.
 export function bootFrame(size = FRAME_W, t = 1, { showWord = true } = {}) {
   const id = 'b' + Math.round(t * 1000) + '-' + size;
-  const fall = Math.pow(clamp((t - 0.02) / 0.3), 1.8);
-  const catching = ease(clamp((t - 0.18) / 0.34));
-  const opening = 1 - Math.pow(1 - clamp((t - 0.3) / 0.42), 3);
-  const drawn = star(id, mix(ABOVE, TOP, catching), mix(ABOVE, TAIL, fall), mix(LIGHT, REACH, opening));
-  const glow = mix(0.55, 0.22, opening);
+  const shooting = 1 - Math.pow(1 - clamp((t - 0.03) / 0.24), 4);
+  const settling = ease(clamp((t - 0.17) / 0.36));
+  const opening = 1 - Math.pow(1 - clamp((t - 0.13) / 0.46), 3);
+  const drawn = star(id, mix(FLAT, RAY, opening), mix(SHOT * shooting, REACH, settling));
+  const glow = mix(0.75, 0.22, opening);
   return picture(size, id, glow, drawn, showWord ? word(clamp((t - 0.7) / 0.3)) : '');
 }
 
@@ -215,11 +209,10 @@ export function bootFrame(size = FRAME_W, t = 1, { showWord = true } = {}) {
 // ------------------------------------------------------------------------------
 export function shutFrame(size = FRAME_W, t = 0, { showWord = true } = {}) {
   const id = 's' + Math.round(t * 1000) + '-' + size;
-  const closing = ease(clamp((t - 0.12) / 0.4));
-  const rising = Math.pow(clamp((t - 0.46) / 0.5), 1.8);
-  const following = Math.pow(clamp((t - 0.42) / 0.36), 1.8);
-  const drawn = star(id, mix(TOP, ABOVE, following), mix(TAIL, ABOVE, rising), mix(REACH, LIGHT, closing));
-  const glow = mix(0.22, 0.55, closing);
+  const closing = Math.pow(clamp((t - 0.14) / 0.56), 1.7);
+  const collapsing = Math.pow(clamp((t - 0.18) / 0.66), 2.4);
+  const drawn = star(id, mix(RAY, 0, closing) + FLAT * closing * (1 - collapsing), mix(REACH, 0, collapsing));
+  const glow = mix(0.22, 0.75, closing);
   return picture(size, id, glow, drawn, showWord ? word(1 - clamp(t / 0.25)) : '');
 }
 
