@@ -28,7 +28,7 @@ RUN apt-get update -q && apt-get install -y -q --no-install-recommends xvfb dbus
 D
 c="$(podman create scion-root true)"; R="$W/rootfs"; mkdir -p "$R"; podman export "$c" | tar -x -C "$R"; podman rm "$c" > /dev/null
 cp -a "$T" "$R/t"; cp "$HERE/init" "$R/t/init"; chmod +x "$R/t/init"
-printf 'export WAIT=%s LIMIT=%s SCALE=2 XWAIT=25 LIST="%s"\n' "${VMWAIT:-120}" "${VMLIMIT:-900}" "$VMLIST" > "$R/t/vm.env"
+printf 'export WAIT=%s LIMIT=%s SCALE=2 XWAIT=25 LIST="%s"\n' "${VMWAIT:-120}" "${VMLIMIT:-900}" "$VMLIST" > "$R/t/vm.env"; echo "${VMEXTRA:-}" >> "$R/t/vm.env"
 truncate -s 9G "$W/disk.img"; mkfs.ext4 -q -b 4096 -d "$R" "$W/disk.img"; df -h /mnt
 CODE="$(ls /usr/share/AAVMF/AAVMF_CODE.no-secboot.fd /usr/share/AAVMF/AAVMF_CODE.fd 2>/dev/null | head -n 1)"; cp /usr/share/AAVMF/AAVMF_VARS.fd "$W/vars.fd"
 timeout "${VMTIME:-7200}" "$Q" -M virt,acpi=off,gic-version=3 -accel tcg,thread=multi -cpu max -smp 4 -m 8G \

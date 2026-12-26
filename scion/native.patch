@@ -1,5 +1,5 @@
 diff --git a/src/arm64.cpp b/src/arm64.cpp
-index d2bc186..bb97963 100644
+index d2bc186..7385c3b 100644
 --- a/src/arm64.cpp
 +++ b/src/arm64.cpp
 @@ -1,3 +1,6 @@
@@ -9,7 +9,7 @@ index d2bc186..bb97963 100644
  /* arm64.cpp — arm64 guests on dynarmic: memory, LSE/LRCPC2 emulation, hostcalls via SVC. */
  #include "scion.h"
  #include "uibridge.h"
-@@ -549,7 +552,77 @@ static ArmEnv *new_env(struct gthread *t) {
+@@ -549,7 +552,74 @@ static ArmEnv *new_env(struct gthread *t) {
      { std::lock_guard<std::mutex> l(g_inv_mu); e->inv_seen = g_inv_log.size(); }   /* a new JIT has nothing stale */
      return e;
  }
@@ -55,23 +55,20 @@ index d2bc186..bb97963 100644
 +        uint64_t tp; asm("mrs %0, tpidr_el0" : "=r"(tp));
 +        uint64_t off = (uint64_t)&native_self - tp;
 +        if (off & 7 || off > 32760) die("SCION_NATIVE: the thread-local is out of reach");
-+        size_t len = (sites.size() * 12 + 0xFFFF) & ~(size_t)0xFFFF;
-+        uint32_t *stub = nullptr;
-+        for (uint64_t at = ((uint64_t)im.base + im.size + 0xFFFF) & ~0xFFFFull; at + len < (uint64_t)im.base + (120ull << 20); at += 0x10000) {
-+            void *p = mmap((void *)at, len, PROT_READ | PROT_WRITE | PROT_EXEC, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED_NOREPLACE, -1, 0);
-+            if (p != MAP_FAILED) { stub = (uint32_t *)p; break; }
-+        }
-+        if (!stub) die("SCION_NATIVE: no room for the stubs near the image");
-+        uint32_t *w = stub;
++        /* the megabyte before the image and the one after it: a branch reaches 128 MB */
++        uint32_t *before = (uint32_t *)(im.base - (1 << 20)), *after = (uint32_t *)(((uint64_t)im.base + im.size + 15) & ~15ull);
++        uint32_t *w0 = before, *w1 = after;
 +        for (uint32_t *p : sites) {
 +            uint32_t r = *p & 31;
++            uint32_t *&w = (uint64_t)p - (uint64_t)im.base < im.size / 2 ? w0 : w1;
++            if (w0 + 3 > (uint32_t *)im.base || w1 + 3 > after + (1 << 17) || llabs((char *)w - (char *)p) > (127ll << 20)) die("SCION_NATIVE: a stub is out of reach");
 +            w[0] = 0xD53BD040u | r;                                       /* mrs xN, tpidr_el0 */
 +            w[1] = 0xF9400000u | (uint32_t)(off / 8) << 10 | r << 5 | r;  /* ldr xN, [xN, #off] */
 +            w[2] = 0x14000000u | ((uint32_t)((p + 1) - (w + 2)) & 0x3FFFFFFu);
 +            *p = 0x14000000u | ((uint32_t)(w - p) & 0x3FFFFFFu);
 +            w += 3;
 +        }
-+        __builtin___clear_cache((char *)stub, (char *)w);
++        __builtin___clear_cache((char *)before, (char *)w0); __builtin___clear_cache((char *)after, (char *)w1);
 +    }
 +    for (seg64 *s : im.segs) if (s->maxprot && s->nsects) {
 +        sect64 *sc = (sect64 *)(s + 1);
@@ -87,6 +84,32 @@ index d2bc186..bb97963 100644
      ArmEnv *ep;
      if (!t_idle_envs.empty()) { ep = t_idle_envs.back(); t_idle_envs.pop_back(); } else ep = new_env(t);
      ArmEnv &env = *ep;
+diff --git a/src/dyld.cpp b/src/dyld.cpp
+index 319132c..b894fe8 100644
+--- a/src/dyld.cpp
++++ b/src/dyld.cpp
+@@ -1,5 +1,10 @@
+ /* dyld.cpp — dyld-lite: maps Mach-O images, rebases, binds, exports, TLV, initializers. */
+ #include "scion.h"
++#ifdef __aarch64__
++static const uint64_t g_arm_native_pad = getenv("SCION_NATIVE") ? 1 << 20 : 0;
++#else
++static const uint64_t g_arm_native_pad = 0;
++#endif
+ 
+ #include "readers.h"
+ #include "explain.h"
+@@ -63,7 +68,9 @@ Image *map_image(const std::string &path, uint32_t want) {
+     if (im->entry && (im->entry < lo || im->entry >= hi)) { g_load_err = "entry point outside the image"; delete im; return nullptr; }
+     /* ponytail: one RWX mapping per image; per-segment VirtualProtect when W^X matters */
+     uint64_t len = hi - lo;
+-    im->base = (uint8_t *)image_alloc(lo, len);
++    uint64_t pad = g_arm_native_pad;   /* SCION_NATIVE: room for its stubs on both sides, within a branch's reach */
++    im->base = (uint8_t *)image_alloc(lo > pad ? lo - pad : 0, len + 2 * pad);
++    if (im->base) im->base += pad;
+     if (!im->base) { g_load_err = "could not map " + std::to_string(len) + " bytes"; delete im; return nullptr; }
+     im->slide = (int64_t)((uint64_t)im->base - lo);
+     im->size = len;
 diff --git a/src/host_linux.cpp b/src/host_linux.cpp
 index e5b0a24..9ee06b4 100644
 --- a/src/host_linux.cpp
