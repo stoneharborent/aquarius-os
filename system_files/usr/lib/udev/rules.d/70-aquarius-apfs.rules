@@ -10,7 +10,7 @@
 #
 # For that to work, the program has to be able to OPEN the drive. On Linux a
 # drive is a file, /dev/sdb1 or similar, and by default only the administrator
-# may open one. So this file's single rule says:
+# may open one. So this file says:
 #
 #     when a drive turns up and Linux has identified it as APFS,
 #     give the person sitting at this screen permission to read it
@@ -36,6 +36,13 @@
 # disk and never will be". The permission is granted to one device node, for one
 # seat, for as long as that person is logged in at it — not to a class of
 # devices and not to anybody over the network.
+#
+# ⚠️ ON A MAC THAT ARGUMENT IS NOT TRUE. A Mac running AquariusOS still has macOS
+# on the same built-in disk, and macOS is APFS. "uaccess" gives permission to
+# WRITE as well as read, so without the first rule below, any program you run
+# could write over macOS. That first rule skips the Mac's built-in disk, which
+# Linux knows by the way it is connected ("apple-nvme"). A drive you plug in,
+# by USB or by Thunderbolt, is connected another way and is not skipped.
 #
 # The honest remaining case is a second APFS disk permanently bolted inside the
 # machine that somebody wanted to keep private from the person at the keyboard.
@@ -83,4 +90,8 @@
 # Plain-English guide: docs/restart/mac-drives.md
 # ==============================================================================
 
+SUBSYSTEM=="block", SUBSYSTEMS=="nvme", ATTRS{transport}=="apple-nvme", GOTO="aquarius_apfs_end"
+
 SUBSYSTEM=="block", ENV{ID_FS_TYPE}=="apfs", TAG+="uaccess"
+
+LABEL="aquarius_apfs_end"
