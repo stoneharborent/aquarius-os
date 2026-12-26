@@ -1,0 +1,145 @@
+#!/usr/bin/bash
+# ==============================================================================
+# miracleos-accent-root: the accent color, on the screens before and after login
+# ==============================================================================
+# PLAIN ENGLISH
+#
+# Your desktop keeps its accent color in your own home folder. The startup
+# animation, the login screen and the shutdown animation can't look there: at
+# those moments nobody is logged in, and the disk may still be locked. So the
+# color is kept in two more places, and this program is what writes them:
+#
+#   /etc/miracleos/accent        for the login and shutdown screens
+#   the start menu's own notes   for the startup animation. GRUB, the start menu,
+#   (/boot/grub2/grubenv)        hands it on as the kernel option
+#                                miracleos.accent=RRGGBB. No new version of the
+#                                system is made for it, so "go back to the
+#                                previous version" keeps working.
+#
+#   miracleos-accent-root set RRGGBB    choose a color
+#   miracleos-accent-root reset         back to the standard teal
+#   miracleos-accent-root apply         what miracleos-accent.service runs at
+#                                       every start: repaint the pictures
+#
+# It runs as the administrator, through `aq accent`. It takes six hexadecimal
+# digits and nothing else, and writes nothing but the places above.
+# ==============================================================================
+set -u
+PATH=/usr/bin:/usr/sbin
+umask 022
+
+ROOT="${MIRACLEOS_ACCENT_ROOT:-}" # only the tests set this
+FILE="${ROOT}/etc/miracleos/accent"
+GRUBENV="${ROOT}/boot/grub2/grubenv"
+MAPS="${ROOT}/usr/share/miracleos/accent"
+RUN="${ROOT}/run/miracleos/accent"
+PAINT="${ROOT}/usr/libexec/accent-paint"
+STANDARD="19B5A5"
+
+# Which shades (for a dark or a light background), and which picture.
+PICTURES=(
+    "dark /usr/share/aquarius/branding/aquarius-logo.png"
+    "dark /usr/share/pixmaps/fedora_whitelogo_med.png"
+    "light /usr/share/pixmaps/fedora_logo_med.png"
+    "dark /usr/share/icons/Aquarius-Midnight/scalable/apps/aquarius-logo.svg"
+    "light /usr/share/icons/hicolor/scalable/apps/aquarius-logo.svg"
+)
+
+fail() {
+    echo "miracleos-accent: $*" >&2
+    exit 1
+}
+
+is_color() { [[ "$1" =~ ^[0-9A-F]{6}$ ]]; }
+
+shades() { # shades RRGGBB dark|light
+    if [ "$2" = light ]; then "${PAINT}" --shades "$1" light; else "${PAINT}" --shades "$1"; fi
+}
+
+one_picture() { # one_picture COLOR dark|light PATH
+    local work="${RUN}/$2" name="${3##*/}" was now
+    [ -f "${ROOT}$3" ] || return 0
+    mkdir -p "${work}" && cp "${ROOT}$3" "${work}/${name}" || return 1
+    case "${name}" in
+        *.svg)
+            mapfile -t was < <(shades "${STANDARD}" "$2")
+            mapfile -t now < <(shades "$1" "$2")
+            [ "${#was[@]}" = 2 ] && [ "${#now[@]}" = 2 ] || return 1
+            sed -i "s/${was[0]}/${now[0]}/gI;s/${was[1]}/${now[1]}/gI" "${work}/${name}" || return 1
+            ;;
+        *)
+            local maps="${RUN}/map"
+            rm -rf "${maps}"
+            mkdir -p "${maps}" && cp "${MAPS}/$2/${name}" "${maps}/" || return 1
+            if [ "$2" = light ]; then
+                "${PAINT}" "$1" "${work}" "${maps}" "${work}" light || return 1
+            else
+                "${PAINT}" "$1" "${work}" "${maps}" "${work}" || return 1
+            fi
+            ;;
+    esac
+    chcon --reference="${ROOT}$3" "${work}/${name}" 2> /dev/null
+    # The system's own files can't be changed, so the repainted one is laid over
+    # it, like a sheet of paper. It is gone again after a restart.
+    mount --bind "${work}/${name}" "${ROOT}$3"
+}
+
+apply() {
+    local color="" entry path
+    [ -r "${FILE}" ] && read -r color < "${FILE}"
+    color="${color#\#}"
+    color="${color^^}"
+    is_color "${color}" || color="${STANDARD}"
+
+    # Uncover the real pictures first, so that a new color is painted on those
+    # and not on the last color.
+    for entry in "${PICTURES[@]}"; do
+        path="${ROOT}${entry#* }"
+        while mountpoint -q "${path}"; do umount "${path}" || break; done
+    done
+    rm -rf "${RUN}"
+    "${ROOT}/usr/libexec/miracleos-accent-theme" "${color}"
+    [ "${color}" = "${STANDARD}" ] && return 0
+    for entry in "${PICTURES[@]}"; do
+        one_picture "${color}" "${entry%% *}" "${entry#* }" ||
+            echo "miracleos-accent: ${entry#* } keeps the standard color" >&2
+    done
+    return 0
+}
+
+tell_start_menu() { # tell_start_menu RRGGBB, or nothing for the standard color
+    [ -d "${GRUBENV%/*}" ] || return 1
+    if [ -n "${1:-}" ]; then
+        grub2-editenv "${GRUBENV}" set "miracle_accent=miracleos.accent=$1"
+    elif [ -e "${GRUBENV}" ]; then
+        grub2-editenv "${GRUBENV}" unset miracle_accent
+    fi
+}
+
+repaint_now() {
+    if [ -n "${ROOT}" ]; then apply; else systemctl restart miracleos-accent.service; fi
+}
+
+case "${1:-}" in
+    set)
+        color="${2:-}"
+        color="${color#\#}"
+        color="${color^^}"
+        is_color "${color}" || fail "'${2:-}' is not a color. Write it like #19B5A5."
+        mkdir -p "${FILE%/*}" && printf '#%s\n' "${color}" > "${FILE}.new" && mv "${FILE}.new" "${FILE}" ||
+            fail "could not write ${FILE}"
+        [ "${color}" = "${STANDARD}" ] && color=""
+        ;;
+    reset)
+        rm -f "${FILE}" || fail "could not remove ${FILE}"
+        color=""
+        ;;
+    apply)
+        apply
+        exit 0
+        ;;
+    *) fail "use: set RRGGBB, reset or apply" ;;
+esac
+
+repaint_now || echo "miracleos-accent: the login and shutdown screens follow after a restart" >&2
+tell_start_menu "${color}" || fail "the start menu could not be told, so the startup animation keeps its old color"

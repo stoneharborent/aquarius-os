@@ -1,0 +1,13 @@
+# Inside the boot ramdisk only: repaint the startup animation in the accent
+# color, just before the boot screen appears. Runs only when a color was chosen.
+[Unit]
+Description=Paint the startup animation in the accent color
+DefaultDependencies=no
+ConditionKernelCommandLine=miracleos.accent
+Before=plymouth-start.service
+
+[Service]
+Type=oneshot
+# The "-": whatever happens here, the computer starts.
+ExecStart=-/usr/libexec/miracleos-accent-theme --boot
+TimeoutStartSec=10s

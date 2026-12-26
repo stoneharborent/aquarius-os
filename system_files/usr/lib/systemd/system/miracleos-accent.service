@@ -1,0 +1,16 @@
+# The accent color on the login screen, the About page and the shutdown
+# animation. See /usr/libexec/miracleos-accent-root for the whole story.
+# With no color chosen it does nothing. `aq accent` restarts it after a change.
+# It has no ExecStop on purpose: that would throw the repainted shutdown
+# animation away in the very moment it is needed.
+[Unit]
+Description=Paint the login and shutdown screens in the accent color
+Before=display-manager.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/miracleos-accent-root apply
+TimeoutStartSec=20s
+
+[Install]
+WantedBy=graphical.target

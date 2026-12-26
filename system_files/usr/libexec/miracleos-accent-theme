@@ -1,0 +1,70 @@
+#!/usr/bin/bash
+# ==============================================================================
+# miracleos-accent-theme: the startup and shutdown animation in the accent color
+# ==============================================================================
+# PLAIN ENGLISH
+#
+# The boot screen (Plymouth) looks for its pictures in /run/plymouth/themes
+# before it looks in the system's own folder. /run is memory: it is empty at
+# every start. So nothing in the system is changed here. When the accent is not
+# the standard one, a repainted copy is put in /run and Plymouth picks that up.
+# If anything at all goes wrong there is no copy, and the boot screen appears in
+# the standard teal.
+#
+#   miracleos-accent-theme --boot    in the boot ramdisk: the color comes from the
+#                                    kernel option miracleos.accent=RRGGBB
+#   miracleos-accent-theme RRGGBB    on the running system, for the shutdown
+#   miracleos-accent-theme --clear   back to the standard pictures
+#
+# In the ramdisk only the startup pictures have maps, so only those are repainted
+# while somebody is waiting; the shutdown ones follow later (miracleos-accent.service).
+# ==============================================================================
+set -u
+
+ROOT="${MIRACLEOS_ACCENT_ROOT:-}" # only the tests set this
+THEME="/usr/share/plymouth/themes/aquarius"
+MAPS="/usr/share/miracleos/accent/plymouth"
+OUT="/run/plymouth/themes/aquarius"
+NEW="/run/plymouth/themes/.aquarius-new"
+STANDARD="19B5A5"
+
+case "${1:-}" in
+    --boot)
+        color=""
+        read -ra words < "${ROOT}/proc/cmdline" || true
+        for word in "${words[@]}"; do
+            case "${word}" in miracleos.accent=*) color="${word#*=}" ;; esac
+        done
+        ;;
+    --clear) color="${STANDARD}" ;;
+    *) color="${1:-}" ;;
+esac
+
+if ! [[ "${color}" =~ ^[0-9A-Fa-f]{6}$ ]]; then
+    echo "miracleos-accent-theme: '${color}' is not a color, keeping the standard one"
+    color="${STANDARD}"
+fi
+
+rm -rf "${ROOT}${NEW}"
+if [ "${color^^}" = "${STANDARD}" ]; then
+    rm -rf "${ROOT}${OUT}"
+    exit 0
+fi
+
+build() {
+    mkdir -p "${ROOT}${NEW}" &&
+        cp "${ROOT}${THEME}"/* "${ROOT}${NEW}/" &&
+        "${ROOT}/usr/libexec/accent-paint" "${color}" "${ROOT}${THEME}" "${ROOT}${MAPS}" "${ROOT}${NEW}" &&
+        sed -i "s#${THEME}#${OUT}#" "${ROOT}${NEW}/aquarius.plymouth" &&
+        { chcon -R --reference="${ROOT}${THEME}" "${ROOT}${NEW}" 2> /dev/null || true; } &&
+        rm -rf "${ROOT}${OUT}" &&
+        mv "${ROOT}${NEW}" "${ROOT}${OUT}"
+}
+
+if build; then
+    echo "miracleos-accent-theme: the animation is painted in #${color^^}"
+else
+    rm -rf "${ROOT}${NEW}" "${ROOT}${OUT}"
+    echo "miracleos-accent-theme: could not repaint, keeping the standard color"
+fi
+exit 0

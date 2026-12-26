@@ -305,8 +305,9 @@ export function shutFrame(size = FRAME_W, t = 0, { showWord = true } = {}) {
 // TRANSPARENT on purpose: the boot screen paints its own Midnight ground behind
 // these pictures, so a background baked into them would show up as a rectangle
 // around the mark.
+let ground = 'transparent';
 const page = (svg) => `<!doctype html><meta charset="utf-8">
-<style>html,body{margin:0;padding:0;overflow:hidden;background:transparent}</style>
+<style>html,body{margin:0;padding:0;overflow:hidden;background:${ground}}</style>
 ${svg}
 `;
 
@@ -332,6 +333,21 @@ function main() {
     console.error(`pour.mjs: --size ${opt('--size')} is not a whole number of pixels between 32 and 2048.`);
     process.exit(1);
   }
+
+  // --accent-map draws the same frames as MAPS instead: how much of the accent is
+  // in every dot. Red is its upper shade, green its lower shade, everything else
+  // is black. build_files/accent-paint.c uses them to repaint the finished pictures
+  // when somebody picks another accent. Same shapes, same numbers, so a map can
+  // never disagree with its picture.
+  if (args.includes('--accent-map')) {
+    M.ice = ['#000', '#000'];
+    M.ink = '#000';
+    M.accent = ['#F00', '#0F0'];
+    ground = '#000';
+  }
+  // --accent-shades top,bottom draws the frames in two other shades. Only the
+  // test uses it, to compare a repainted frame with one drawn that way.
+  if (args.includes('--accent-shades')) M.accent = opt('--accent-shades').split(',');
 
   mkdirSync(out, { recursive: true });
   let written = 0;

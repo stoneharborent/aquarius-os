@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC
+ "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<!--
+  Choosing the accent color of the startup, login and shutdown screens.
+
+  "yes" without a password for whoever sits at the screen, because it is only a
+  color: the helper takes six hexadecimal digits, refuses everything else, and
+  writes one line in /etc/miracleos/accent and one in the start menu's notes.
+  Picking a color in Settings should not ask for a password. Over SSH, or from a
+  session that has been switched away from, the answer is no.
+-->
+<policyconfig>
+
+  <vendor>MiracleOS</vendor>
+  <vendor_url>https://github.com/stoneharborent</vendor_url>
+
+  <action id="org.miracleos.accent.set">
+    <description>Change the accent color of the startup and login screens</description>
+    <message>Authentication is required to change the accent color of the startup and login screens</message>
+    <icon_name>preferences-desktop-theme</icon_name>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/miracleos-accent-root</annotate>
+  </action>
+
+</policyconfig>

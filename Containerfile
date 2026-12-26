@@ -298,6 +298,12 @@ RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     XREMAP_VERSION="${XREMAP_VERSION}" XREMAP_COMMIT="${XREMAP_COMMIT}" \
     /ctx/build_files/74-xremap-build.sh
 
+# The accent color's painter: one small C program, compiled here for the same
+# reason. See build_files/79-accent-paint-build.sh.
+FROM quay.io/fedora/fedora:${FEDORA_VERSION} AS accent-build
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    /ctx/build_files/79-accent-paint-build.sh
+
 # ------------------------------------------------------------------------------
 # ⚠️ THE kcm-build WORKSHOP IS GONE (2026-10-19)
 # ------------------------------------------------------------------------------
@@ -1063,6 +1069,7 @@ RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
 #    no longer exists — an image that builds, publishes, and then will not start.
 #    The file's own header explains it at length.
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    --mount=type=bind,from=accent-build,source=/out,target=/ctx-accent \
     --mount=type=cache,dst=/var/cache/libdnf5 \
     /ctx/build_files/80-boot-branding.sh
 

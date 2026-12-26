@@ -56,6 +56,12 @@ FROM quay.io/fedora/fedora:${FEDORA_VERSION} AS dictate-build
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     /ctx/build_files/73-mac-dictate-build.sh
 
+# The accent color's painter: one small C program, compiled here for the same
+# reason. See build_files/79-accent-paint-build.sh.
+FROM quay.io/fedora/fedora:${FEDORA_VERSION} AS accent-build
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    /ctx/build_files/79-accent-paint-build.sh
+
 # ------------------------------------------------------------------------------
 # The image
 # ------------------------------------------------------------------------------
@@ -162,6 +168,7 @@ RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     /ctx/build_files/88-mac-trim.sh
 
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    --mount=type=bind,from=accent-build,source=/out,target=/ctx-accent \
     --mount=type=cache,dst=/var/cache/libdnf5 \
     /ctx/build_files/80-boot-branding.sh
 
