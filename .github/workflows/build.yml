@@ -2182,6 +2182,7 @@ jobs:
           want org.gnome.desktop.sound theme-name "'freedesktop'"
           want org.gnome.desktop.sound event-sounds "true"
           want org.gnome.desktop.background picture-options "'zoom'"
+          want org.gnome.desktop.notifications show-in-lock-screen "false"
           want org.gnome.shell.extensions.dash-to-dock dock-position "'BOTTOM'"
           # The handheld's dock slides away when a window covers it (2026-10-04,
           # handheld_files/usr/share/glib-2.0/schemas/zz1-aquarius-90-handheld).

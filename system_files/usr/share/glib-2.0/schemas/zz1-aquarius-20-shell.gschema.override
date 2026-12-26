@@ -7,6 +7,7 @@
 #
 # This file holds the two GNOME Shell settings that decide what the desktop is
 # actually made of.
+# At the end is one more: what the lock screen may show.
 # ==============================================================================
 
 [org.gnome.shell]
@@ -206,3 +207,22 @@ favorite-apps=['org.gnome.Nautilus.desktop', 'aquarius-davinci-resolve.desktop',
 # Neither is even installed here — they are listed so that "why is there no
 # blur?" has an answer in the same file as the decision.
 enabled-extensions=['aquarius-keys@stoneharborent.github.io', 'dash-to-dock@micxgx.gmail.com', 'appindicatorsupport@rgcjonas.gmail.com', 'caffeine@patapon.info', 'gsconnect@andyholmes.github.io']
+
+# ------------------------------------------------------------------------------
+# The lock screen shows no notifications (Royce, 2026-12-25)
+# ------------------------------------------------------------------------------
+# With this on (GNOME's own default), a notification nobody has read yet puts a
+# bar at the bottom of the lock screen: the app's name, an icon, and nothing
+# else. For AquariusOS's own messages that was a bare "AquariusOS" beside a
+# stand-in gear, because GNOME has no app to match them to.
+#
+# Nothing is lost: the message is still in the list under the clock after you
+# unlock. Music controls still appear on the lock screen.
+#
+# It covers EVERY app, not just ours. GNOME can only make an exception for
+# messages tied to an app, and tying ours to one makes GNOME throw them away as
+# soon as notify-send finishes.
+#
+# To bring them back: Settings, Notifications, "Lock Screen Notifications".
+[org.gnome.desktop.notifications]
+show-in-lock-screen=false

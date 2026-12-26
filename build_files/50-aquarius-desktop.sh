@@ -1108,6 +1108,7 @@ if aq_have gsettings; then
     want org.gnome.desktop.interface font-name "'Inter 11'"
     want org.gnome.desktop.interface monospace-font-name "'JetBrains Mono 10'"
     want org.gnome.desktop.background picture-options "'zoom'"
+    want org.gnome.desktop.notifications show-in-lock-screen "false"
     want org.gnome.shell.extensions.dash-to-dock dock-position "'BOTTOM'"
     want org.gnome.shell.extensions.dash-to-dock dock-fixed "true"
     want org.gnome.shell.extensions.dash-to-dock intellihide "false"
