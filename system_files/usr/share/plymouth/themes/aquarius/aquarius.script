@@ -93,7 +93,7 @@ WIND_FRAMES  = 57;      # the wind: 1.9 seconds
 # still showing the motherboard's logo. A big screen takes a second or two to
 # switch over after the machine starts drawing, and by the time the picture
 # arrived the pour was over and only the held mark was left. So at boot the
-# screen stays plain navy for this long, then the star arrives. Shutdown is not
+# screen stays black for this long, then the star arrives. Shutdown is not
 # delayed: the screen is already awake. (The login screen is also held back
 # until the pour has finished — see aquarius-boot-hold.service.)
 # Raised from 45 (1.5 s) to 120 (4.0 s) on 2026-10-03: on the bench PC the
@@ -113,7 +113,7 @@ BOX_HEIGHT = 48;
 # Turning a colour into the numbers Plymouth wants
 # ------------------------------------------------------------------------------
 # Colours everywhere else in this project are written as six hex digits —
-# #0B1220. Plymouth instead wants each of red, green and blue as a number
+# #DCE9F4. Plymouth instead wants each of red, green and blue as a number
 # between 0 and 1.
 #
 # So `channel` does the conversion: hand it the 0-to-255 value of one part of a
@@ -129,16 +129,18 @@ fun channel (value_out_of_255)
     return (value_out_of_255 + 0.5) / 255;
   }
 
-# The Midnight palette, from branding/tokens.md. The boot screen is a dark
-# screen, so it uses the same colours the desktop shows in dark mode — which is
-# why the machine does not change colour between starting up and being started.
-# Never pick one of these by eye.
+# The colours, from branding/tokens.md. Never pick one of these by eye.
 #
-#   bg        #0B1220 = 11, 18, 32     the ground, edge to edge
+# The ground is PURE BLACK, asked for by Royce on 2026-12-26. Before this screen
+# comes up the computer shows nothing but black, so on black nobody can see where
+# the one ends and the other begins: the star simply appears. The words are the
+# Midnight ones, the same the desktop uses in dark mode.
+#
+#   ground    #000000 = 0, 0, 0        the ground, edge to edge
 #   ink       #DCE9F4 = 220, 233, 244  headings
 #   inkSoft   #93A7BC = 147, 167, 188  ordinary lines of explanation
 #   inkMute   #5C6E82 = 92, 110, 130   the percentage, and anything quieter still
-BG_RED    = channel(11);   BG_GREEN    = channel(18);   BG_BLUE    = channel(32);
+BG_RED    = channel(0);    BG_GREEN    = channel(0);    BG_BLUE    = channel(0);
 INK_RED   = channel(220);  INK_GREEN   = channel(233);  INK_BLUE   = channel(244);
 SOFT_RED  = channel(147);  SOFT_GREEN  = channel(167);  SOFT_BLUE  = channel(188);
 MUTE_RED  = channel(92);   MUTE_GREEN  = channel(110);  MUTE_BLUE  = channel(130);
@@ -186,7 +188,7 @@ shake_offset[6] =  0;
 # ==============================================================================
 # 2. THE GROUND
 # ==============================================================================
-# A flat Midnight fill over the whole screen, painted before anything else and
+# A flat black fill over the whole screen, painted before anything else and
 # on every frame. Setting the top and the bottom to the same colour is how you
 # ask for a flat fill rather than a gradient; the design's boot screen is flat.
 #
@@ -379,7 +381,7 @@ fun step_animation ()
         return;
       }
 
-    # The wait before the pour: nothing on screen but the navy, so the first
+    # The wait before the pour: nothing on screen but black, so the first
     # thing the person sees is the star arriving, not a frozen first frame.
     # BOOT_DELAY is explained beside BOOT_FRAMES at the top.
     if (animation.waited < BOOT_DELAY)

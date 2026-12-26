@@ -123,6 +123,10 @@ ink, and the accent turned up so it still reads.
 | `success` / `warn` / `danger` | `#5FC9B0` / `#E0A35A` / `#E07B7B` | |
 | `line-gradient` | `linear-gradient(90deg,#00BFFF,#9B82FF)` | |
 
+**The one screen that is not Midnight `bg`:** the startup and shutdown screen is pure
+black, `#000000`. The computer shows black before it, so on black the star appears
+without an edge to be seen. Its words still use the Midnight inks.
+
 ### If you are holding an older name
 
 The retired Starlight palette used different names. They map like this, and nothing new

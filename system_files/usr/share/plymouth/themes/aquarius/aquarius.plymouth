@@ -124,7 +124,7 @@ ScriptFile=/usr/share/plymouth/themes/aquarius/aquarius.script
 # picture and has no code to draw it. Verified by reading the plug-in's own
 # source for the Plymouth version this image ships (24.004.60): the only two
 # settings it reads out of this file are the two above. Our script paints its own
-# flat Midnight ground over the whole screen on every single frame, so there is
+# flat black ground over the whole screen on every single frame, so there is
 # nothing for a badge to show through.
 #
 # So the badge is gone by construction here, rather than by remembering to switch

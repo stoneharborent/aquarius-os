@@ -66,14 +66,15 @@ import { join } from 'node:path';
 import { outlineText } from './icons/outline.mjs';
 
 // ------------------------------------------------------------------------------
-// The colours — the ground and the word are Midnight, from branding/tokens.md;
+// The colours — the ground is black and the word is Midnight, from branding/tokens.md;
 // the two halves are the mark's own, from branding/logo-midnight.svg
 // ------------------------------------------------------------------------------
 // The boot screen is a dark screen, so it uses the Midnight half of the palette,
 // the same one the desktop shows in dark mode. Never pick one of these by eye:
 // copy it out of tokens.md.
 export const M = {
-  bg: '#0B1220',        // the ground the boot screen is painted on
+  bg: '#000000',        // the ground the boot screen is painted on: pure black,
+                        // like the screen before it (see tokens.md)
   ice: ['#F4FBFE', '#8FC0D6'],     // the left half, top to bottom
   accent: ['#69D9CA', '#04897C'],  // the right half, top to bottom: the accent
                                    // colour (#19B5A5), lighter and deeper
@@ -220,7 +221,7 @@ export function shutFrame(size = FRAME_W, t = 0, { showWord = true } = {}) {
 // Writing one page per frame, ready to be photographed
 // ==============================================================================
 // Each page holds one frame and nothing else. The background is left
-// TRANSPARENT on purpose: the boot screen paints its own Midnight ground behind
+// TRANSPARENT on purpose: the boot screen paints its own black ground behind
 // these pictures, so a background baked into them would show up as a rectangle
 // around the mark.
 const page = (svg) => `<!doctype html><meta charset="utf-8">
