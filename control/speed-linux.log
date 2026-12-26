@@ -1,0 +1,7 @@
+HELLO linux/arm64 page size 4096
+SPEED calls 338 ms
+SPEED sort 256 ms
+SPEED maths 627 ms
+SPEED sha256 210 ms
+SPEED threads 96 ms
+DONE

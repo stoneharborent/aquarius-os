@@ -1,0 +1,3 @@
+HELLO darwin/arm64 page size 16384
+SPEED calls 2584 ms
+scion: unsupported arm64 instruction d53be042 at pc=10007796c

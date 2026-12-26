@@ -1,0 +1,9 @@
+Scion doctor
+
+[ok] Linux 7.0.0-1020-azure (aarch64)
+[ok] Scion's libraries are next to scion (/mnt/t/scion)
+[ok] GPU: llvmpipe (LLVM 20.1.2, 128 bits) (Vulkan 1.4)
+[ok] Metal: scion-metal.so
+[ok] Metal: scion-msl.so
+
+Scion is ready. [--] lines only matter for what they say.

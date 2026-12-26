@@ -1,0 +1,42 @@
+INFO kernel 7.0.0-1020-azure, page size 4096
+RESULT|doctor|OK|exit 0;  Scion is ready. [--] lines only matter for what they say. 
+Scion doctor
+
+[ok] Linux 7.0.0-1020-azure (aarch64)
+[ok] Scion's libraries are next to scion (/mnt/t/scion)
+[ok] GPU: llvmpipe (LLVM 20.1.2, 128 bits) (Vulkan 1.4)
+[ok] Metal: scion-metal.so
+[ok] Metal: scion-msl.so
+
+Scion is ready. [--] lines only matter for what they say.
+RESULT|speed-linux|OK|exit 0; SPEED threads 96 ms DONE 
+LINUX SPEED calls 338 ms
+LINUX SPEED sort 256 ms
+LINUX SPEED maths 627 ms
+LINUX SPEED sha256 210 ms
+LINUX SPEED threads 96 ms
+RESULT|speed-mac|FAIL|exit 126; HELLO darwin/arm64 page size 16384 SPEED calls 2584 ms scion: unsupported arm64 instruction d53be042 at pc=10007796c 
+MAC   HELLO darwin/arm64 page size 16384
+MAC   SPEED calls 2584 ms
+RESULT|esbuild|OK|exit 0; const a=3;console.log("x3"); 
+RESULT|biome|OK|exit 0; Version: 2.6.12  
+RESULT|app-Audacity|FAIL|exit 70 after 1 s; scion: too many images with thread-local variables 
+RESULT|app-CotEditor|FAIL|exit 23 after 0 s; 
+RESULT|app-HandBrake|FAIL|exit 134 after 0 s;      100653b20 /System/Library/Frameworks/Foundation.framework/Versions/A/Foundation+0x13b20 _CFAttributedStringEndEditing+0x3064      1003e5c3c /System/Library/Frameworks/AppKit.framework/Versions/C/AppKit+0x45c3c _mw_nib_init_view+0x2830      1003e6500 /System/Library/Frameworks/AppKit.framework/Versions/C/AppKit+0x46500 _mw_load_main_nib+0xc4      1003a74cc /System/Library/Frameworks/AppKit.framework/Versions/C/Ap
+RESULT|app-HexFiend|OK|21 s; APP OK: 1 visible windows "Untitled"; documents: 1, Untitled 
+RESULT|app-IINA|FAIL|exit 1 after 0 s; 
+RESULT|app-Itsycal|OK|21 s; APP OK: 0 visible windows; documents: 0; icons: 1 (601 pixels) 
+RESULT|app-Kap|FAIL|exit 139 after 0 s; scion: signal 11 (pc=107f52c28 addr=d65f03c0d4000289) 
+RESULT|app-KeepingYouAwake|OK|20 s; APP OK: 0 visible windows; documents: 0; icons: 1 (129 pixels) 
+RESULT|app-Keka|FAIL|exit 139 after 0 s; scion: signal 11 (pc=100530c58 addr=d65f03c0d4000221) 
+RESULT|app-KeyCastr|FAIL|exit 0 after 0 s; 2026-12-26 18:08:11.652 KeyCastr[5191:1448] Could not load ._KCDefaultVisualizer.kcplugin from /mnt/t/apps/KeyCastr/KeyCastr.app/Contents/PlugIns 2026-12-26 18:08:11.654 KeyCastr[5191:1448] Could not load ._Minimal.kcplugin from /mnt/t/apps/KeyCastr/KeyCastr.app/Contents/PlugIns 2026-12-26 18:08:11.654 KeyCastr[5191:1448] Could not load ._Svelte.kcplugin from /mnt/t/apps/KeyCastr/KeyCastr.app/Contents/PlugIns 
+RESULT|app-LosslessCut|FAIL|exit 139 after 0 s; scion: signal 11 (pc=10bca2c28 addr=d65f03c0d4000289) 
+RESULT|app-MacDown|FAIL|exit 70 after 0 s; scion: "/mnt/t/apps/MacDown/MacDown.app/Contents/MacOS/MacDown" cannot run here: no arm64 Mach-O slice (an ARM machine runs Apple Silicon programs, not Intel-only ones). 
+RESULT|app-Maccy|OK|22 s; APP OK: 0 visible windows; documents: 0; icons: 1 (316 pixels) 
+RESULT|app-MarkEdit|FAIL|exit 139 after 0 s; scion: signal 11 (pc=100592c28 addr=d65f03c0d4000289) 
+RESULT|app-OBS|FAIL|exit 0 after 0 s; 
+RESULT|app-Rectangle|OK|20 s; APP OK: 1 visible windows ""; documents: 0; icons: 1 (122 pixels) 
+RESULT|app-SequelAce|FAIL|exit 139 after 1 s; scion: signal 11 (pc=100e72c28 addr=d65f03c0d4000289) 
+RESULT|app-Stats|FAIL|exit 139 after 0 s; scion: signal 11 (pc=100562c28 addr=d65f03c0d4000289) 
+RESULT|app-Subler|FAIL|exit 70 after 0 s; scion: "/mnt/t/apps/Subler/__MACOSX/Subler.app" has no program inside (Contents/MacOS is missing or empty). Is the app complete? 
+ALL TESTS RAN
