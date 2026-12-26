@@ -15,7 +15,7 @@
 #   5. Nonsense from the kernel options or from a person is refused, and never
 #      stops the start.
 #   6. A broken picture means the standard teal, not half a theme.
-#   7. The start menu is told, and forgets again.
+#   7. The start menu is told, and forgets again, also when /boot is read-only.
 #
 # HOW TO RUN IT
 #   ./tests/test-accent.sh       (the repo's copy; needs gcc, libpng, python3-pil)
@@ -162,6 +162,24 @@ t "  no second theme" no_theme
 "${MAIN}" set 4B8DF8 > /dev/null 2>&1
 t "reset" "${MAIN}" reset
 t "  nothing is left" sh -c "[ ! -e '${R}/etc/miracleos/accent' ] && ! grep -q miracle_accent '${ENVFILE}'"
+
+# On a running system /boot can be read-only. Needs an administrator who may
+# mount, so inside an image build this part says that it did not run.
+ADMIN=()
+[ "$(id -u)" = 0 ] || ADMIN=(sudo -n)
+if "${ADMIN[@]}" mount -t tmpfs -o mode=755 none "${R}/boot" 2> /dev/null; then
+    trap '"${ADMIN[@]}" umount "${R}/boot"; "${ADMIN[@]}" rm -rf "${W}"' EXIT
+    "${ADMIN[@]}" mkdir "${R}/boot/grub2"
+    "${ADMIN[@]}" mount -o remount,ro "${R}/boot"
+    as_admin() { "${ADMIN[@]}" env "MIRACLEOS_ACCENT_ROOT=${R}" "${MAIN}" "$@"; }
+    t "a read-only /boot: set" as_admin set F4743B
+    t "  the start menu knows it" grep -qx 'miracle_accent=miracleos.accent=F4743B' "${ENVFILE}"
+    t "  /boot is still read-only" sh -c "! ${ADMIN[*]} touch '${R}/boot/x'"
+    t "  reset" as_admin reset
+    t "  the start menu forgets the color" sh -c "! grep -q miracle_accent '${ENVFILE}'"
+else
+    echo "  --   a read-only /boot can't be tried here (mounting is not allowed)"
+fi
 
 if [ "${FAILS}" -gt 0 ]; then
     echo "${FAILS} accent checks failed."

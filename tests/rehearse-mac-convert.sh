@@ -113,7 +113,12 @@ echo "== A small test program for the first start"
 NEW="$(find "${MNT}/ostree/deploy/default/deploy" -mindepth 1 -maxdepth 1 -type d -name '*.0')"
 cat > "${NEW}/etc/aquarius-rehearsal.sh" << 'INSIDE'
 #!/usr/bin/bash
-t() { if "${@:2}" > /dev/null 2>&1; then echo "REHEARSAL OK   $1"; else echo "REHEARSAL FAIL $1"; fi; }
+t() {
+    if "${@:2}" > /run/rehearsal-said 2>&1; then echo "REHEARSAL OK   $1"; else
+        echo "REHEARSAL FAIL $1"
+        tail -n 5 /run/rehearsal-said | sed 's/^/REHEARSAL LOG    it said: /'
+    fi
+}
 t "it is MiracleOS"            grep -q '^NAME="MiracleOS"$' /etc/os-release
 t "it started as an image"      test -e /run/ostree-booted
 t "bootc knows what is running" bootc status
@@ -142,6 +147,8 @@ t "Plymouth took the repainted one"         grep -q 'Theme is /run/plymouth/them
 t "the shutdown animation is repainted"     sh -c "! cmp -s $R/shutdown-0001.png $S/shutdown-0001.png || ! cmp -s $R/hold.png $S/hold.png"
 t "the login screen's logo is repainted"    mountpoint -q "$W"
 t "the login screen may read it"            sh -c "ls -Z $W | grep -q usr_t"
+grep -a 'Theme ' /run/plymouth-debug.log | sort -u | sed 's/^/REHEARSAL LOG  /'
+findmnt -n /boot | sed 's/^/REHEARSAL LOG  /'
 journalctl -b --no-pager -o short-monotonic -u miracleos-accent-boot.service -u plymouth-start.service -u miracleos-accent.service | sed 's/^/REHEARSAL LOG  /'
 t "going back to teal works"                aq accent reset
 t "the start menu forgot the color"         sh -c '! grub2-editenv list | grep -q miracle_accent'
@@ -176,7 +183,9 @@ mkdir -p "${NEW}/etc/miracleos"
 echo '#F4743B' > "${NEW}/etc/miracleos/accent"
 grub-editenv "${MNT}/boot/grub2/grubenv" set miracle_accent=miracleos.accent=F4743B
 # Show the start on the virtual computer's text line instead of a screen.
-sed -i '/^options /{s/ quiet//;s/ rhgb//;s/ splash//;s/$/ earlycon=pl011,0x9000000 console=ttyAMA0 systemd.show_status=1 systemd.default_device_timeout_sec=300 systemd.journald.forward_to_console=1 plymouth.debug=file:\/run\/plymouth-debug.log/}' "${MNT}"/boot/loader/entries/*.conf
+# Plymouth writes its log line by line ("stream"). With "file" it only writes it
+# when it stops, and by then it may not be allowed to.
+sed -i '/^options /{s/ quiet//;s/ rhgb//;s/ splash//;s/$/ earlycon=pl011,0x9000000 console=ttyAMA0 systemd.show_status=1 systemd.default_device_timeout_sec=300 systemd.journald.forward_to_console=1 plymouth.debug=stream:\/run\/plymouth-debug.log/}' "${MNT}"/boot/loader/entries/*.conf
 cat "${MNT}"/boot/loader/entries/*.conf
 umount -R "${MNT}"
 losetup -d "${LOOP}"

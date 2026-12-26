@@ -107,12 +107,26 @@ apply() {
     return 0
 }
 
+start_menu_notes() { # start_menu_notes set NAME=VALUE | unset NAME
+    if [ -w "${GRUBENV%/*}" ]; then
+        grub2-editenv "${GRUBENV}" "$@"
+        return
+    fi
+    # On a running MiracleOS /boot can be read-only. Make it writable for this one
+    # command, where only this command can see it. For everybody else it stays
+    # read-only. ostree does the same when it writes a new start menu entry.
+    # shellcheck disable=SC2016
+    unshare --mount --propagation private bash -c \
+        'mount -o remount,rw "$1" && exec grub2-editenv "${@:2}"' bash \
+        "$(findmnt -n -o TARGET -T "${GRUBENV%/*}")" "${GRUBENV}" "$@"
+}
+
 tell_start_menu() { # tell_start_menu RRGGBB, or nothing for the standard color
     [ -d "${GRUBENV%/*}" ] || return 1
     if [ -n "${1:-}" ]; then
-        grub2-editenv "${GRUBENV}" set "miracle_accent=miracleos.accent=$1"
+        start_menu_notes set "miracle_accent=miracleos.accent=$1"
     elif [ -e "${GRUBENV}" ]; then
-        grub2-editenv "${GRUBENV}" unset miracle_accent
+        start_menu_notes unset miracle_accent
     fi
 }
 
