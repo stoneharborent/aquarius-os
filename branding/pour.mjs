@@ -8,12 +8,12 @@
 //
 // Two stories, and this file draws both:
 //
-//   THE POUR (starting up).  The MiracleOS mark is two peaks that cross into an
-//     M, and they are POURED. Two thin streams, one ice and one orange, fall
-//     from above the screen onto the two points; both sides of each peak then
-//     run downward from its point like water in two channels; the two sheets
-//     turn to glass where they cross; and the word "MiracleOS" fades in
-//     underneath. Two and a bit seconds, and then it stops and holds still
+//   THE POUR (starting up).  The MiracleOS mark is two peaks that stand on one
+//     shared foot and make an M, and they are POURED. Two thin streams, one ice
+//     and one in the accent colour, fall from above the screen onto the two
+//     points; both sides of each peak then run downward from its point like
+//     water in two channels, and the two inner ones meet at the shared foot;
+//     and the word "MiracleOS" fades in underneath. Two and a bit seconds, and then it stops and holds still
 //     until the login screen takes over.
 //
 //   THE WIND (shutting down).  The opposite. The word fades out first, then the
@@ -75,7 +75,8 @@ import { outlineText } from './icons/outline.mjs';
 export const M = {
   bg: '#0B1220',        // the ground the boot screen is painted on
   ice: ['#F4FBFE', '#8FC0D6'],     // the left peak, top to bottom
-  orange: ['#FFB489', '#E8622A'],  // the right peak, top to bottom
+  accent: ['#69D9CA', '#04897C'],  // the right peak, top to bottom: the accent
+                                   // colour (#19B5A5), lighter and deeper
   ink: '#DCE9F4',       // the word "MiracleOS"
 };
 
@@ -89,16 +90,16 @@ export const M = {
 // Drawn as one continuous line it would have to fill from one foot, up, and
 // down again.
 const STROKE = 'stroke-width="17" stroke-linecap="round" stroke-linejoin="round" fill="none"';
-const PEAK_A = 34;                // where the left peak's point is, left to right
-const PEAK_B = 66;                // and the right peak's
+const PEAK_A = 30.5;              // where the left peak's point is, left to right
+const PEAK_B = 69.5;              // and the right peak's
 const TOP = 24;                   // how far down both points are
-const FOOT = 80;                  // and all four feet
-const SPREAD = 22;                // how far a foot is to the side of its point
-const LEG_LENGTH = 60.17;         // how long one side is: √(22² + 56²)
+const FOOT = 80;                  // and all the feet
+const SPREAD = 19.5;              // how far a foot is to the side of its point
+const LEG_LENGTH = 59.3;          // how long one side is: √(19.5² + 56²)
+const SEAM = 50;                  // the shared foot. Each colour stops here.
 const STREAM_TOP = -36;           // where the streams appear, near the picture's top edge.
                                   // They fade in from nothing there: the picture is
                                   // smaller than the screen, so a hard end would show.
-const GLASS = 0.62;               // how much of the ice sheet shows over the orange one
 
 // The mark is drawn on a grid of 100, and the frame is 64 wide. This shrinks the
 // mark and sets it down where the word underneath expects it.
@@ -157,11 +158,12 @@ const word = (opacity) =>
 // call their gradient "a" would end up sharing one gradient, and we do put many
 // frames on one page while checking them.
 const defs = (id) => `<defs>
-    <linearGradient id="a${id}" x1="20" y1="16" x2="50" y2="88" gradientUnits="userSpaceOnUse"><stop stop-color="${M.ice[0]}"/><stop offset="1" stop-color="${M.ice[1]}"/></linearGradient>
-    <linearGradient id="b${id}" x1="60" y1="16" x2="86" y2="88" gradientUnits="userSpaceOnUse"><stop stop-color="${M.orange[0]}"/><stop offset="1" stop-color="${M.orange[1]}"/></linearGradient>
+    <linearGradient id="a${id}" x1="20" y1="16" x2="44" y2="88" gradientUnits="userSpaceOnUse"><stop stop-color="${M.ice[0]}"/><stop offset="1" stop-color="${M.ice[1]}"/></linearGradient>
+    <linearGradient id="b${id}" x1="62" y1="16" x2="84" y2="88" gradientUnits="userSpaceOnUse"><stop stop-color="${M.accent[0]}"/><stop offset="1" stop-color="${M.accent[1]}"/></linearGradient>
     <linearGradient id="p${id}" x1="0" y1="${STREAM_TOP}" x2="0" y2="${TOP}" gradientUnits="userSpaceOnUse"><stop stop-color="${M.ice[0]}" stop-opacity="0"/><stop offset=".6" stop-color="${M.ice[0]}"/></linearGradient>
-    <linearGradient id="q${id}" x1="0" y1="${STREAM_TOP}" x2="0" y2="${TOP}" gradientUnits="userSpaceOnUse"><stop stop-color="${M.orange[0]}" stop-opacity="0"/><stop offset=".6" stop-color="${M.orange[0]}"/></linearGradient>
-    <filter id="g${id}" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="5"/></filter>
+    <linearGradient id="q${id}" x1="0" y1="${STREAM_TOP}" x2="0" y2="${TOP}" gradientUnits="userSpaceOnUse"><stop stop-color="${M.accent[0]}" stop-opacity="0"/><stop offset=".6" stop-color="${M.accent[0]}"/></linearGradient>
+    <clipPath id="r${id}"><path d="M${SEAM} -80H150V160H${SEAM}z"/></clipPath>
+    <filter id="g${id}" x="-40%" y="-40%" width="180%" height="180%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="5"/></filter>
   </defs>`;
 
 // One side of a peak, from its point down to a foot. `offset` slides the visible
@@ -171,14 +173,21 @@ const side = (peak, left, paint, offset) =>
   Math.abs(offset) >= LEG_LENGTH ? '' :
   `<path d="M${peak} ${TOP}L${peak + (left ? -SPREAD : SPREAD)} ${FOOT}" stroke="${paint}" ${STROKE} stroke-dasharray="${LEG_LENGTH} ${LEG_LENGTH * 2}" stroke-dashoffset="${offset.toFixed(2)}"/>`;
 
-// The whole mark, given how far along each of its four sides is. The ice sheet
-// goes down, the orange one over it, and then the ice one again, thinly: that is
-// what makes the crossing look like glass. The thin copy is faded as a GROUP, so
-// that its two sides do not show double where they meet at the point.
+// The whole mark, given how far along each of its four sides is. The two inner
+// sides end on the same foot, and each colour is cut off at the seam down the
+// middle of it: they meet, and neither covers the other. (The ice sheet reaches
+// half a unit under the accent one, so that no hairline shows between them.)
+//
+// While the accent side is not standing on the foot, because it has not arrived
+// yet or the wind has already taken it, the ice foot is let out to its full
+// round shape. Otherwise half a foot with a flat edge would be left on its own.
 const mark = (id, aL, aR, bL, bR) => {
   const ice = side(PEAK_A, true, `url(#a${id})`, aL) + side(PEAK_A, false, `url(#a${id})`, aR);
-  const orange = side(PEAK_B, true, `url(#b${id})`, bL) + side(PEAK_B, false, `url(#b${id})`, bR);
-  return `${ice}${orange}<g opacity="${GLASS}">${ice}</g>`;
+  const accent = side(PEAK_B, true, `url(#b${id})`, bL) + side(PEAK_B, false, `url(#b${id})`, bR);
+  const alone = clamp(Math.abs(bL) / 8.5);
+  const cut = (SEAM + 0.5 + 9 * alone).toFixed(2);
+  const left = `<clipPath id="l${id}"><path d="M-50 -80H${cut}V160H-50z"/></clipPath>`;
+  return `${left}<g clip-path="url(#l${id})">${ice}</g><g clip-path="url(#r${id})">${accent}</g>`;
 };
 
 const open = (size) =>
@@ -190,9 +199,9 @@ const open = (size) =>
 // `t` is the moment, 0 at the start and 1 at the end. What happens when:
 //
 //   0.00 – 0.15   the ice stream falls from above the screen onto its point
-//   0.08 – 0.23   the orange one follows
+//   0.08 – 0.23   the accent one follows
 //   0.15 – 0.63   both sides of the ice peak run downward from the point
-//   0.23 – 0.71   and both sides of the orange one
+//   0.23 – 0.71   and both sides of the accent one
 //   0.45 – 0.73   the streams thin away, their job done
 //   0.70 – 1.00   the word fades in underneath
 //
@@ -217,7 +226,7 @@ export function bootFrame(size = FRAME_W, t = 1, { showWord = true } = {}) {
     return { run, water, offset: LEG_LENGTH * (1 - run) };
   };
   const a = peak(PEAK_A, M.ice, 'p', 0);
-  const b = peak(PEAK_B, M.orange, 'q', 0.08);
+  const b = peak(PEAK_B, M.accent, 'q', 0.08);
   const drawn = mark(id, a.offset, a.offset, b.offset, b.offset);
 
   return `${open(size)}
@@ -253,8 +262,8 @@ export function shutFrame(size = FRAME_W, t = 0, { showWord = true } = {}) {
   const sides = [
     { peak: PEAK_A, left: true, start: 0.05, colour: M.ice[1] },
     { peak: PEAK_A, left: false, start: 0.14, colour: M.ice[1] },
-    { peak: PEAK_B, left: true, start: 0.23, colour: M.orange[1] },
-    { peak: PEAK_B, left: false, start: 0.32, colour: M.orange[1] },
+    { peak: PEAK_B, left: true, start: 0.23, colour: M.accent[1] },
+    { peak: PEAK_B, left: false, start: 0.32, colour: M.accent[1] },
   ].map((s) => {
     const gone = ease(clamp((t - s.start) / 0.35));
     // A left side is worn away from its foot up, a right one from the point down.

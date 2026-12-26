@@ -228,22 +228,30 @@ Four files live in this folder. All are 64×64 and scale to any size without goi
 | File | Use it when |
 |---|---|
 | `logo.svg` | You want the real mark, in colour, on a light background. **Same drawing as `logo-ice.svg`** — this is just the name the rest of the repo already asks for. |
-| `logo-ice.svg` | The mark for a light background: a dark sheet (`#14212A`) and an orange one (`#E8622A`). |
-| `logo-midnight.svg` | The mark for a dark background: an ice sheet (`#F4FBFE → #8FC0D6`) and an orange one (`#FFB489 → #E8622A`). |
+| `logo-ice.svg` | The mark for a light background: a dark peak (`#4C6A79 → #14212A`) and an accent one (`#019B8D → #066960`). |
+| `logo-midnight.svg` | The mark for a dark background: an ice peak (`#F4FBFE → #8FC0D6`) and an accent one (`#69D9CA → #04897C`). |
 | `logo-mono.svg` | You need one flat colour — a taskbar icon, a stamp, a watermark. It is drawn with `currentColor`, meaning **it takes on whatever text colour surrounds it**. |
 
-**Pick by the background, not by the mood.** The dark sheet of the light version vanishes on
-a dark panel, and the ice sheet of the dark version vanishes on white.
+**Pick by the background, not by the mood.** The dark peak of the light version vanishes on
+a dark panel, and the ice peak of the dark version vanishes on white.
 
 ### The mark — two peaks
 
-**Royce's choice, 2026-12-26.** The MiracleOS mark is two sheets of coloured glass that cross
-into an M. On a 100-wide grid, with a 17-unit round stroke:
+**Royce's choice, 2026-12-26.** The MiracleOS mark is two peaks that stand on one shared foot
+and make an M. They meet at the foot and do not cross: each keeps its own colour up to the seam
+in the middle. On a 100-wide grid, with a 17-unit round stroke, each cut off at 50:
 
 ```
-M12 80 L34 24 L56 80
-M44 80 L66 24 L88 80
+M11 80 L30.5 24 L50 80
+M50 80 L69.5 24 L89 80
 ```
+
+The logo files hold the same shape as a filled outline, so that every program draws the seam in
+the same way.
+
+**The right peak is the accent colour.** The standard accent is teal, `#19B5A5`. The peak runs
+from a lighter to a deeper shade of it. When a person picks another accent, this peak changes with
+it; the left one always stays ice (dark on a light background).
 
 It replaces the Aquarius "A" (`M14 54 L32 12 L50 54` with the wave across it). The "A" is still
 in two places that belong to the old look: the watermark in The Pour wallpapers, and the app

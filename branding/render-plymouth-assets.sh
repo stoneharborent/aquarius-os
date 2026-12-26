@@ -58,7 +58,7 @@
 #   box.png         the 420x48 rounded box you type a disk password into
 #   bullet.png      one dot, one per character you type
 #   bar-track.png   the empty progress bar on the "installing updates" screen
-#   bar-fill.png    the blue that fills it (the boot screen's own script
+#   bar-fill.png    the accent colour that fills it (the boot screen's own script
 #                   squeezes this one narrower to show how far along it is)
 #
 # ------------------------------------------------------------------------------
@@ -150,7 +150,7 @@ BAR_H=3
 SURFACE="#121C2E"       # Midnight `surface` — the inside of the password box
 HAIRLINE="rgba(220,243,255,.16)"  # the one-pixel line around it
 SURFACE_ALT="#1B2940"   # Midnight `surfaceAlt` — the empty part of the bar
-ACCENT="#00BFFF"        # Midnight `aquariusBlue` — the filled part
+ACCENT="#19B5A5"        # the accent colour, the same teal as the mark — the filled part
 INK="#DCE9F4"           # Midnight `ink` — the typed dots
 
 # Colours that have been RETIRED from the palette. No picture this script writes
