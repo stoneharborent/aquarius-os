@@ -1,15 +1,10 @@
-[scion] called a missing function: SecTaskCreateFromSelf
-[scion] called a missing function: pthread_mutexattr_setprotocol
-[scion] called a missing function: mach_continuous_time
-[scion] called a missing function: malloc_get_all_zones
-[scion] called a missing function: malloc_default_purgeable_zone
 scion: signal 5 (pc=10592c0e0 addr=10592c0e0)
   lr 10592c028 /mnt/t/apps/LosslessCut/LosslessCut 3.70.2-arm64/LosslessCut.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework+0x536c028 _ares_dns_rr_get_ttl+0x327254
   pc 10592c0e0 /mnt/t/apps/LosslessCut/LosslessCut 3.70.2-arm64/LosslessCut.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework+0x536c0e0 _ares_dns_rr_get_ttl+0x32730c
-     aae07647e62c ?
-     aae076480f38 ?
-     aae07648c9f0 ?
-     aae07648c760 ?
-     aae0764a328c ?
-     ff1e130657bc ?
-     ff1e130cba8c ?
+     ab4dc48ae6ac ?
+     ab4dc48b0fb8 ?
+     ab4dc48bca70 ?
+     ab4dc48bc7e0 ?
+     ab4dc48d236c ?
+     ff484d2257bc ?
+     ff484d28ba8c ?

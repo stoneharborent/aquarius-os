@@ -1,21 +1,20 @@
-2026-12-26 19:09:39.805 KeyCastr[5544:15a9] Could not load ._KCDefaultVisualizer.kcplugin from /mnt/t/apps/KeyCastr/KeyCastr.app/Contents/PlugIns
-2026-12-26 19:09:39.805 KeyCastr[5544:15a9] Could not load ._Minimal.kcplugin from /mnt/t/apps/KeyCastr/KeyCastr.app/Contents/PlugIns
-2026-12-26 19:09:39.805 KeyCastr[5544:15a9] Could not load ._Svelte.kcplugin from /mnt/t/apps/KeyCastr/KeyCastr.app/Contents/PlugIns
-[scion] called a missing function: _os_activity_initiate
-2026-12-26 19:09:39.833 KeyCastr[5544:15a9] *** Assertion failure in -[SRRecorderControlStyle recorderControlAppearanceDidChange:], SRRecorderControlStyle.m:1339
-*** Terminating app due to uncaught exception 'NSInternalInconsistencyException', reason: 'Missing image for bezel-normal-left!'
+2026-12-26 19:22:57.935 KeyCastr[5572:15c5] Could not load ._KCDefaultVisualizer.kcplugin from /mnt/t/apps/KeyCastr/KeyCastr.app/Contents/PlugIns
+2026-12-26 19:22:57.935 KeyCastr[5572:15c5] Could not load ._Minimal.kcplugin from /mnt/t/apps/KeyCastr/KeyCastr.app/Contents/PlugIns
+2026-12-26 19:22:57.935 KeyCastr[5572:15c5] Could not load ._Svelte.kcplugin from /mnt/t/apps/KeyCastr/KeyCastr.app/Contents/PlugIns
+[scion] called a missing function: os_trace_debug_enabled
+*** Terminating app due to uncaught exception 'NSInternalInconsistencyException', reason: 'Unable to find bundle with resources.'
 [scion] abort()
      100f95148 /usr/lib/libobjc.A.dylib+0x5148 _objc_exception_throw+0x1a0
      101234bf8 /usr/lib/libc++.1.dylib+0x84bf8 __ZSt13get_terminatev+0x1c
      101234260 /usr/lib/libc++.1.dylib+0x84260 ___cxa_get_exception_ptr+0x0
      101234240 /usr/lib/libc++.1.dylib+0x84240 ___cxa_throw+0x58
      100f95078 /usr/lib/libobjc.A.dylib+0x5078 _objc_exception_throw+0xd0
-     100cbc32c /System/Library/Frameworks/Foundation.framework/Versions/A/Foundation+0x5c32c _NSTemporaryDirectory+0x358
-     100cbc314 /System/Library/Frameworks/Foundation.framework/Versions/A/Foundation+0x5c314 _NSTemporaryDirectory+0x340
-     100cbc51c /System/Library/Frameworks/Foundation.framework/Versions/A/Foundation+0x5c51c _NSGetUncaughtExceptionHandler+0x130
-     1019b299c /mnt/t/apps/KeyCastr/KeyCastr.app/Contents/Frameworks/ShortcutRecorder.framework/Versions/A/ShortcutRecorder+0x2299c __SRQuartzEventHandler+0x3aa0
-     1019a825c /mnt/t/apps/KeyCastr/KeyCastr.app/Contents/Frameworks/ShortcutRecorder.framework/Versions/A/ShortcutRecorder+0x1825c _SRRecorderControlStyleComponentsLayoutDirectionToSystem+0x7d04
-     1019a76dc /mnt/t/apps/KeyCastr/KeyCastr.app/Contents/Frameworks/ShortcutRecorder.framework/Versions/A/ShortcutRecorder+0x176dc _SRRecorderControlStyleComponentsLayoutDirectionToSystem+0x7184
+     1019a9c90 /mnt/t/apps/KeyCastr/KeyCastr.app/Contents/Frameworks/ShortcutRecorder.framework/Versions/A/ShortcutRecorder+0x19c90 _SRBundle+0x7c
+     1019a3a78 /mnt/t/apps/KeyCastr/KeyCastr.app/Contents/Frameworks/ShortcutRecorder.framework/Versions/A/ShortcutRecorder+0x13a78 _SRRecorderControlStyleComponentsLayoutDirectionToSystem+0x3520
+     1019a1ef8 /mnt/t/apps/KeyCastr/KeyCastr.app/Contents/Frameworks/ShortcutRecorder.framework/Versions/A/ShortcutRecorder+0x11ef8 _SRRecorderControlStyleComponentsLayoutDirectionToSystem+0x19a0
+     1019a49f8 /mnt/t/apps/KeyCastr/KeyCastr.app/Contents/Frameworks/ShortcutRecorder.framework/Versions/A/ShortcutRecorder+0x149f8 _SRRecorderControlStyleComponentsLayoutDirectionToSystem+0x44a0
+     1019a4704 /mnt/t/apps/KeyCastr/KeyCastr.app/Contents/Frameworks/ShortcutRecorder.framework/Versions/A/ShortcutRecorder+0x14704 _SRRecorderControlStyleComponentsLayoutDirectionToSystem+0x41ac
+     1019a7648 /mnt/t/apps/KeyCastr/KeyCastr.app/Contents/Frameworks/ShortcutRecorder.framework/Versions/A/ShortcutRecorder+0x17648 _SRRecorderControlStyleComponentsLayoutDirectionToSystem+0x70f0
      1019a74c4 /mnt/t/apps/KeyCastr/KeyCastr.app/Contents/Frameworks/ShortcutRecorder.framework/Versions/A/ShortcutRecorder+0x174c4 _SRRecorderControlStyleComponentsLayoutDirectionToSystem+0x6f6c
      101993f44 /mnt/t/apps/KeyCastr/KeyCastr.app/Contents/Frameworks/ShortcutRecorder.framework/Versions/A/ShortcutRecorder+0x3f44 +0x101993f44
      101993cf0 /mnt/t/apps/KeyCastr/KeyCastr.app/Contents/Frameworks/ShortcutRecorder.framework/Versions/A/ShortcutRecorder+0x3cf0 +0x101993cf0

@@ -1,5 +1,5 @@
 [scion] called a missing function: $sSS10FoundationE4data5using20allowLossyConversionAA4DataVSgSSAAE8EncodingV_SbtF
-*** Terminating app due to uncaught exception 'NSInvalidArgumentException', reason: '-[_TtC8MarkEdit21AppDocumentController initWithCoder:]: unrecognized selector sent to instance 0x105a14df0'
+*** Terminating app due to uncaught exception 'NSInvalidArgumentException', reason: '*** +[NSJSONSerialization dataWithJSONObject:options:error:]: Invalid type in JSON write'
 [scion] abort()
      100b55148 /usr/lib/libobjc.A.dylib+0x5148 _objc_exception_throw+0x1a0
      100df4bf8 /usr/lib/libc++.1.dylib+0x84bf8 __ZSt13get_terminatev+0x1c
@@ -8,20 +8,20 @@
      100b55078 /usr/lib/libobjc.A.dylib+0x5078 _objc_exception_throw+0xd0
      10087c32c /System/Library/Frameworks/Foundation.framework/Versions/A/Foundation+0x5c32c _NSTemporaryDirectory+0x358
      10087c314 /System/Library/Frameworks/Foundation.framework/Versions/A/Foundation+0x5c314 _NSTemporaryDirectory+0x340
-     10087a784 /System/Library/Frameworks/Foundation.framework/Versions/A/Foundation+0x5a784 _mw_posix_error+0x1a0
-     10084d2f0 /System/Library/Frameworks/Foundation.framework/Versions/A/Foundation+0x2d2f0 _NSGetSizeAndAlignment+0x1828
-     100b51910 /usr/lib/libobjc.A.dylib+0x1910 __scion_objc_forward_target+0x124
-     100b580a8 /usr/lib/libobjc.A.dylib+0x80a8 __objc_msgForward+0x38
-     1000d96e0 /mnt/t/apps/MarkEdit/MarkEdit.app/Contents/MacOS/MarkEdit+0xd96e0 __mh_execute_header+0xd96e0
-     100833b20 /System/Library/Frameworks/Foundation.framework/Versions/A/Foundation+0x13b20 _CFAttributedStringEndEditing+0x3064
-     100832eac /System/Library/Frameworks/Foundation.framework/Versions/A/Foundation+0x12eac _CFAttributedStringEndEditing+0x23f0
-     1008334d4 /System/Library/Frameworks/Foundation.framework/Versions/A/Foundation+0x134d4 _CFAttributedStringEndEditing+0x2a18
-     102d30b60 /System/Library/Frameworks/AppKit.framework/Versions/C/AppKit+0x40b60 _mw_drop_event+0x152c
-     100833b20 /System/Library/Frameworks/Foundation.framework/Versions/A/Foundation+0x13b20 _CFAttributedStringEndEditing+0x3064
-     102d35c3c /System/Library/Frameworks/AppKit.framework/Versions/C/AppKit+0x45c3c _mw_nib_init_view+0x2830
-     102d36500 /System/Library/Frameworks/AppKit.framework/Versions/C/AppKit+0x46500 _mw_load_main_nib+0xc4
-     102cf74cc /System/Library/Frameworks/AppKit.framework/Versions/C/AppKit+0x74cc _NSApplicationMain+0x60
+     10087a5ac /System/Library/Frameworks/Foundation.framework/Versions/A/Foundation+0x5a5ac _mw_raise+0x54
+     100848a3c /System/Library/Frameworks/Foundation.framework/Versions/A/Foundation+0x28a3c _NSRectFromString+0x3d54
+     10135064c /usr/lib/swift/libswiftFoundation.dylib+0x7064c _$s10Foundation11JSONEncoderCACycfc+0x248
+     1013589dc /usr/lib/swift/libswiftFoundation.dylib+0x789dc _$s10Foundation11JSONEncoderC6encodeyAA4DataVxKSERzlFTj+0x14
+     1000bacdc /mnt/t/apps/MarkEdit/MarkEdit.app/Contents/MacOS/MarkEdit+0xbacdc __mh_execute_header+0xbacdc
+     100127290 /mnt/t/apps/MarkEdit/MarkEdit.app/Contents/MacOS/MarkEdit+0x127290 __mh_execute_header+0x127290
+     1000c2120 /mnt/t/apps/MarkEdit/MarkEdit.app/Contents/MacOS/MarkEdit+0xc2120 __mh_execute_header+0xc2120
+     100004844 /mnt/t/apps/MarkEdit/MarkEdit.app/Contents/MacOS/MarkEdit+0x4844 __mh_execute_header+0x4844
+     1005d0360 /usr/lib/libSystem.B.dylib+0x10360 _dispatch_async+0x4c
+     1005d0530 /usr/lib/libSystem.B.dylib+0x10530 __scion_dispatch_drain_main+0x100
+     10086ebdc /System/Library/Frameworks/Foundation.framework/Versions/A/Foundation+0x4ebdc _mw_regex_replace+0x39f4
+     10086ed54 /System/Library/Frameworks/Foundation.framework/Versions/A/Foundation+0x4ed54 _mw_regex_replace+0x3b6c
+     102cf6238 /System/Library/Frameworks/AppKit.framework/Versions/C/AppKit+0x6238 _mw_app_activate+0x1ad4
+     102cf5dc4 /System/Library/Frameworks/AppKit.framework/Versions/C/AppKit+0x5dc4 _mw_app_activate+0x1660
+     102cf74e0 /System/Library/Frameworks/AppKit.framework/Versions/C/AppKit+0x74e0 _NSApplicationMain+0x74
      1000d3710 /mnt/t/apps/MarkEdit/MarkEdit.app/Contents/MacOS/MarkEdit+0xd3710 __mh_execute_header+0xd3710
      1000d42e0 /mnt/t/apps/MarkEdit/MarkEdit.app/Contents/MacOS/MarkEdit+0xd42e0 __mh_execute_header+0xd42e0
-     aba84651e62c ?
-     aba846520f38 ?

@@ -1,6 +1,5 @@
 [scion] unimplemented import: _OBJC_CLASS_$_CAShapeLayer
 [scion] unimplemented import: _OBJC_CLASS_$_NSAttributeDescription
-[scion] unimplemented import: __os_activity_initiate
 [scion] unimplemented import: __os_trace_with_buffer
 [scion] unimplemented import: _os_trace_debug_enabled
 [scion] unimplemented import: _xpc_dictionary_set_string

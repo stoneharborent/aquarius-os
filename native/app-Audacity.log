@@ -1,25 +1,26 @@
-[scion] called a missing function: CFStringGetSystemEncoding
-[scion] called a missing function: wcsncpy
 [scion] called a missing function: iconv_open
-[scion] called a missing function: CFUUIDGetUUIDBytes
-[scion] called a missing function: CFStringGetLength
-[scion] called a missing function: CFStringGetCharactersPtr
-[scion] called a missing function: CFStringGetCharacters
-[scion] called a missing function: semget
-[scion] called a missing function: ftok
-[scion] called a missing function: semctl
-[scion] called a missing function: semop
-[scion] called a missing function: nl_langinfo
-scion: signal 11 (pc=102960a54 addr=0)
-  lr 103e56b44 /mnt/t/apps/Audacity/Audacity-4.0.2/Audacity 4.app/Contents/Frameworks/QtCore.framework/Versions/A/QtCore+0x96b44 __ZN23QCoreApplicationPrivate10initLocaleEv+0x64
-  pc 102960a54 /usr/lib/libSystem.B.dylib+0xa54 _strlen+0x4
-     103e56ff0 /mnt/t/apps/Audacity/Audacity-4.0.2/Audacity 4.app/Contents/Frameworks/QtCore.framework/Versions/A/QtCore+0x96ff0 __ZN23QCoreApplicationPrivate4initEv+0x4c
+[scion] called a missing function: CFBundleCopyResourceURL
+[scion] called a missing function: CFBundleCopyExecutableURL
+[scion] called a missing function: CFStringHasSuffix
+[scion] called a missing function: fopen$DARWIN_EXTSN
+[scion] called a missing function: CFBundleCopyBuiltInPlugInsURL
+[1;33m19:21:36.549 | WARN  | main_thread     | Qt              | Could not find the Qt platform plugin "cocoa" in ""[0m
+[1;31m19:21:36.549 | ERROR | main_thread     | Qt              | This application failed to start because no Qt platform plugin could be initialized. Reinstalling the application may fix this problem.
+[0m
+[scion] abort()
+     103dcaafc /mnt/t/apps/Audacity/Audacity-4.0.2/Audacity 4.app/Contents/Frameworks/QtCore.framework/Versions/A/QtCore+0xaafc __Z16qt_check_pointerPKci+0x0
+     103de2388 /mnt/t/apps/Audacity/Audacity-4.0.2/Audacity 4.app/Contents/Frameworks/QtCore.framework/Versions/A/QtCore+0x22388 __ZNK14QMessageLogger5debugEPKcz+0x23c
+     104123770 /mnt/t/apps/Audacity/Audacity-4.0.2/Audacity 4.app/Contents/Frameworks/QtCore.framework/Versions/A/QtCore+0x363770 __ZNK14QMessageLogger5fatalEPKcz+0x60
+     1083faf28 /mnt/t/apps/Audacity/Audacity-4.0.2/Audacity 4.app/Contents/Frameworks/QtGui.framework/Versions/A/QtGui+0x8af28 __ZN22QGuiApplicationPrivate25createPlatformIntegrationEv+0x2588
+     1083f8f34 /mnt/t/apps/Audacity/Audacity-4.0.2/Audacity 4.app/Contents/Frameworks/QtGui.framework/Versions/A/QtGui+0x88f34 __ZN22QGuiApplicationPrivate25createPlatformIntegrationEv+0x594
+     1083fb1d0 /mnt/t/apps/Audacity/Audacity-4.0.2/Audacity 4.app/Contents/Frameworks/QtGui.framework/Versions/A/QtGui+0x8b1d0 __ZN22QGuiApplicationPrivate21createEventDispatcherEv+0x24
+     103e574e8 /mnt/t/apps/Audacity/Audacity-4.0.2/Audacity 4.app/Contents/Frameworks/QtCore.framework/Versions/A/QtCore+0x974e8 __ZN23QCoreApplicationPrivate4initEv+0x544
      1083f4e10 /mnt/t/apps/Audacity/Audacity-4.0.2/Audacity 4.app/Contents/Frameworks/QtGui.framework/Versions/A/QtGui+0x84e10 __ZN22QGuiApplicationPrivate4initEv+0x4c
      10d3ea4d4 /mnt/t/apps/Audacity/Audacity-4.0.2/Audacity 4.app/Contents/Frameworks/QtWidgets.framework/Versions/A/QtWidgets+0xa4d4 __ZN19QApplicationPrivate4initEv+0x44
      10d3ea6a4 /mnt/t/apps/Audacity/Audacity-4.0.2/Audacity 4.app/Contents/Frameworks/QtWidgets.framework/Versions/A/QtWidgets+0xa6a4 __ZN12QApplicationC1ERiPPci+0x8c
      100011084 /mnt/t/apps/Audacity/Audacity-4.0.2/Audacity 4.app/Contents/MacOS/audacity+0x11084 _main+0x488
-     aae80d38e62c ?
-     aae80d390f38 ?
-     aae80d3b32b4 ?
-     ff806e4057bc ?
-     ff806e46ba8c ?
+     ab54eb9de6ac ?
+     ab54eb9e0fb8 ?
+     ab54eba02394 ?
+     ff96a5d557bc ?
+     ff96a5dbba8c ?

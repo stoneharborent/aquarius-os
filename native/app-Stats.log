@@ -1,15 +1,7 @@
-[tolerant] -setCanDrawSubviewsIntoLayer: to NSTextField
 [tolerant] +configurationWithTextStyle:scale: to NSImageSymbolConfiguration
-[tolerant] -imageWithSymbolConfiguration: to NSImage
-[tolerant] -setCanDrawSubviewsIntoLayer: to _TtC3Kit10LabelField
-[tolerant] -setCanDrawSubviewsIntoLayer: to _TtC3Kit10ValueField
-[tolerant] -setCanDrawSubviewsIntoLayer: to _TtC3Kit10LabelField
-[tolerant] -setCanDrawSubviewsIntoLayer: to _TtC3Kit10ValueField
-2026-12-26 19:13:20 SystemKit.swift:295 ERR error call sysctl(): (os/kern) failure
-[tolerant] +fileHandleWithNullDevice to NSFileHandle
-[tolerant] +fileHandleWithNullDevice to NSFileHandle
-2026-12-26 19:13:20 helpers.swift:987 DBG /usr/sbin/system_profiler: The operation couldn't be completed. (NSCocoaErrorDomain error 4.)
-2026-12-26 19:13:20 SystemKit.swift:326 ERR error get boot time: (os/kern) failure
+2026-12-26 19:26:42 SystemKit.swift:295 ERR error call sysctl(): (os/kern) failure
+2026-12-26 19:26:42 helpers.swift:987 DBG /usr/sbin/system_profiler: The operation couldn't be completed. (NSCocoaErrorDomain error 4.)
+2026-12-26 19:26:42 SystemKit.swift:326 ERR error get boot time: (os/kern) failure
 scion: signal 5 (pc=1008c43e8 addr=1008c43e8)
   lr 1008c6d80 /mnt/t/apps/Stats/Stats/Stats.app/Contents/Frameworks/Kit.framework/Versions/A/Kit+0x76d80 _$s3Kit06SystemA0CfD+0xa8f8
   pc 1008c43e8 /mnt/t/apps/Stats/Stats/Stats.app/Contents/Frameworks/Kit.framework/Versions/A/Kit+0x743e8 _$s3Kit06SystemA0CfD+0x7f60
@@ -29,8 +21,8 @@ scion: signal 5 (pc=1008c43e8 addr=1008c43e8)
      100003a5c /mnt/t/apps/Stats/Stats/Stats.app/Contents/MacOS/Stats+0x3a5c __mh_execute_header+0x3a5c
      100003ed8 /mnt/t/apps/Stats/Stats/Stats.app/Contents/MacOS/Stats+0x3ed8 __mh_execute_header+0x3ed8
      100003a74 /mnt/t/apps/Stats/Stats/Stats.app/Contents/MacOS/Stats+0x3a74 __mh_execute_header+0x3a74
-     aab4ad3ce62c ?
-     aab4ad3d0f38 ?
-     aab4ad3f32b4 ?
-     ff62917a57bc ?
-     ff629180ba8c ?
+     ab0d4f36e6ac ?
+     ab0d4f370fb8 ?
+     ab0d4f392394 ?
+     ff295d7a57bc ?
+     ff295d80ba8c ?

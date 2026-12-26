@@ -1,10 +1,6 @@
-[scion] objc: registering /mnt/t/scion/lib/CryptoKit.dylib (hook=1019f2508)
-[scion] objc: registering /mnt/t/scion/lib/Symbols.dylib (hook=1019f2508)
-[scion] objc: registering /mnt/t/scion/lib/UniformTypeIdentifiers.dylib (hook=1019f2508)
-[scion] objc: registering /mnt/t/scion/lib/libswiftObservation.dylib (hook=1019f2508)
-[scion] objc: registering /mnt/t/scion/lib/libswiftos.dylib (hook=1019f2508)
 [scion] objc: registering /mnt/t/scion/lib/SwiftUI.dylib (hook=1019f2508)
 [scion] objc: registering /mnt/t/scion/lib/libswiftAppKit.dylib (hook=1019f2508)
+[scion] objc: registering /mnt/t/scion/additions.dylib (hook=1019f2508)
 [scion] objc: registering /mnt/t/apps/SequelAce/Sequel Ace.app/Contents/MacOS/Sequel Ace (hook=1019f2508)
 [tolerant] -addCharactersInString: to NSCharacterSet
 [scion] open /mnt/t/home/Library/Preferences/com.sequel-ace.sequel-ace.plist
@@ -16,10 +12,14 @@
 [scion] open /mnt/t/apps/SequelAce/Sequel Ace.app/Contents/Resources/MainMenu.nib
 [scion] open /mnt/t/apps/SequelAce/Sequel Ace.app/Contents/Resources/PreferenceDefaults.plist
 [tolerant] +sharedScriptExecutionContext to NSScriptExecutionContext
-[scion] called a missing function: SecRandomCopyBytes
+[scion] open /dev/urandom
 [scion] open /mnt/t/apps/SequelAce/Sequel Ace.app/Contents/Resources
 [scion] open /mnt/t/apps/SequelAce/Sequel Ace.app/Contents/Resources/en.lproj/Localizable.strings
-[scion] called a missing function: SCNetworkReachabilityCreateWithAddress
-[scion] called a missing function: SCNetworkReachabilitySetDispatchQueue
-[scion] called a missing function: SCNetworkReachabilitySetCallback
-[scion] called a missing function: SCNetworkReachabilityGetFlags
+[scion] open /mnt/t/home/Library/Caches/google-sdks-events/GDTCORFlatFileStorage/gdt_batch_data
+[scion] open /mnt/t/home/Library/Caches/google-sdks-events/GDTCORFlatFileStorage/gdt_batch_data
+[scion] open /mnt/t/home/Library/Caches/google-sdks-events/GDTCORFlatFileStorage/gdt_batch_data
+[scion] open /mnt/t/home/Library/Caches/google-sdks-events/GDTCORFlatFileStorage/gdt_batch_data
+[scion] open /mnt/t/home/Library/Caches/google-sdks-events/GDTCORFlatFileStorage/gdt_event_data/1000
+[scion] open /mnt/t/home/Library/Caches/google-sdks-events/GDTCORFlatFileStorage/gdt_event_data/1002
+[scion] open /mnt/t/home/Library/Caches/google-sdks-events/GDTCORFlatFileStorage/gdt_event_data/1001
+[scion] open /mnt/t/home/Library/Caches/google-sdks-events/GDTCORFlatFileStorage/gdt_event_data/1003

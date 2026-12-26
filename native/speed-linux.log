@@ -2,8 +2,8 @@ HELLO linux/arm64 page size 4096
 SPEED calls 301 ms
 SPEED sort 258 ms
 SPEED maths 531 ms
-SPEED sha256 197 ms
-SPEED threads 101 ms
+SPEED sha256 198 ms
+SPEED threads 98 ms
 CAUGHT runtime error: invalid memory address or nil pointer dereference
 INTERRUPTED
 DONE

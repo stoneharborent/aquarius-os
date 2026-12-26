@@ -1,23 +1,16 @@
-
-thread '<unnamed>' (5129) panicked at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std/src/sys/platform_version/darwin/mod.rs:200:59:
-failed reading "/System/Library/CoreServices/SystemVersion.plist": No such file or directory (os error 2)
-note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
-[scion] abort()
-     10008321c /mnt/t/apps/HandBrake/HandBrake-1.12.0/HandBrake.app/Contents/MacOS/HandBrake+0x8321c __RNvNtNtCsi4LIHK2nfKK_3std9panicking11panic_count17is_zero_slow_path+0x9e4
-     100082638 /mnt/t/apps/HandBrake/HandBrake-1.12.0/HandBrake.app/Contents/MacOS/HandBrake+0x82638 __RNvNtCsi4LIHK2nfKK_3std7process5abort+0xc
-     100081b1c /mnt/t/apps/HandBrake/HandBrake-1.12.0/HandBrake.app/Contents/MacOS/HandBrake+0x81b1c __RNvCs5WqGp7zLRnA_7___rustc12___rust_abort+0xc
-     10004e550 /mnt/t/apps/HandBrake/HandBrake-1.12.0/HandBrake.app/Contents/MacOS/HandBrake+0x4e550 __RNvCs5WqGp7zLRnA_7___rustc18___rust_start_panic+0xc
-     100081ab8 /mnt/t/apps/HandBrake/HandBrake-1.12.0/HandBrake.app/Contents/MacOS/HandBrake+0x81ab8 __RNvCs5WqGp7zLRnA_7___rustc10rust_panic+0x10
-     1000666d8 /mnt/t/apps/HandBrake/HandBrake-1.12.0/HandBrake.app/Contents/MacOS/HandBrake+0x666d8 __RNvNtCsi4LIHK2nfKK_3std9panicking15panic_with_hook+0x290
-     100058cd0 /mnt/t/apps/HandBrake/HandBrake-1.12.0/HandBrake.app/Contents/MacOS/HandBrake+0x58cd0 __RINvNtNtNtNtCsjSAAZcmtVt9_4core5slice4sort8unstable8heapsort8heapsortTRShyENCINvMB8_SB15_20sort_unstable_by_keyyNCNvMs_NtNtNtNtCsi4LIHK2nfKK_3std12backtrace_rs9symbolize5gimli5machoNtB1T_6Object5parses0_0E0EB21_+0x2c44
-     100051858 /mnt/t/apps/HandBrake/HandBrake-1.12.0/HandBrake.app/Contents/MacOS/HandBrake+0x51858 __RINvNtNtCsi4LIHK2nfKK_3std3sys9backtrace26___rust_end_short_backtraceNCNvNtB6_9panicking13panic_handler0zEB6_+0xc
-     1000592d4 /mnt/t/apps/HandBrake/HandBrake-1.12.0/HandBrake.app/Contents/MacOS/HandBrake+0x592d4 __RNvCs5WqGp7zLRnA_7___rustc18___rdl_alloc_zeroed+0x0
-     1000839f0 /mnt/t/apps/HandBrake/HandBrake-1.12.0/HandBrake.app/Contents/MacOS/HandBrake+0x839f0 __RNvNtCsjSAAZcmtVt9_4core9panicking9panic_fmt+0x28
-     1000819d8 /mnt/t/apps/HandBrake/HandBrake-1.12.0/HandBrake.app/Contents/MacOS/HandBrake+0x819d8 __RINvNtNtCsi4LIHK2nfKK_3std3sys9backtrace26___rust_end_short_backtraceNCNvNtB6_5alloc8rust_oom0zEB6_+0x458
-     1000830a0 /mnt/t/apps/HandBrake/HandBrake-1.12.0/HandBrake.app/Contents/MacOS/HandBrake+0x830a0 __RNvNtNtCsi4LIHK2nfKK_3std9panicking11panic_count17is_zero_slow_path+0x868
-     10006e130 /mnt/t/apps/HandBrake/HandBrake-1.12.0/HandBrake.app/Contents/MacOS/HandBrake+0x6e130 ___isPlatformVersionAtLeast+0x70
-     1000128f8 /mnt/t/apps/HandBrake/HandBrake-1.12.0/HandBrake.app/Contents/MacOS/HandBrake+0x128f8 _main+0xf330
-     10002f398 /mnt/t/apps/HandBrake/HandBrake-1.12.0/HandBrake.app/Contents/MacOS/HandBrake+0x2f398 _main+0x2bdd0
+[19:21:36] macgui: Handbrake Version: 1.12.0 (2026122000)
+[19:21:36] Compile-time hardening features are enabled
+[scion] called a missing function: VTCopySupportedPropertyDictionaryForEncoder
+scion: signal 11 (pc=101530c60 addr=0)
+  lr 101537e98 /usr/lib/libobjc.A.dylib+0x7e98 _objc_msgSend+0x90
+  pc 101530c60 /usr/lib/libobjc.A.dylib+0xc60 __scion_objc_lookup+0x34
+     101537e98 /usr/lib/libobjc.A.dylib+0x7e98 _objc_msgSend+0x90
+     10379368c /mnt/t/apps/HandBrake/HandBrake-1.12.0/HandBrake.app/Contents/Frameworks/HandBrakeKit.framework/Versions/A/HandBrakeKit+0x204368c _hb_vt_is_encoder_available+0x1b4
+     1005d0b44 /usr/lib/libSystem.B.dylib+0x10b44 _dispatch_once+0x3c
+     1037935c0 /mnt/t/apps/HandBrake/HandBrake-1.12.0/HandBrake.app/Contents/Frameworks/HandBrakeKit.framework/Versions/A/HandBrakeKit+0x20435c0 _hb_vt_is_encoder_available+0xe8
+     1036fa048 /mnt/t/apps/HandBrake/HandBrake-1.12.0/HandBrake.app/Contents/Frameworks/HandBrakeKit.framework/Versions/A/HandBrakeKit+0x1faa048 _hb_common_global_init+0x2e8
+     103748d6c /mnt/t/apps/HandBrake/HandBrake-1.12.0/HandBrake.app/Contents/Frameworks/HandBrakeKit.framework/Versions/A/HandBrakeKit+0x1ff8d6c _hb_global_init+0x16c
+     10002f3c4 /mnt/t/apps/HandBrake/HandBrake-1.12.0/HandBrake.app/Contents/MacOS/HandBrake+0x2f3c4 _main+0x2bdfc
      101213b20 /System/Library/Frameworks/Foundation.framework/Versions/A/Foundation+0x13b20 _CFAttributedStringEndEditing+0x3064
      101212eac /System/Library/Frameworks/Foundation.framework/Versions/A/Foundation+0x12eac _CFAttributedStringEndEditing+0x23f0
      1012134d4 /System/Library/Frameworks/Foundation.framework/Versions/A/Foundation+0x134d4 _CFAttributedStringEndEditing+0x2a18
@@ -27,3 +20,8 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
      100ba6500 /System/Library/Frameworks/AppKit.framework/Versions/C/AppKit+0x46500 _mw_load_main_nib+0xc4
      100b674cc /System/Library/Frameworks/AppKit.framework/Versions/C/AppKit+0x74cc _NSApplicationMain+0x60
      10000363c /mnt/t/apps/HandBrake/HandBrake-1.12.0/HandBrake.app/Contents/MacOS/HandBrake+0x363c _main+0x74
+     ab1e70e7e6ac ?
+     ab1e70e80fb8 ?
+     ab1e70ea2394 ?
+     ffe209d057bc ?
+     ffe209d6ba8c ?

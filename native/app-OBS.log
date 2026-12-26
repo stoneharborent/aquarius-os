@@ -1,25 +1,30 @@
-[scion] called a missing function: SecTaskCreateFromSelf
 [scion] called a missing function: curl_global_init
-[scion] called a missing function: CFBundleGetMainBundle
-[scion] called a missing function: CFLocaleCopyCurrent
-[scion] called a missing function: CFLocaleGetIdentifier
-[scion] called a missing function: CFLocaleGetValue
-[scion] called a missing function: CFBundleGetBundleWithIdentifier
-[scion] called a missing function: CFBundleGetAllBundles
-[scion] called a missing function: CFBundleCopyBundleURL
+[scion] called a missing function: CFBundleCopyBuiltInPlugInsURL
+[scion] called a missing function: CFBundleCopyResourceURL
+[scion] called a missing function: CFStringHasSuffix
 [tolerant] -start to NSThread
-[scion] called a missing function: nl_langinfo
-scion: signal 11 (pc=100820a54 addr=0)
-  lr 1071cc574 /mnt/t/apps/OBS/OBS Studio 33.0.3 (Apple)/OBS.app/Contents/Frameworks/QtCore.framework/Versions/A/QtCore+0x9c574 __ZN23QCoreApplicationPrivate10initLocaleEv+0x64
-  pc 100820a54 /usr/lib/libSystem.B.dylib+0xa54 _strlen+0x4
-     1071cca20 /mnt/t/apps/OBS/OBS Studio 33.0.3 (Apple)/OBS.app/Contents/Frameworks/QtCore.framework/Versions/A/QtCore+0x9ca20 __ZN23QCoreApplicationPrivate4initEv+0x4c
+[scion] called a missing function: CFBundleGetValueForInfoDictionaryKey
+[scion] called a missing function: CFBundleCopyExecutableURL
+[scion] called a missing function: fopen$DARWIN_EXTSN
+[scion] called a missing function: CFBundleGetIdentifier
+qt.qpa.plugin: Could not find the Qt platform plugin "cocoa" in ""
+This application failed to start because no Qt platform plugin could be initialized. Reinstalling the application may fix this problem.
+
+[scion] abort()
+     10713d488 /mnt/t/apps/OBS/OBS Studio 33.0.3 (Apple)/OBS.app/Contents/Frameworks/QtCore.framework/Versions/A/QtCore+0xd488 __Z16qt_check_pointerPKci+0x0
+     107154ee8 /mnt/t/apps/OBS/OBS Studio 33.0.3 (Apple)/OBS.app/Contents/Frameworks/QtCore.framework/Versions/A/QtCore+0x24ee8 __ZNK14QMessageLogger5debugEPKcz+0x23c
+     1074b6364 /mnt/t/apps/OBS/OBS Studio 33.0.3 (Apple)/OBS.app/Contents/Frameworks/QtCore.framework/Versions/A/QtCore+0x386364 __ZNK14QMessageLogger5fatalEPKcz+0x60
+     10798f450 /mnt/t/apps/OBS/OBS Studio 33.0.3 (Apple)/OBS.app/Contents/Frameworks/QtGui.framework/Versions/A/QtGui+0x8f450 __ZN22QGuiApplicationPrivate25createPlatformIntegrationEv+0x23b0
+     10798d634 /mnt/t/apps/OBS/OBS Studio 33.0.3 (Apple)/OBS.app/Contents/Frameworks/QtGui.framework/Versions/A/QtGui+0x8d634 __ZN22QGuiApplicationPrivate25createPlatformIntegrationEv+0x594
+     10798f6a4 /mnt/t/apps/OBS/OBS Studio 33.0.3 (Apple)/OBS.app/Contents/Frameworks/QtGui.framework/Versions/A/QtGui+0x8f6a4 __ZN22QGuiApplicationPrivate21createEventDispatcherEv+0x24
+     1071ccf18 /mnt/t/apps/OBS/OBS Studio 33.0.3 (Apple)/OBS.app/Contents/Frameworks/QtCore.framework/Versions/A/QtCore+0x9cf18 __ZN23QCoreApplicationPrivate4initEv+0x544
      107989468 /mnt/t/apps/OBS/OBS Studio 33.0.3 (Apple)/OBS.app/Contents/Frameworks/QtGui.framework/Versions/A/QtGui+0x89468 __ZN22QGuiApplicationPrivate4initEv+0xa4
      10893afc8 /mnt/t/apps/OBS/OBS Studio 33.0.3 (Apple)/OBS.app/Contents/Frameworks/QtWidgets.framework/Versions/A/QtWidgets+0xafc8 __ZN19QApplicationPrivate4initEv+0x44
      10893af70 /mnt/t/apps/OBS/OBS Studio 33.0.3 (Apple)/OBS.app/Contents/Frameworks/QtWidgets.framework/Versions/A/QtWidgets+0xaf70 __ZN12QApplicationC2ERiPPci+0x8c
      1000102fc /mnt/t/apps/OBS/OBS Studio 33.0.3 (Apple)/OBS.app/Contents/MacOS/OBS+0x102fc __mh_execute_header+0x102fc
      1001214b4 /mnt/t/apps/OBS/OBS Studio 33.0.3 (Apple)/OBS.app/Contents/MacOS/OBS+0x1214b4 __mh_execute_header+0x1214b4
-     ab98aca2e62c ?
-     ab98aca30f38 ?
-     ab98aca532b4 ?
-     ffba3d7d57bc ?
-     ffba3d83ba8c ?
+     ab8241a2e6ac ?
+     ab8241a30fb8 ?
+     ab8241a52394 ?
+     ff4e928557bc ?
+     ff4e928bba8c ?

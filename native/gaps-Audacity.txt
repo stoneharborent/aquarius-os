@@ -1,12 +1,6 @@
-      1 [scion] called a missing function: wcsncpy
-      1 [scion] called a missing function: semop
-      1 [scion] called a missing function: semget
-      1 [scion] called a missing function: semctl
-      1 [scion] called a missing function: nl_langinfo
       1 [scion] called a missing function: iconv_open
-      1 [scion] called a missing function: ftok
-      1 [scion] called a missing function: CFUUIDGetUUIDBytes
-      1 [scion] called a missing function: CFStringGetSystemEncoding
-      1 [scion] called a missing function: CFStringGetLength
-      1 [scion] called a missing function: CFStringGetCharactersPtr
-      1 [scion] called a missing function: CFStringGetCharacters
+      1 [scion] called a missing function: fopen$DARWIN_EXTSN
+      1 [scion] called a missing function: CFStringHasSuffix
+      1 [scion] called a missing function: CFBundleCopyResourceURL
+      1 [scion] called a missing function: CFBundleCopyExecutableURL
+      1 [scion] called a missing function: CFBundleCopyBuiltInPlugInsURL

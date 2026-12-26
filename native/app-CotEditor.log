@@ -18,8 +18,8 @@ scion: signal 11 (pc=10447216c addr=20)
      1049d5d3c /System/Library/Frameworks/AppKit.framework/Versions/C/AppKit+0x5d3c _mw_app_activate+0x15d8
      1049d74e0 /System/Library/Frameworks/AppKit.framework/Versions/C/AppKit+0x74e0 _NSApplicationMain+0x74
      10000f414 /mnt/t/apps/CotEditor/CotEditor.app/Contents/MacOS/CotEditor+0xf414 __mh_execute_header+0xf414
-     ab478d9de62c ?
-     ab478d9e0f38 ?
-     ab478da032b4 ?
-     ff558e8357bc ?
-     ff558e89ba8c ?
+     ab678d9ee6ac ?
+     ab678d9f0fb8 ?
+     ab678da12394 ?
+     ff3070ca57bc ?
+     ff3070d0ba8c ?

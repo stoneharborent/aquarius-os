@@ -1,9 +1,9 @@
 HELLO darwin/arm64 page size 16384
 SPEED calls 301 ms
-SPEED sort 259 ms
+SPEED sort 260 ms
 SPEED maths 531 ms
 SPEED sha256 197 ms
-SPEED threads 103 ms
+SPEED threads 98 ms
 CAUGHT runtime error: invalid memory address or nil pointer dereference
 INTERRUPTED
 DONE

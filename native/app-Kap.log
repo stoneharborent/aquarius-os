@@ -1,15 +1,15 @@
-[scion] called a missing function: pthread_mutexattr_setprotocol
-[scion] called a missing function: malloc_get_all_zones
-scion: signal 11 (pc=101d51840 addr=aaaaaaaaaaaaaaaa)
-  lr 101d51828 /mnt/t/apps/Kap/Kap 3.6.0-arm64/Kap.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework+0x1791828 __ZN2v88internal20SetupIsolateDelegate9SetupHeapEPNS0_4HeapE+0x87fe2c
-  pc 101d51840 /mnt/t/apps/Kap/Kap 3.6.0-arm64/Kap.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework+0x1791840 __ZN2v88internal20SetupIsolateDelegate9SetupHeapEPNS0_4HeapE+0x87fe44
-     101d5b9c4 /mnt/t/apps/Kap/Kap 3.6.0-arm64/Kap.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework+0x179b9c4 __ZN2v88internal20SetupIsolateDelegate9SetupHeapEPNS0_4HeapE+0x889fc8
+[scion] called a missing function: vm_region_64
+scion: signal 5 (pc=101d51b40 addr=101d51b40)
+  lr 101d519ac /mnt/t/apps/Kap/Kap 3.6.0-arm64/Kap.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework+0x17919ac __ZN2v88internal20SetupIsolateDelegate9SetupHeapEPNS0_4HeapE+0x87ffb0
+  pc 101d51b40 /mnt/t/apps/Kap/Kap 3.6.0-arm64/Kap.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework+0x1791b40 __ZN2v88internal20SetupIsolateDelegate9SetupHeapEPNS0_4HeapE+0x880144
+     101d518a0 /mnt/t/apps/Kap/Kap 3.6.0-arm64/Kap.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework+0x17918a0 __ZN2v88internal20SetupIsolateDelegate9SetupHeapEPNS0_4HeapE+0x87fea4
+     101d5ba34 /mnt/t/apps/Kap/Kap 3.6.0-arm64/Kap.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework+0x179ba34 __ZN2v88internal20SetupIsolateDelegate9SetupHeapEPNS0_4HeapE+0x88a038
      100c7ed5c /mnt/t/apps/Kap/Kap 3.6.0-arm64/Kap.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework+0x6bed5c __ZN8electron5fuses25IsCookieEncryptionEnabledEv+0x50c530
      100c7f518 /mnt/t/apps/Kap/Kap 3.6.0-arm64/Kap.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework+0x6bf518 __ZN8electron5fuses25IsCookieEncryptionEnabledEv+0x50ccec
      1005db254 /mnt/t/apps/Kap/Kap 3.6.0-arm64/Kap.app/Contents/Frameworks/Electron Framework.framework/Versions/A/Electron Framework+0x1b254 _ElectronMain+0x70
      10000152c /mnt/t/apps/Kap/Kap 3.6.0-arm64/Kap.app/Contents/MacOS/Kap+0x152c __mh_execute_header+0x152c
-     ab651b72e62c ?
-     ab651b730f38 ?
-     ab651b7532b4 ?
-     ff90316657bc ?
-     ff90316cba8c ?
+     aad8cab7e6ac ?
+     aad8cab80fb8 ?
+     aad8caba2394 ?
+     fff6f6ff57bc ?
+     fff6f705ba8c ?

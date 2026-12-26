@@ -957,7 +957,6 @@
 [scion] unimplemented import: _CATransform3DIdentity
 [scion] unimplemented import: _CATransform3DMakeScale
 [scion] unimplemented import: _CATransform3DMakeTranslation
-[scion] unimplemented import: _CFNumberIsFloatType
 [scion] unimplemented import: _CFStringConvertEncodingToIANACharSetName
 [scion] unimplemented import: _CFStringGetMaximumSizeOfFileSystemRepresentation
 [scion] unimplemented import: _CGContextSetFont

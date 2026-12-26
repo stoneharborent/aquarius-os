@@ -17,5 +17,3 @@
 [scion] unimplemented import: _OBJC_CLASS_$_NSUserNotificationCenter
 [scion] unimplemented import: _kCAEmitterLayerLine
 [scion] unimplemented import: _kSecAttrLabel
-[scion] unimplemented import: _pathconf
-[scion] unimplemented import: _uname

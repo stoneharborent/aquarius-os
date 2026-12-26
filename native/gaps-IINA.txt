@@ -5,11 +5,7 @@
       7 [tolerant] -evaluateScript:withSourceURL: to JSContext
       6 [tolerant] +configurationWithPointSize:weight: to NSImageSymbolConfiguration
       2 [tolerant] -setShadow: to _TtC4IINA16SideBarContainer
-      1 [tolerant] -setUsesSignificantDigits: to NSNumberFormatter
       1 [tolerant] -setColors: to CAGradientLayer
-      1 [scion] called a missing function: uname
-      1 [scion] called a missing function: pthread_condattr_init
-      1 [scion] called a missing function: pthread_condattr_destroy
       1 [scion] called a missing function: VTRegisterSupplementalVideoDecoderIfAvailable
       1 [scion] called a missing function: VTIsHardwareDecodeSupported
       1 [scion] called a missing function: CoreDisplay_DisplayCreateInfoDictionary

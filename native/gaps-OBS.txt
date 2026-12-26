@@ -1,11 +1,9 @@
       1 [tolerant] -start to NSThread
-      1 [scion] called a missing function: nl_langinfo
+      1 [scion] called a missing function: fopen$DARWIN_EXTSN
       1 [scion] called a missing function: curl_global_init
-      1 [scion] called a missing function: SecTaskCreateFromSelf
-      1 [scion] called a missing function: CFLocaleGetValue
-      1 [scion] called a missing function: CFLocaleGetIdentifier
-      1 [scion] called a missing function: CFLocaleCopyCurrent
-      1 [scion] called a missing function: CFBundleGetMainBundle
-      1 [scion] called a missing function: CFBundleGetBundleWithIdentifier
-      1 [scion] called a missing function: CFBundleGetAllBundles
-      1 [scion] called a missing function: CFBundleCopyBundleURL
+      1 [scion] called a missing function: CFStringHasSuffix
+      1 [scion] called a missing function: CFBundleGetValueForInfoDictionaryKey
+      1 [scion] called a missing function: CFBundleGetIdentifier
+      1 [scion] called a missing function: CFBundleCopyResourceURL
+      1 [scion] called a missing function: CFBundleCopyExecutableURL
+      1 [scion] called a missing function: CFBundleCopyBuiltInPlugInsURL
