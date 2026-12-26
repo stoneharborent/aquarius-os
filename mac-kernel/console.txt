@@ -1,0 +1,46 @@
+UEFI firmware (version 2024.02-2ubuntu0.10 built at 15:40:28 on Sep 23 2026)
+[2J[01;01H[=3h[2J[01;01H[2J[01;01H[=3h[2J[01;01H[    0.000000] Booting Linux on physical CPU 0x0000000000 [0x000f0510]
+[    0.000000] Linux version 7.3.0-96.fc45.aurora.aarch64 (root@8ce330246574) (clang version 23.1.8 (Fedora 23.1.8-2.fc45), LLD 23.1.8) #1 SMP PREEMPT_DYNAMIC Thu Dec 24 14:27:36 UTC 2026
+[    0.000000] random: crng init done
+[    0.000000] Machine model: linux,dummy-virt
+[    0.000000] earlycon: pl11 MMIO:0x0000000009000000 (options '')
+[    0.000000] printk: legacy bootconsole [pl11] enabled
+[    0.580374] pci-host-generic 4010000000.pcie: Memory resource size exceeds max for 32 bits
+[    0.607409] Failed to register Samsung UART driver
+BOOTED
+INFO kernel 7.3.0-96.fc45.aurora.aarch64, page size 16384
+RESULT|doctor|OK|exit 0;  Scion is ready. [--] lines only matter for what they say. 
+Scion doctor
+
+[ok] Linux 7.3.0-96.fc45.aurora.aarch64 (aarch64)
+[ok] Scion's libraries are next to scion (/t/scion)
+[ok] GPU: llvmpipe (LLVM 20.1.2, 128 bits) (Vulkan 1.4)
+[ok] Metal: scion-metal.so
+[ok] Metal: scion-msl.so
+
+Scion is ready. [--] lines only matter for what they say.
+RESULT|speed-linux|OK|exit 0; SPEED threads 18 ms DONE 
+LINUX SPEED calls 135 ms
+LINUX SPEED sort 62 ms
+LINUX SPEED maths 211 ms
+LINUX SPEED sha256 155 ms
+LINUX SPEED threads 18 ms
+RESULT|speed-mac|OK|exit 0; SPEED threads 381 ms DONE 
+MAC   HELLO darwin/arm64 page size 16384
+MAC   SPEED calls 646 ms
+MAC   SPEED sort 516 ms
+MAC   SPEED maths 1601 ms
+MAC   SPEED sha256 461 ms
+MAC   SPEED threads 381 ms
+RESULT|esbuild|OK|exit 0; const a=3;console.log("x3"); 
+RESULT|biome|OK|exit 0; Version: 2.6.12  
+RESULT|app-HexFiend|OK|133 s; APP OK: 1 visible windows "Untitled"; documents: 1, Untitled 
+RESULT|app-Itsycal|OK|130 s; APP OK: 0 visible windows; documents: 0; icons: 1 (889 pixels) 
+RESULT|app-Maccy|OK|151 s; APP OK: 0 visible windows; documents: 0; icons: 1 (316 pixels) 
+RESULT|app-KeepingYouAwake|OK|125 s; APP OK: 0 visible windows; documents: 0; icons: 1 (129 pixels) 
+RESULT|app-CotEditor|FAIL|exit 23 after 14 s; 
+RESULT|app-MarkEdit|FAIL|exit 139 after 2 s; scion: signal 11 (pc=100592c28 addr=d65f03c0d4000289) 
+RESULT|app-MacDown|FAIL|exit 70 after 0 s; scion: "/t/apps/MacDown/MacDown.app/Contents/MacOS/MacDown" cannot run here: no arm64 Mach-O slice (an ARM machine runs Apple Silicon programs, not Intel-only ones). 
+ALL TESTS RAN
+[  623.050242] sysrq: Power Off
+[  623.082696] reboot: Power down
