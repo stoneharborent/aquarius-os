@@ -1,0 +1,3 @@
+[scion] signal 11 (code 1) in the host, address 0x27e26290001b5b, pc 100562c28, instruction b9402929
+[scion]   100560000-10056c000 rwxp 00018000 08:01 6303304                          /mnt/t/scion/lib/libobjc.A.dylib
+timeout: the monitored command dumped core

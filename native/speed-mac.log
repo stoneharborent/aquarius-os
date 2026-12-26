@@ -1,0 +1,7 @@
+HELLO darwin/arm64 page size 16384
+SPEED calls 321 ms
+SPEED sort 266 ms
+SPEED maths 531 ms
+SPEED sha256 198 ms
+SPEED threads 105 ms
+DONE
