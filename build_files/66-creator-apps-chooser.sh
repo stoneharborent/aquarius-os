@@ -255,8 +255,8 @@ else
     bad "$(basename "${APP_ENTRY}") is not a well-formed menu entry"
 fi
 
-aq_file_has "${APP_ENTRY}" '^Name=Aquarius Apps$' \
-    "the app grid entry is called Aquarius Apps"
+aq_file_has "${APP_ENTRY}" '^Name=Miracle Apps$' \
+    "the app grid entry is called Miracle Apps"
 aq_file_has "${APP_ENTRY}" "^Exec=${CHOOSER}\$" \
     "and it opens the chooser"
 

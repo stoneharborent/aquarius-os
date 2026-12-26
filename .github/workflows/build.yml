@@ -752,7 +752,7 @@ jobs:
       # Before the build, because it takes two seconds. The same test runs again
       # INSIDE the finished image, against the copy that will actually run on
       # Royce's machine, and that run is the one that counts.
-      - name: Check Aquarius Installer sorts, installs and removes correctly
+      - name: Check Miracle Installer sorts, installs and removes correctly
         run: |
           ./tests/test-installer-sorter.py
           python3 tests/test-installer-windows.py
@@ -826,7 +826,7 @@ jobs:
           /usr/bin/python3 tests/test-extract-zip.py
           /usr/bin/python3 tests/test-extract-zip-notification.py
 
-      - name: Check double-clicking a download opens Aquarius Installer
+      - name: Check double-clicking a download opens Miracle Installer
         run: |
           set -uo pipefail
           sudo apt-get install -y shared-mime-info desktop-file-utils
@@ -885,7 +885,7 @@ jobs:
             application/vnd.microsoft.portable-executable; do
             answer="$(default_app "${type}")"
             if [ "${answer}" = "aquarius-installer.desktop" ]; then
-              echo "  OK   ${type} opens with Aquarius Installer"
+              echo "  OK   ${type} opens with Miracle Installer"
             else
               echo "  FAIL ${type} opens with '${answer:-nothing}'"
               fails=1
@@ -938,7 +938,7 @@ jobs:
             fi
           done
           if [ "${fails}" -ne 0 ]; then
-            echo "::error::Aquarius Installer would not open the files it is meant to."
+            echo "::error::Miracle Installer would not open the files it is meant to."
             exit 1
           fi
 
@@ -3006,7 +3006,7 @@ jobs:
       # This run also does more than the pre-build one: the finished image has
       # rpm2cpio and cpio, so the .rpm half of Route A is exercised for real
       # rather than skipped.
-      - name: Check Aquarius Installer in the finished image
+      - name: Check Miracle Installer in the finished image
         run: |
           set -euo pipefail
           podman run --rm --pull=never \
@@ -3059,7 +3059,7 @@ jobs:
       # container nothing more than the right to be nice to itself — and it
       # keeps the KWin fallback in aquarius_headless.py working for anybody who
       # runs these by hand on a machine that has it.
-      - name: Open Aquarius Installer in the finished image
+      - name: Open Miracle Installer in the finished image
         run: |
           set -euo pipefail
           podman run --rm --pull=never \
@@ -3289,7 +3289,7 @@ jobs:
       # back and really removes it. The build step ran this too; running it
       # again here proves the SHIPPED program still does it, which a build step
       # cannot (it runs before the image is packaged).
-      - name: Check Aquarius Installer rehearses every route in the finished image
+      - name: Check Miracle Installer rehearses every route in the finished image
         run: |
           set -euo pipefail
           podman run --rm --pull=never \
@@ -4662,10 +4662,10 @@ jobs:
           fi
 
           if [ "$fails" -ne 0 ]; then
-            echo "::error::Aquarius Keys is not correctly assembled in this image."
+            echo "::error::Miracle Keys is not correctly assembled in this image."
             exit 1
           fi
-          echo "All Aquarius Keys checks passed."
+          echo "All Miracle Keys checks passed."
           SCRIPT
           podman run --rm --pull=never -i \
             --entrypoint /usr/bin/bash \
@@ -5663,7 +5663,7 @@ jobs:
           # The whole change would be a regression if "Aquarius Apps" stopped
           # working on its own.
           if "${CHOOSER}" --dry-run > /tmp/chooser.txt 2>&1; then
-            ok "'Aquarius Apps' still reads its list exactly as it did before"
+            ok "'Miracle Apps' still reads its list exactly as it did before"
           else
             bad "the --embedded-flow change broke the ordinary chooser:"
             sed 's/^/       /' /tmp/chooser.txt

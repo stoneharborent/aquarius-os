@@ -3,7 +3,7 @@
 
 WHAT THIS IS FOR, IN PLAIN ENGLISH
 ----------------------------------
-Two of our tests open a REAL window — the Aquarius Installer window, and the
+Two of our tests open a REAL window — the Miracle Installer window, and the
 DaVinci Resolve geometry check. A window needs a desktop to open onto, and a
 build machine has no screen. So these tests start a compositor (the program
 that draws windows) with an INVISIBLE screen, open the window onto it, read

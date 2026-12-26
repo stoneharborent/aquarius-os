@@ -201,7 +201,7 @@ if [ "${AQ_WRITES}" -eq 1 ] && [ "$(id -u)" -eq 0 ] && [ "${DRY_RUN}" -eq 0 ]; t
     say "permission at all. Run as an administrator it would install into the"
     say "administrator's home folder instead, where you would never find it."
     say ""
-    say "Run it without sudo, or use the Aquarius Apps window."
+    say "Run it without sudo, or use the Miracle Apps window."
     progress "FAIL This has to run as you, not as an administrator."
     exit 1
 fi
@@ -785,7 +785,7 @@ remove_one() {                  # remove_one <id>
     say "${CAT_NAME} has been removed."
     say ""
     say "Your projects and settings are untouched — they are yours, not part of"
-    say "the app. Install it again from Aquarius Apps whenever you like."
+    say "the app. Install it again from Miracle Apps whenever you like."
 }
 
 # ==============================================================================
@@ -925,7 +925,7 @@ else
     say "${DONE_COUNT} of ${TOTAL} installed. These did not:"
     for id in "${FAILED_IDS[@]}"; do say "    ${id}"; done
     say ""
-    say "Nothing is broken. Try them again at any time from Aquarius Apps, or"
+    say "Nothing is broken. Try them again at any time from Miracle Apps, or"
     say "in a terminal with:  aq apps install <the id>"
 fi
 say "══════════════════════════════════════════════════════════════════════"

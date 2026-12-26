@@ -278,8 +278,8 @@ elif desktop-file-validate "${ENTRY}"; then
 else
     bad "aquarius-installer.desktop is not a well-formed menu entry"
 fi
-aq_file_has "${ENTRY}" '^Name=Aquarius Installer$' \
-    "it is called Aquarius Installer"
+aq_file_has "${ENTRY}" '^Name=Miracle Installer$' \
+    "it is called Miracle Installer"
 aq_file_has "${ENTRY}" "^Exec=${WINDOW} %F\$" \
     "it opens the window, and hands it the file that was double-clicked"
 aq_file_has "${ENTRY}" '^StartupWMClass=org\.aquariusos\.Installer$' \
@@ -295,9 +295,9 @@ say "Exactly one of the two app windows is in the app grid"
 aq_file_has "${CHOOSER_ENTRY}" '^NoDisplay=true$' \
     "the older app chooser is hidden, so there is one visible app for installing things"
 if grep -q '^NoDisplay' "${ENTRY}"; then
-    bad "Aquarius Installer itself is hidden from the app grid"
+    bad "Miracle Installer itself is hidden from the app grid"
 else
-    ok "Aquarius Installer is the one that shows"
+    ok "Miracle Installer is the one that shows"
 fi
 # ...and the chooser is still reachable, because the welcome's second step is it.
 aq_file_has /usr/libexec/aquarius-welcome 'CHOOSER = "/usr/libexec/aquarius-creator-apps"' \
@@ -385,7 +385,7 @@ fi
 # So if these lines ever fail on an image where mimeapps.list is plainly
 # correct, look at whether /usr/libexec/aquarius-installer really arrived and
 # is really runnable before looking at anything else.
-say "Double-clicking a download really does open Aquarius Installer"
+say "Double-clicking a download really does open Miracle Installer"
 AQ_XDG_HOME="$(mktemp -d)"
 AQ_XDG_DATA="$(mktemp -d)"
 default_app() {                 # default_app <mime type>
@@ -412,9 +412,9 @@ for type in application/x-rpm \
     application/vnd.microsoft.portable-executable; do
     answer="$(default_app "${type}")"
     if [ "${answer}" = "aquarius-installer.desktop" ]; then
-        ok "${type} opens with Aquarius Installer"
+        ok "${type} opens with Miracle Installer"
     else
-        bad "${type} opens with '${answer:-nothing}', not Aquarius Installer"
+        bad "${type} opens with '${answer:-nothing}', not Miracle Installer"
     fi
 done
 
@@ -444,7 +444,7 @@ python3 /ctx/tests/test-extract-zip.py
 for type in application/zip application/x-shellscript; do
     answer="$(default_app "${type}")"
     if [ "${answer}" = "aquarius-installer.desktop" ]; then
-        bad "${type} now opens with Aquarius Installer — that was a deliberate NO"
+        bad "${type} now opens with Miracle Installer — that was a deliberate NO"
     else
         ok "${type} still opens with '${answer:-whatever it did before}', as intended"
     fi
@@ -617,7 +617,7 @@ fi
 say "Recording what this layer added"
 install -d -m 0755 /usr/share/aquarius
 {
-    echo "# How Aquarius Installer turned out on this image."
+    echo "# How Miracle Installer turned out on this image."
     echo "# Written by build_files/65-installer.sh. Read by CI and by docs."
     echo "status=present"
     echo "window=${WINDOW}"
@@ -630,4 +630,4 @@ install -d -m 0755 /usr/share/aquarius
 chmod 0644 /usr/share/aquarius/installer.env
 sed 's/^/       /' /usr/share/aquarius/installer.env
 
-aq_finish "Aquarius Installer"
+aq_finish "Miracle Installer"

@@ -247,7 +247,7 @@ fi
 # wording for it is not.
 if [ "${DRY_RUN}" -eq 0 ] && [ "$(id -u)" -ne 0 ]; then
     say "This has to run as an administrator, because it installs apps for the"
-    say "whole computer. Start it with sudo, or use the Aquarius Apps window,"
+    say "whole computer. Start it with sudo, or use the Miracle Apps window,"
     say "which asks for permission properly."
     progress "FAIL MiracleOS was not given permission to install apps for this computer."
     exit 1
@@ -567,7 +567,7 @@ case "${MODE}" in
 esac
 if [ "${CANCELLED}" -eq 1 ]; then
     say "Stopped at your request. ${DONE_COUNT} of ${TOTAL} were ${AQ_PAST}."
-    say "The rest are still waiting for you in Aquarius Installer."
+    say "The rest are still waiting for you in Miracle Installer."
 elif [ "${#FAILED_IDS[@]}" -eq 0 ]; then
     say "All ${TOTAL} ${AQ_PAST}."
 else

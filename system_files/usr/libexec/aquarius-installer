@@ -62,7 +62,7 @@ sys.path.insert(0, "/usr/lib/aquarius/python")
 import aquarius_installer as core  # noqa: E402
 
 APP_ID = "org.aquariusos.Installer"
-TITLE = "Aquarius Installer"
+TITLE = "Miracle Installer"
 
 # The chooser next door, which is the first-login face of the same catalogue.
 CHOOSER = "/usr/libexec/aquarius-creator-apps"

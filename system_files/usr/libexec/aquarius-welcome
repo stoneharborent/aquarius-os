@@ -170,7 +170,7 @@ TIPS = [
     ),
     (
         "view-grid-symbolic",
-        "Aquarius Apps adds or removes apps any time",
+        "Miracle Apps adds or removes apps any time",
         "Everything you skipped is still there, and nothing you installed is "
         "stuck. Open it from your apps, or type aq apps list.",
     ),
@@ -673,7 +673,7 @@ def run_window(apps_seen):
             write_welcome_stamp()
 
     GLib.set_prgname(APP_ID)
-    GLib.set_application_name("Aquarius Welcome")
+    GLib.set_application_name("Miracle Welcome")
     return WelcomeApp().run([sys.argv[0]])
 
 

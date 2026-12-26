@@ -60,7 +60,7 @@ APPDIR="${APP_PARENT}/${APP_ID}"
 # Both get told the same thing, in the same words, in the place they are looking:
 # a terminal gets the sentence on the terminal, a click gets a notification.
 if [ ! -d "${APPDIR}" ] || [ ! -e "${APPDIR}/AppRun" ]; then
-    MSG="Aquarius Editor is not installed on this account yet. Open Aquarius Apps, tick Aquarius Editor and press Install. It is about a four gigabyte download."
+    MSG="Aquarius Editor is not installed on this account yet. Open Miracle Apps, tick Aquarius Editor and press Install. It is about a four gigabyte download."
     echo "aquarius-editor: ${MSG}" >&2
     echo "aquarius-editor: or, in a terminal:  aq apps install os.aquarius.editor" >&2
     if [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && command -v notify-send > /dev/null 2>&1; then

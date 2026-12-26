@@ -267,8 +267,8 @@ done
 
 # The app entry is hidden from the grid on purpose: a "Welcome" tile sitting in
 # somebody's apps forever is clutter, and `aq welcome` is the way back to it.
-aq_file_has "${APP_ENTRY}" '^Name=Aquarius Welcome$' \
-    "the app entry is called Aquarius Welcome"
+aq_file_has "${APP_ENTRY}" '^Name=Miracle Welcome$' \
+    "the app entry is called Miracle Welcome"
 aq_file_has "${APP_ENTRY}" "^Exec=${WELCOME}\$" \
     "and it opens the welcome"
 aq_file_has "${APP_ENTRY}" '^NoDisplay=true$' \
@@ -338,7 +338,7 @@ fi
 # would be a regression if "Aquarius Apps" stopped working.
 say "The chooser is still an app you can open whenever you like"
 if [ -x "${CHOOSER}" ] && [ -r /usr/share/applications/aquarius-creator-apps.desktop ]; then
-    ok "Aquarius Apps is still in the app grid and still runnable"
+    ok "Miracle Apps is still in the app grid and still runnable"
 else
     bad "the chooser or its app-grid entry has gone missing"
 fi

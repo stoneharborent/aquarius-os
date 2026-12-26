@@ -1725,8 +1725,8 @@ WINDOWS_NEXT = (
     "Continue in Bottles: choose a bottle (a separate Windows environment) and "
     "follow the program's setup. First time here? Choose Open Bottles, finish "
     "its first-run downloads, create an Application bottle, then open this "
-    "download in Aquarius Installer again. Launch and remove Windows apps in "
-    "Bottles. Aquarius Installer cannot tell whether their setup finished."
+    "download in Miracle Installer again. Launch and remove Windows apps in "
+    "Bottles. Miracle Installer cannot tell whether their setup finished."
 )
 
 
@@ -1764,7 +1764,7 @@ def open_windows_setup(verdict, progress):
         return failed(ROOT_REFUSAL)
     if not (os.environ.get("WAYLAND_DISPLAY") or os.environ.get("DISPLAY")):
         return failed("Windows setup needs a desktop. Sign into MiracleOS and "
-                      "open the download with Aquarius Installer there.")
+                      "open the download with Miracle Installer there.")
     if not shutil.which("flatpak"):
         return failed("Flatpak is missing, so Windows support cannot be prepared.")
     # Recheck the selected download: it may have been moved since sorting.
