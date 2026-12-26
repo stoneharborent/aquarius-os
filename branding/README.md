@@ -78,7 +78,7 @@ the image with a single command. That is the whole mechanism.
 | `aquariusBlue` `#2C8FC4` | `ANSI_COLOR` in `build_files/70-image-info.sh` | The colour a terminal paints the logo in (`neofetch` and friends) |
 | `aquariusBlue`, as a word | `'blue'` in the GNOME defaults | GNOME's accent. GNOME takes one of nine fixed words, not a hex code, and `blue` is the nearest. |
 | the palette, in the app icons | `branding/icons/icons.mjs` → `system_files/usr/share/icons/Aquarius-{Ice,Midnight}/` | The two icon themes |
-| Midnight `bg` `#0B1220` + the accent teal `#19B5A5` | `system_files/usr/share/plymouth/themes/aquarius/` | The boot screen's ground and its progress bar |
+| Pure black `#000000` + the accent teal `#19B5A5` | `system_files/usr/share/plymouth/themes/aquarius/` | The boot screen's ground and its progress bar |
 | Inter, JetBrains Mono | two `dnf5 install` lines in the build files | The desktop's normal and code fonts |
 | Sora | `system_files/usr/share/fonts/sora-fonts/` | The display font, for headlines |
 | "The Pour" | `system_files/usr/share/backgrounds/aquarius/` | The default desktop background, one picture per theme |

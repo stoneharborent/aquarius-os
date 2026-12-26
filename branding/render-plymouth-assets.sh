@@ -200,7 +200,7 @@ trap 'rm -rf "$tmp"' EXIT
 # --default-background-color=00000000 is what keeps the picture TRANSPARENT.
 # Without it Chrome paints white behind the page, and every frame of the
 # animation would have a white rectangle around it — the boot screen paints its
-# own Midnight ground behind these, so they must have none of their own.
+# own black ground behind these, so they must have none of their own.
 #
 # ⚠️ ONE PICTURE AT A TIME, ON PURPOSE. Chrome takes about two seconds to start
 # up and a fraction of a second to do the actual work, so running several at once

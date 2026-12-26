@@ -239,12 +239,12 @@ fi
 # The script says what it has to say
 # ------------------------------------------------------------------------------
 # The one colour that is set by the script rather than baked into a picture: the
-# Midnight ground the whole screen is painted with. It is written as the three
-# 0-to-255 parts of #0B1220, put through the script's own `channel` helper.
+# ground the whole screen is painted with. Pure black, so that nobody sees where
+# the black before it ends. It is written as three 0-to-255 parts, put through the script's own `channel` helper.
 say "The boot screen's own script"
 
-aq_file_has "${AQ_SCRIPT_FILE}" '^BG_RED    = channel\(11\);   BG_GREEN    = channel\(18\);   BG_BLUE    = channel\(32\);$' \
-    "the ground is Midnight bg (#0B1220 = 11, 18, 32)"
+aq_file_has "${AQ_SCRIPT_FILE}" '^BG_RED    = channel\(0\);    BG_GREEN    = channel\(0\);    BG_BLUE    = channel\(0\);$' \
+    "the ground is pure black"
 aq_file_has "${AQ_SCRIPT_FILE}" '^BOOT_FRAMES  = '"${AQ_BOOT_FRAMES}"';' \
     "the script plays all ${AQ_BOOT_FRAMES} frames of the pour"
 aq_file_has "${AQ_SCRIPT_FILE}" '^WIND_FRAMES  = '"${AQ_WIND_FRAMES}"';' \

@@ -3431,11 +3431,11 @@ jobs:
           fi
 
           echo "== the script that draws it all =="
-          # The colours the animation does NOT carry in a picture: the Midnight
-          # ground the whole screen is painted with, written as the three parts
-          # of #0B1220 (11, 18, 32).
-          check "the ground is Midnight bg (#0B1220 = 11, 18, 32)" \
-                '^BG_RED    = channel\(11\);   BG_GREEN    = channel\(18\);   BG_BLUE    = channel\(32\);$' \
+          # The colours the animation does NOT carry in a picture: the ground
+          # the whole screen is painted with. Pure black, like the screen before
+          # it, so that there is no edge to see.
+          check "the ground is pure black" \
+                '^BG_RED    = channel\(0\);    BG_GREEN    = channel\(0\);    BG_BLUE    = channel\(0\);$' \
                 "${THEME}/aquarius.script"
           check "the script plays all 66 frames of the pour" '^BOOT_FRAMES  = 66;' \
                 "${THEME}/aquarius.script"

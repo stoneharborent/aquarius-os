@@ -36,11 +36,11 @@ an animation.*
 ### What you should see
 
 **Starting up — the arrival.** (The code still calls it "the pour", its name while the
-mark was the Aquarius "A".) A deep-ocean navy screen: Midnight's `bg`,
-`#0B1220`, the same colour the desktop uses in dark mode, so the machine does
-not change colour between the boot screen and the desktop.
+mark was the Aquarius "A".) A pure black screen, `#000000`. The
+computer shows black before it, so there is no moment where you see one screen
+change into the other: the star appears out of the dark.
 
-Then — after a second and a half of plain navy, on purpose — over 2.2 seconds:
+Then — after four seconds of plain black, on purpose — over 2.2 seconds:
 
 1. A point of light appears in the middle of the dark, and two halves shoot out of
    it: the ice one to the left, the one in your accent colour to the right.
@@ -235,7 +235,7 @@ could not read any of it — `/run/host/boot` is readable by root only — so
 The check is one look, and it takes one restart:
 
 > **Bench test.** Restart the machine and watch the screen between the
-> motherboard's logo going away and the navy screen appearing. Is anything
+> motherboard's logo going away and the first light of the star. Is anything
 > drawn in that gap — a menu, a countdown, a line saying `Loading Linux …`, a
 > `Welcome to GRUB!`, a blinking cursor on black?
 >
@@ -402,8 +402,8 @@ Colours there are written as their three 0-to-255 parts, put through a helper
 called `channel`:
 
 ```
-#   bg        #0B1220 = 11, 18, 32
-BG_RED = channel(11);   BG_GREEN = channel(18);   BG_BLUE = channel(32);
+#   ground    #000000 = 0, 0, 0
+BG_RED = channel(0);    BG_GREEN = channel(0);    BG_BLUE = channel(0);
 ```
 
 Copy the numbers out of `branding/tokens.md`. Never pick one by eye.
@@ -547,7 +547,7 @@ no white text at any point.
 > must not be — and if there is, `journalctl -b -t aquarius-greeter` is where
 > that text should have gone instead. (b) Does the mark stay on screen right up
 > until the login screen draws, or does the screen go black first? (c) Between
-> the motherboard's logo and the navy screen, is anything drawn at all? That last
+> the motherboard's logo and the star, is anything drawn at all? That last
 > one is the GRUB question, and it has its own section above.
 >
 > If the login screen never appears and the mark is still there after half a
@@ -651,7 +651,7 @@ plug-in **has no such setting at all.** It does not read the firmware's picture
 and has no code to draw it — verified by reading the plug-in's own source for the
 Plymouth this image ships (24.004.60): the only two settings it reads out of the
 theme file are `ImageDir` and `ScriptFile`. And our script paints its own flat
-Midnight ground over the whole screen on every single frame, so there is nothing
+black ground over the whole screen on every single frame, so there is nothing
 for a badge to show through.
 
 So the badge is now gone **by construction** rather than by remembering to switch
