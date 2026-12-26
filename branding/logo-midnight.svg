@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 100 100" fill="none">
-  <!-- MiracleOS mark · Two peaks on one shared foot · for dark backgrounds (Royce, 2026-12-26). The right peak is the accent colour. -->
-  <path d="M2.97 77.2L22.47 21.2A8.5 8.5 0 0 1 38.53 21.2L50 54.15L51 56V88.4L50 88.5A8.5 8.5 0 0 1 41.97 82.8L30.5 49.85L19.03 82.8A8.5 8.5 0 0 1 2.97 77.2Z" fill="url(#mPeakA)"/>
-  <path d="M97.03 77.2L77.53 21.2A8.5 8.5 0 0 0 61.47 21.2L50 54.15V88.5A8.5 8.5 0 0 0 58.03 82.8L69.5 49.85L80.97 82.8A8.5 8.5 0 0 0 97.03 77.2Z" fill="url(#mPeakB)"/>
+  <!-- MiracleOS mark · The star, two lights · for dark backgrounds (Royce, 2026-12-26). The right half is the accent colour. -->
+  <path d="M48.3 4C41.3 31.6 34.3 40.8 13.3 50C34.3 59.2 41.3 68.4 48.3 96Z" fill="url(#mHalfA)"/>
+  <path d="M51.7 4C58.7 31.6 65.7 40.8 86.7 50C65.7 59.2 58.7 68.4 51.7 96Z" fill="url(#mHalfB)"/>
   <defs>
-    <linearGradient id="mPeakA" gradientUnits="userSpaceOnUse" x1="20" y1="16" x2="44" y2="88"><stop offset="0" stop-color="#F4FBFE"/><stop offset="1" stop-color="#8FC0D6"/></linearGradient>
-    <linearGradient id="mPeakB" gradientUnits="userSpaceOnUse" x1="62" y1="16" x2="84" y2="88"><stop offset="0" stop-color="#69D9CA"/><stop offset="1" stop-color="#04897C"/></linearGradient>
+    <linearGradient id="mHalfA" gradientUnits="userSpaceOnUse" x1="30" y1="8" x2="66" y2="94"><stop offset="0" stop-color="#F4FBFE"/><stop offset="1" stop-color="#8FC0D6"/></linearGradient>
+    <linearGradient id="mHalfB" gradientUnits="userSpaceOnUse" x1="42" y1="20" x2="60" y2="82"><stop offset="0" stop-color="#69D9CA"/><stop offset="1" stop-color="#04897C"/></linearGradient>
   </defs>
 </svg>

@@ -228,29 +228,33 @@ Four files live in this folder. All are 64×64 and scale to any size without goi
 | File | Use it when |
 |---|---|
 | `logo.svg` | You want the real mark, in colour, on a light background. **Same drawing as `logo-ice.svg`** — this is just the name the rest of the repo already asks for. |
-| `logo-ice.svg` | The mark for a light background: a dark peak (`#4C6A79 → #14212A`) and an accent one (`#019B8D → #066960`). |
-| `logo-midnight.svg` | The mark for a dark background: an ice peak (`#F4FBFE → #8FC0D6`) and an accent one (`#69D9CA → #04897C`). |
+| `logo-ice.svg` | The mark for a light background: a dark half (`#4C6A79 → #14212A`) and an accent one (`#019B8D → #066960`). |
+| `logo-midnight.svg` | The mark for a dark background: an ice half (`#F4FBFE → #8FC0D6`) and an accent one (`#69D9CA → #04897C`). |
 | `logo-mono.svg` | You need one flat colour — a taskbar icon, a stamp, a watermark. It is drawn with `currentColor`, meaning **it takes on whatever text colour surrounds it**. |
 
-**Pick by the background, not by the mood.** The dark peak of the light version vanishes on
-a dark panel, and the ice peak of the dark version vanishes on white.
+**Pick by the background, not by the mood.** The dark half of the light version vanishes on
+a dark panel, and the ice half of the dark version vanishes on white.
 
-### The mark — two peaks
+### The mark — the star, two lights
 
-**Royce's choice, 2026-12-26.** The MiracleOS mark is two peaks that stand on one shared foot
-and make an M. They meet at the foot and do not cross: each keeps its own colour up to the seam
-in the middle. On a 100-wide grid, with a 17-unit round stroke, each cut off at 50:
+**Royce's choice, 2026-12-26.** The MiracleOS mark is a four-pointed star in two halves with a
+band of open space between them. It is our own drawing, made from the idea behind an Akan symbol
+from Ghana, *Nyame biribi wo soro*: "God, there is something in the heavens; please let it be
+delivered into my hands." The star is the something. One half is the light above, the other half
+is yours.
+
+On a 100-wide grid, the gap is 3.4 wide and the two halves are mirror images:
 
 ```
-M11 80 L30.5 24 L50 80
-M50 80 L69.5 24 L89 80
+M48.3 4 C41.3 31.6 34.3 40.8 13.3 50 C34.3 59.2 41.3 68.4 48.3 96 Z
+M51.7 4 C58.7 31.6 65.7 40.8 86.7 50 C65.7 59.2 58.7 68.4 51.7 96 Z
 ```
 
-The logo files hold the same shape as a filled outline, so that every program draws the seam in
-the same way.
+**The gap is the mark.** Plain four-pointed stars are everywhere; the two halves are
+what makes this one ours. Never close the gap and never draw the star as one piece. `logo-mono.svg` has a wider gap (6) because it is used small and in one colour.
 
-**The right peak is the accent colour.** The standard accent is teal, `#19B5A5`. The peak runs
-from a lighter to a deeper shade of it. When a person picks another accent, this peak changes with
+**The right half is the accent colour.** The standard accent is teal, `#19B5A5`. The half runs
+from a lighter to a deeper shade of it. When a person picks another accent, this half changes with
 it; the left one always stays ice (dark on a light background).
 
 It replaces the Aquarius "A" (`M14 54 L32 12 L50 54` with the wave across it). The "A" is still

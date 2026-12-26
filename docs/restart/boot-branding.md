@@ -21,8 +21,8 @@ There were four of them, and all four said something other than AquariusOS:
 | What you see | What it said before | What it says now |
 | --- | --- | --- |
 | The boot menu, if you press a key | Fedora Linux 44 | **AquariusOS 44.\<date\>** |
-| The screen while it starts up | Your computer maker's badge — ASUS, MSI, Dell — or a small grey spinning circle | **The Aquarius mark being poured out of falling water, and the word AquariusOS** |
-| The screen while it shuts down | The same badge again | **The mark being taken apart and blown away by the wind** |
+| The screen while it starts up | Your computer maker's badge — ASUS, MSI, Dell — or a small grey spinning circle | **A line of light that falls and opens into the MiracleOS star, and the word MiracleOS** |
+| The screen while it shuts down | The same badge again | **The star closing into a line of light that rises out of the picture** |
 | The text banner over a text login | Fedora Linux 44 | **AquariusOS** |
 | `cat /etc/system-release` in a terminal | Fedora release 44 | **AquariusOS release 44** |
 
@@ -35,17 +35,17 @@ an animation.*
 
 ### What you should see
 
-**Starting up — the pour.** A deep-ocean navy screen: Midnight's `bg`,
+**Starting up — the arrival.** (The code still calls it "the pour", its name while the
+mark was the Aquarius "A".) A deep-ocean navy screen: Midnight's `bg`,
 `#0B1220`, the same colour the desktop uses in dark mode, so the machine does
 not change colour between the boot screen and the desktop.
 
 Then — after a second and a half of plain navy, on purpose — over 2.2 seconds:
 
-1. A thin stream of water falls from above the screen into a point in the middle.
-2. Out of that point, both legs of the letter **A** run downward, like water in
-   two channels.
-3. The wave that crosses the A spills out from left to right.
-4. The word **AquariusOS** fades in underneath.
+1. A thin line of light falls from above the screen.
+2. Where it lands it opens to both sides, and it is the star: one half ice, one
+   half in your accent colour.
+3. The word **MiracleOS** fades in underneath.
 
 Then it **holds** — stands perfectly still — until the login screen takes over.
 
@@ -59,21 +59,20 @@ Then it **holds** — stands perfectly still — until the login screen takes ov
 > for the wind. **The next section is the real timeline, measured on the bench,
 > and what it turned out to be hiding.**
 
-AquariusOS is named after Aquarius, the water-bearer. That is the whole idea: the
-mark is not drawn, it is **poured**.
+The star comes from an Akan proverb: "God, there is something in the heavens;
+please let it be delivered into my hands." That is the whole idea: the mark is
+not drawn, it **arrives**.
 
-**Shutting down or restarting — the wind.** The opposite, over 1.9 seconds. The
-word fades out first. Then the wind takes the mark apart — the left leg wears
-away from its foot upward, the right leg from the point downward, the wave last
-— and each stroke breaks into drops that stream off to the right and fade. Then
-the screen is dark.
+**Shutting down or restarting — the return.** The opposite, over 1.9 seconds. The
+word fades out first. Then the star closes into a line of light, and the line
+rises out of the picture. Then the screen is dark. (The code calls it "the wind".)
 
-**Installing updates.** The pour and the hold as usual, and underneath it: what
+**Installing updates.** The arrival and the hold as usual, and underneath it: what
 is being installed, "Please do not turn the computer off.", a thin progress bar
 and a percentage. When it reaches the end the line changes to "Turning off." and
-the wind plays.
+the return plays.
 
-**Unlocking an encrypted disk.** The pour, then "Unlock the disk", a box to type
+**Unlocking an encrypted disk.** The arrival, then "Unlock the disk", a box to type
 into with one dot per character, and "Type the disk password to start."
 underneath. A wrong password shakes the box once and says so in plain words.
 
