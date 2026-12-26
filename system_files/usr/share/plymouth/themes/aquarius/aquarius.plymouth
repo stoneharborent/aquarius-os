@@ -51,9 +51,9 @@
 #
 # WHAT CHANGED. On 2026-09-06 Royce approved a designed boot ANIMATION rather
 # than a still logo with a row of pulsing dots under it: the mark ARRIVES —
-# since 2026-12-26 that is the MiracleOS star: a line of light falls from above the
-# screen and opens into it, and the name fades in — and on shutdown the star
-# closes into a line again and rises out of the picture.
+# since 2026-12-26 that is the MiracleOS star: its two halves shoot out of a point
+# of light and open, and the name fades in — and on shutdown the star collapses
+# back into that point and is gone.
 #
 # That is a STORY, and a story needs a sequence: it has to play once, in order,
 # and then hold still. It also has to be a DIFFERENT story on the way down from
@@ -90,7 +90,7 @@
 
 [Plymouth Theme]
 Name=MiracleOS
-Description=A line of light falls and opens into the MiracleOS star, and rises again when the computer shuts down.
+Description=The MiracleOS star shoots out of a point of light, and collapses back into it when the computer shuts down.
 
 # The drawing plug-in. `script` means "run the little program named below and let
 # it draw everything". It comes from the plymouth-plugin-script package, which

@@ -21,8 +21,8 @@ There were four of them, and all four said something other than AquariusOS:
 | What you see | What it said before | What it says now |
 | --- | --- | --- |
 | The boot menu, if you press a key | Fedora Linux 44 | **AquariusOS 44.\<date\>** |
-| The screen while it starts up | Your computer maker's badge — ASUS, MSI, Dell — or a small grey spinning circle | **A line of light that falls and opens into the MiracleOS star, and the word MiracleOS** |
-| The screen while it shuts down | The same badge again | **The star closing into a line of light that rises out of the picture** |
+| The screen while it starts up | Your computer maker's badge — ASUS, MSI, Dell — or a small grey spinning circle | **Two halves that shoot out of a point of light and open into the MiracleOS star, and the word MiracleOS** |
+| The screen while it shuts down | The same badge again | **The star collapsing back into that point until it is gone** |
 | The text banner over a text login | Fedora Linux 44 | **AquariusOS** |
 | `cat /etc/system-release` in a terminal | Fedora release 44 | **AquariusOS release 44** |
 
@@ -42,9 +42,9 @@ not change colour between the boot screen and the desktop.
 
 Then — after a second and a half of plain navy, on purpose — over 2.2 seconds:
 
-1. A thin line of light falls from above the screen.
-2. Where it lands it opens to both sides, and it is the star: one half ice, one
-   half in your accent colour.
+1. A point of light appears in the middle of the dark, and two halves shoot out of
+   it: the ice one to the left, the one in your accent colour to the right.
+2. They go a little too far, come back, and open into the star.
 3. The word **MiracleOS** fades in underneath.
 
 Then it **holds** — stands perfectly still — until the login screen takes over.
@@ -64,8 +64,8 @@ please let it be delivered into my hands." That is the whole idea: the mark is
 not drawn, it **arrives**.
 
 **Shutting down or restarting — the return.** The opposite, over 1.9 seconds. The
-word fades out first. Then the star closes into a line of light, and the line
-rises out of the picture. Then the screen is dark. (The code calls it "the wind".)
+word fades out first. Then the star collapses back into the point it came
+from, faster and faster, until it is gone and the screen is dark. (The code calls it "the wind".)
 
 **Installing updates.** The arrival and the hold as usual, and underneath it: what
 is being installed, "Please do not turn the computer off.", a thin progress bar
@@ -537,8 +537,8 @@ the plug-in and the three font files are all inside the boot ramdisk.
 
 On the bench machine, after `sudo bootc upgrade` and a restart:
 
-**1. Watch it start up.** You should see the stream fall, the A pour out of it,
-the wave spill across, the word fade in — and then **stillness** until the login
+**1. Watch it start up.** You should see the two halves shoot out of a
+point of light, open into the star, the word fade in — and then **stillness** until the login
 screen appears **over the top of the held mark**, with no black in between and
 no white text at any point.
 
