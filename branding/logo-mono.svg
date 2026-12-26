@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 100 100" fill="none">
-  <!-- MiracleOS mark · Two peaks on one shared foot · one colour, takes the surrounding text colour (Royce, 2026-12-26). The right peak is the accent colour. -->
-  <path d="M2.97 77.2L22.47 21.2A8.5 8.5 0 0 1 38.53 21.2L50 54.15V88.5A8.5 8.5 0 0 1 41.97 82.8L30.5 49.85L19.03 82.8A8.5 8.5 0 0 1 2.97 77.2Z" fill="currentColor"/>
-  <path d="M97.03 77.2L77.53 21.2A8.5 8.5 0 0 0 61.47 21.2L50 54.15V88.5A8.5 8.5 0 0 0 58.03 82.8L69.5 49.85L80.97 82.8A8.5 8.5 0 0 0 97.03 77.2Z" fill="currentColor" fill-opacity=".7"/>
+  <!-- MiracleOS mark · The star, two lights · one colour, takes the surrounding text colour (Royce, 2026-12-26). The right half is the accent colour. The gap is wider than in the coloured drawings, because this one is used small and without its gap it is just any star. -->
+  <path d="M47 4C40 31.6 33 40.8 12 50C33 59.2 40 68.4 47 96Z" fill="currentColor"/>
+  <path d="M53 4C60 31.6 67 40.8 88 50C67 59.2 60 68.4 53 96Z" fill="currentColor" fill-opacity=".7"/>
 </svg>

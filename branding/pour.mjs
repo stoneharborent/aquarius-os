@@ -8,30 +8,29 @@
 //
 // Two stories, and this file draws both:
 //
-//   THE POUR (starting up).  The MiracleOS mark is two peaks that stand on one
-//     shared foot and make an M, and they are POURED. Two thin streams, one ice
-//     and one in the accent colour, fall from above the screen onto the two
-//     points; both sides of each peak then run downward from its point like
-//     water in two channels, and the two inner ones meet at the shared foot;
-//     and the word "MiracleOS" fades in underneath. Two and a bit seconds, and then it stops and holds still
-//     until the login screen takes over.
+//   THE ARRIVAL (starting up).  The MiracleOS mark is a star in two halves, one
+//     ice and one in the accent color. It comes from an Akan proverb, "God, there
+//     is something in the heavens; please let it be delivered into my hands."
+//     So that is what happens: a thin line of light falls from above the screen,
+//     and where it lands it opens to both sides and is the star. The word
+//     "MiracleOS" fades in underneath. Two and a bit seconds, and then it stops
+//     and holds still until the login screen takes over.
 //
-//   THE WIND (shutting down).  The opposite. The word fades out first, then the
-//     wind takes the mark apart from left to right, one side of a peak after
-//     another, and each stroke breaks into drops that stream off to the right
-//     and fade. Just under two seconds, and then the screen is dark.
+//   THE RETURN (shutting down).  The opposite. The word fades out first, then the
+//     star closes into a line of light and the line rises out of the picture.
+//     Just under two seconds, and then the screen is dark.
 //
 // ------------------------------------------------------------------------------
 // HOW A "FRAME" WORKS
 // ------------------------------------------------------------------------------
 // A moving picture is a stack of still pictures shown quickly one after
 // another. Each still picture is a FRAME. Ours run at 30 frames per second, so
-// the 2.2-second pour is 66 frames and the 1.9-second wind is 57.
+// the 2.2-second arrival is 66 frames and the 1.9-second return is 57.
 //
 // The two functions below — `bootFrame` and `shutFrame` — each take a moment in
 // time, written as a number from 0 (the very start) to 1 (the very end), and
 // hand back the drawing for that one moment. Ask for 66 moments spread evenly
-// between 0 and 1 and you have the pour.
+// between 0 and 1 and you have the arrival.
 //
 // Nothing here draws to the screen and nothing here writes a file. These are
 // drawings in a text format called SVG. Turning them into the picture files the
@@ -67,15 +66,15 @@ import { outlineText } from './icons/outline.mjs';
 
 // ------------------------------------------------------------------------------
 // The colours — the ground and the word are Midnight, from branding/tokens.md;
-// the two peaks are the mark's own, from branding/logo-midnight.svg
+// the two halves are the mark's own, from branding/logo-midnight.svg
 // ------------------------------------------------------------------------------
 // The boot screen is a dark screen, so it uses the Midnight half of the palette,
 // the same one the desktop shows in dark mode. Never pick one of these by eye:
 // copy it out of tokens.md.
 export const M = {
   bg: '#0B1220',        // the ground the boot screen is painted on
-  ice: ['#F4FBFE', '#8FC0D6'],     // the left peak, top to bottom
-  accent: ['#69D9CA', '#04897C'],  // the right peak, top to bottom: the accent
+  ice: ['#F4FBFE', '#8FC0D6'],     // the left half, top to bottom
+  accent: ['#69D9CA', '#04897C'],  // the right half, top to bottom: the accent
                                    // colour (#19B5A5), lighter and deeper
   ink: '#DCE9F4',       // the word "MiracleOS"
 };
@@ -83,30 +82,25 @@ export const M = {
 // ------------------------------------------------------------------------------
 // The shapes, and how long each part of the animation lasts
 // ------------------------------------------------------------------------------
-// These are the SAME numbers as branding/logo-midnight.svg — the mark as it is
-// drawn everywhere else — with one difference: each peak is written as two
-// separate strokes that both START at the point on top, so that both sides can
-// be drawn downward at the same time, like water running down two channels.
-// Drawn as one continuous line it would have to fill from one foot, up, and
-// down again.
-const STROKE = 'stroke-width="17" stroke-linecap="round" stroke-linejoin="round" fill="none"';
-const PEAK_A = 30.5;              // where the left peak's point is, left to right
-const PEAK_B = 69.5;              // and the right peak's
-const TOP = 24;                   // how far down both points are
-const FOOT = 80;                  // and all the feet
-const SPREAD = 19.5;              // how far a foot is to the side of its point
-const LEG_LENGTH = 59.3;          // how long one side is: √(19.5² + 56²)
-const SEAM = 50;                  // the shared foot. Each colour stops here.
-const STREAM_TOP = -36;           // where the streams appear, near the picture's top edge.
-                                  // They fade in from nothing there: the picture is
-                                  // smaller than the screen, so a hard end would show.
+// These are the SAME numbers as branding/logo-midnight.svg, the mark as it is
+// drawn everywhere else, on a grid of 100. Half a star is a ray up, an arm out to
+// the side and a ray down, with two hollow curves between them.
+const CX = 50;          // the middle, left to right
+const GAP = 3.4;        // the space between the halves
+const TOP = 4;          // the tip of the upper ray
+const ARM = 50;         // how far down the arms sit
+const TAIL = 96;        // the tip of the lower ray
+const REACH = 35;       // how far an arm reaches
+const HOLLOW = .2;      // how hollow the curves are
+const LIGHT = 1.5;      // how wide half of the falling line is
+const ABOVE = -52;      // just above the picture's top edge
 
 // The mark is drawn on a grid of 100, and the frame is 64 wide. This shrinks the
 // mark and sets it down where the word underneath expects it.
 const PLACE = 'translate(4 7) scale(.56)';
 
 // How many frames each animation is, and how fast they are played back. 2.2
-// seconds of pour and 1.9 seconds of wind, both at 30 pictures a second.
+// seconds of arrival and 1.9 seconds of return, both at 30 pictures a second.
 export const FPS = 30;
 export const BOOT_FRAMES = 66;    // 2.2 s
 export const WIND_FRAMES = 57;    // 1.9 s
@@ -157,145 +151,76 @@ const word = (opacity) =>
 // `id` has to be different in every frame. Two drawings on one page that both
 // call their gradient "a" would end up sharing one gradient, and we do put many
 // frames on one page while checking them.
+//
+// The mask lets the line of light appear out of nothing at the picture's top
+// edge. The picture is smaller than the screen, so a hard end would show.
 const defs = (id) => `<defs>
-    <linearGradient id="a${id}" x1="20" y1="16" x2="44" y2="88" gradientUnits="userSpaceOnUse"><stop stop-color="${M.ice[0]}"/><stop offset="1" stop-color="${M.ice[1]}"/></linearGradient>
-    <linearGradient id="b${id}" x1="62" y1="16" x2="84" y2="88" gradientUnits="userSpaceOnUse"><stop stop-color="${M.accent[0]}"/><stop offset="1" stop-color="${M.accent[1]}"/></linearGradient>
-    <linearGradient id="p${id}" x1="0" y1="${STREAM_TOP}" x2="0" y2="${TOP}" gradientUnits="userSpaceOnUse"><stop stop-color="${M.ice[0]}" stop-opacity="0"/><stop offset=".6" stop-color="${M.ice[0]}"/></linearGradient>
-    <linearGradient id="q${id}" x1="0" y1="${STREAM_TOP}" x2="0" y2="${TOP}" gradientUnits="userSpaceOnUse"><stop stop-color="${M.accent[0]}" stop-opacity="0"/><stop offset=".6" stop-color="${M.accent[0]}"/></linearGradient>
-    <clipPath id="r${id}"><path d="M${SEAM} -80H150V160H${SEAM}z"/></clipPath>
-    <filter id="g${id}" x="-40%" y="-40%" width="180%" height="180%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="5"/></filter>
+    <linearGradient id="a${id}" x1="30" y1="8" x2="66" y2="94" gradientUnits="userSpaceOnUse"><stop stop-color="${M.ice[0]}"/><stop offset="1" stop-color="${M.ice[1]}"/></linearGradient>
+    <linearGradient id="b${id}" x1="42" y1="20" x2="60" y2="82" gradientUnits="userSpaceOnUse"><stop stop-color="${M.accent[0]}"/><stop offset="1" stop-color="${M.accent[1]}"/></linearGradient>
+    <filter id="g${id}" x="-150%" y="-40%" width="400%" height="180%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="5"/></filter>
+    <linearGradient id="e${id}" x1="0" y1="-41" x2="0" y2="-8" gradientUnits="userSpaceOnUse"><stop stop-color="#000"/><stop offset="1" stop-color="#FFF"/></linearGradient>
+    <mask id="m${id}" maskUnits="userSpaceOnUse" x="-60" y="-60" width="220" height="240"><path d="M-60 -60H160V180H-60z" fill="url(#e${id})"/></mask>
   </defs>`;
 
-// One side of a peak, from its point down to a foot. `offset` slides the visible
-// part along it: LEG_LENGTH hides it all, 0 shows it all, and going below 0 eats
-// it away from the point downward.
-const side = (peak, left, paint, offset) =>
-  Math.abs(offset) >= LEG_LENGTH ? '' :
-  `<path d="M${peak} ${TOP}L${peak + (left ? -SPREAD : SPREAD)} ${FOOT}" stroke="${paint}" ${STROKE} stroke-dasharray="${LEG_LENGTH} ${LEG_LENGTH * 2}" stroke-dashoffset="${offset.toFixed(2)}"/>`;
-
-// The whole mark, given how far along each of its four sides is. The two inner
-// sides end on the same foot, and each colour is cut off at the seam down the
-// middle of it: they meet, and neither covers the other. (The ice sheet reaches
-// half a unit under the accent one, so that no hairline shows between them.)
-//
-// While the accent side is not standing on the foot, because it has not arrived
-// yet or the wind has already taken it, the ice foot is let out to its full
-// round shape. Otherwise half a foot with a flat edge would be left on its own.
-const mark = (id, aL, aR, bL, bR) => {
-  const ice = side(PEAK_A, true, `url(#a${id})`, aL) + side(PEAK_A, false, `url(#a${id})`, aR);
-  const accent = side(PEAK_B, true, `url(#b${id})`, bL) + side(PEAK_B, false, `url(#b${id})`, bR);
-  const alone = clamp(Math.abs(bL) / 8.5);
-  const cut = (SEAM + 0.5 + 9 * alone).toFixed(2);
-  const left = `<clipPath id="l${id}"><path d="M-50 -80H${cut}V160H-50z"/></clipPath>`;
-  return `${left}<g clip-path="url(#l${id})">${ice}</g><g clip-path="url(#r${id})">${accent}</g>`;
+// One half. `side` is -1 for the left one and 1 for the right one. The four
+// lengths are what the animation moves: a line of light is only a very long and
+// very narrow star, so the one becomes the other without a cut.
+const half = (side, top, arm, tail, reach, paint) => {
+  const x = (v) => (CX + side * (GAP / 2 + v)).toFixed(2);
+  const y = (v) => v.toFixed(2);
+  const a = reach * HOLLOW;
+  const up = (arm - top) * HOLLOW;
+  const down = (tail - arm) * HOLLOW;
+  return `<path d="M${x(0)} ${y(top)}C${x(a)} ${y(arm - 2 * up)} ${x(2 * a)} ${y(arm - up)} ${x(reach)} ${y(arm)}`
+    + `C${x(2 * a)} ${y(arm + down)} ${x(a)} ${y(arm + 2 * down)} ${x(0)} ${y(tail)}Z" fill="${paint}"/>`;
 };
+
+const star = (id, top, tail, reach) => {
+  if (tail - top < 1) return '';
+  const arm = Math.min(ARM, (top + tail) / 2);
+  return half(-1, top, arm, tail, reach, `url(#a${id})`) + half(1, top, arm, tail, reach, `url(#b${id})`);
+};
+
+const mix = (from, to, k) => from + (to - from) * k;
 
 const open = (size) =>
   `<svg width="${size}" height="${Math.round(size * 1.35)}" viewBox="0 -16 64 102" xmlns="http://www.w3.org/2000/svg" style="overflow:visible">`;
 
-// ==============================================================================
-// THE POUR — one frame of it
-// ==============================================================================
-// `t` is the moment, 0 at the start and 1 at the end. What happens when:
-//
-//   0.00 – 0.15   the ice stream falls from above the screen onto its point
-//   0.08 – 0.23   the accent one follows
-//   0.15 – 0.63   both sides of the ice peak run downward from the point
-//   0.23 – 0.71   and both sides of the accent one
-//   0.45 – 0.73   the streams thin away, their job done
-//   0.70 – 1.00   the word fades in underneath
-//
-// Those overlap on purpose. A sequence where each part waits politely for the
-// last one to finish reads as a list of events; one where they overlap reads as
-// a single movement.
+const picture = (size, id, glow, drawn, wordNow) => `${open(size)}
+  ${defs(id)}
+  <g transform="${PLACE}" mask="url(#m${id})">
+  <g filter="url(#g${id})" opacity="${glow.toFixed(2)}">${drawn}</g>
+  ${drawn}
+  </g>
+  ${wordNow}
+</svg>`;
+
+// ------------------------------------------------------------------------------
+// The arrival: one moment of starting up
+// ------------------------------------------------------------------------------
+// The line falls in the first third, faster and faster. When its tip reaches the
+// lower end of the star the upper end is still catching up, and the arms open.
 export function bootFrame(size = FRAME_W, t = 1, { showWord = true } = {}) {
   const id = 'b' + Math.round(t * 1000) + '-' + size;
-  const wordIn = clamp((t - 0.7) / 0.3);
-
-  // Everything one peak does, `late` behind the other one.
-  const peak = (x, colours, stream, late) => {
-    const fall = clamp((t - late) / 0.15);          // how far down the stream has fallen
-    const gone = clamp((t - late - 0.45) / 0.2);    // how far through thinning away it is
-    const run = ease(clamp((t - late - 0.15) / 0.48));  // how far down the sides are
-    const y = STREAM_TOP + (TOP - STREAM_TOP) * fall;
-    // The drop runs just ahead of the stream, so the water reads as falling
-    // rather than as a line growing.
-    const water = fall <= 0 || gone >= 1 ? '' :
-      `<path d="M${x} ${STREAM_TOP}L${x} ${y.toFixed(1)}" stroke="url(#${stream}${id})" stroke-width="${(6 * (1 - gone)).toFixed(2)}" stroke-linecap="round" fill="none" opacity="${(1 - gone).toFixed(2)}"/>`
-      + (fall < 1 ? `<circle cx="${x}" cy="${(y + 9).toFixed(1)}" r="3" fill="${colours[0]}"/>` : '');
-    return { run, water, offset: LEG_LENGTH * (1 - run) };
-  };
-  const a = peak(PEAK_A, M.ice, 'p', 0);
-  const b = peak(PEAK_B, M.accent, 'q', 0.08);
-  const drawn = mark(id, a.offset, a.offset, b.offset, b.offset);
-
-  return `${open(size)}
-  ${defs(id)}
-  <g transform="${PLACE}">
-  <g filter="url(#g${id})" opacity="${(0.22 * a.run).toFixed(2)}">${drawn}</g>
-  ${a.water}${b.water}
-  ${drawn}
-  </g>
-  ${showWord ? word(wordIn) : ''}
-</svg>`;
+  const fall = Math.pow(clamp((t - 0.02) / 0.3), 1.8);
+  const catching = ease(clamp((t - 0.18) / 0.34));
+  const opening = 1 - Math.pow(1 - clamp((t - 0.3) / 0.42), 3);
+  const drawn = star(id, mix(ABOVE, TOP, catching), mix(ABOVE, TAIL, fall), mix(LIGHT, REACH, opening));
+  const glow = mix(0.55, 0.22, opening);
+  return picture(size, id, glow, drawn, showWord ? word(clamp((t - 0.7) / 0.3)) : '');
 }
 
-// ==============================================================================
-// THE WIND — one frame of it
-// ==============================================================================
-// The wind comes from the left. What happens when:
-//
-//   0.00 – 0.25   the word fades out
-//   0.05 – 0.40   the first side wears away, from its foot up to the point
-//   0.14 – 0.49   the next, from the point down to its foot
-//   0.23 – 0.58   the third, from its foot up
-//   0.32 – 0.67   and the last, from the point down
-//
-// and as each part of a stroke disappears, a drop is released from that exact
-// spot, streams off to the right, drifts a little, and fades. The drops are what
-// make it read as "blown away" rather than "erased".
+// ------------------------------------------------------------------------------
+// The return: one moment of shutting down
+// ------------------------------------------------------------------------------
 export function shutFrame(size = FRAME_W, t = 0, { showWord = true } = {}) {
   const id = 's' + Math.round(t * 1000) + '-' + size;
-  const wordOut = 1 - clamp(t / 0.25);
-
-  // The four sides, in the order the wind reaches them.
-  const sides = [
-    { peak: PEAK_A, left: true, start: 0.05, colour: M.ice[1] },
-    { peak: PEAK_A, left: false, start: 0.14, colour: M.ice[1] },
-    { peak: PEAK_B, left: true, start: 0.23, colour: M.accent[1] },
-    { peak: PEAK_B, left: false, start: 0.32, colour: M.accent[1] },
-  ].map((s) => {
-    const gone = ease(clamp((t - s.start) / 0.35));
-    // A left side is worn away from its foot up, a right one from the point down.
-    return { ...s, offset: (s.left ? 1 : -1) * LEG_LENGTH * gone };
-  });
-
-  // The drops: seven for each side, let go one after another along it.
-  const drops = [];
-  for (const s of sides) {
-    for (let i = 0; i < 7; i++) {
-      const k = i / 6;
-      const age = clamp((t - s.start - k * 0.35) / 0.33);
-      if (age <= 0 || age >= 1) continue;
-      const down = s.left ? 1 - k : k;       // 0 at the point, 1 at the foot
-      drops.push({
-        x: s.peak + (s.left ? -1 : 1) * SPREAD * down + 62 * age,
-        y: TOP + (FOOT - TOP) * down - 10 * age + (i % 2 ? 4 : -4) * age,
-        r: 4 - 2 * age, a: 1 - age, colour: s.colour,
-      });
-    }
-  }
-  const drawn = mark(id, ...sides.map((s) => s.offset));
-
-  return `${open(size)}
-  ${defs(id)}
-  <g transform="${PLACE}">
-  <g filter="url(#g${id})" opacity="${(0.22 * (1 - clamp((t - 0.05) / 0.55))).toFixed(2)}">${drawn}</g>
-  ${drawn}
-  ${drops.map((p) => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${p.r.toFixed(2)}" fill="${p.colour}" opacity="${p.a.toFixed(2)}"/>`).join('')}
-  </g>
-  ${showWord ? word(wordOut) : ''}
-</svg>`;
+  const closing = ease(clamp((t - 0.12) / 0.4));
+  const rising = Math.pow(clamp((t - 0.46) / 0.5), 1.8);
+  const following = Math.pow(clamp((t - 0.42) / 0.36), 1.8);
+  const drawn = star(id, mix(TOP, ABOVE, following), mix(TAIL, ABOVE, rising), mix(REACH, LIGHT, closing));
+  const glow = mix(0.22, 0.55, closing);
+  return picture(size, id, glow, drawn, showWord ? word(1 - clamp(t / 0.25)) : '');
 }
 
 // ==============================================================================

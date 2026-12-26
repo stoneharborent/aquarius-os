@@ -16,16 +16,18 @@
 # THE FOUR THINGS THIS SCREEN EVER SHOWS
 # ------------------------------------------------------------------------------
 #
-#   1. STARTING UP — "the pour".  The MiracleOS mark is two peaks on one
-#      shared foot that make an M, and they are poured. Two streams, one ice and
-#      one in the accent colour, fall from above the screen onto the two points; both sides of each peak run
-#      downward from its point; and the word "MiracleOS" fades in underneath.
-#      2.2 seconds. Then it HOLDS — stands still — until the login screen takes
-#      over.
+#   1. STARTING UP — "the arrival".  The MiracleOS mark is a star in two halves,
+#      one ice and one in the accent colour. A thin line of light falls from
+#      above the screen and opens to both sides into the star, and the word
+#      "MiracleOS" fades in underneath. 2.2 seconds. Then it HOLDS — stands
+#      still — until the login screen takes over.
+#      (The code below still calls it "the pour". That was its name when the
+#      mark was the Aquarius "A" and it was poured out of water.)
 #
-#   2. SHUTTING DOWN or RESTARTING — "the wind".  The opposite. The word fades,
-#      then the wind takes the mark apart and blows it away to the right in
-#      drops. 1.9 seconds, then the screen is dark.
+#   2. SHUTTING DOWN or RESTARTING — "the return".  The opposite. The word fades,
+#      the star closes into a line of light, and the line rises out of the
+#      picture. 1.9 seconds, then the screen is dark.
+#      (The code calls this one "the wind", for the same reason.)
 #
 #   3. INSTALLING UPDATES.  The pour, then the hold, and underneath it: what is
 #      being installed, "Please do not turn the computer off.", a thin progress

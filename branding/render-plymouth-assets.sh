@@ -29,23 +29,23 @@
 # a second — the same way any moving picture works. This script's main job is to
 # draw those stills:
 #
-#   boot-0001.png … boot-0066.png       THE POUR. 2.2 seconds. Two streams fall
-#                                       from above the screen, the two peaks of
-#                                       the mark are poured out of them, and the
-#                                       word "MiracleOS" fades in underneath.
+#   boot-0001.png … boot-0066.png       THE ARRIVAL. 2.2 seconds. A line of light
+#                                       falls from above the screen and opens
+#                                       into the star, and the word "MiracleOS"
+#                                       fades in underneath.
 #
-#   hold.png                            What stays on screen after the pour has
+#   hold.png                            What stays on screen after the arrival has
 #                                       finished, until the login screen takes
-#                                       over. It is the pour's last frame — and
+#                                       over. It is the arrival's last frame — and
 #                                       this script proves the two files are
 #                                       identical, because a hold that is even
 #                                       one pixel different from the frame before
 #                                       it shows up as a flicker.
 #
 #   shutdown-0001.png … shutdown-0057.png
-#                                       THE WIND. 1.9 seconds. The word fades,
-#                                       then the wind takes the mark apart and
-#                                       blows it off to the right in drops.
+#                                       THE RETURN. 1.9 seconds. The word fades,
+#                                       then the star closes into a line of
+#                                       light that rises out of the picture.
 #
 # The SHAPES in those frames are not decided here. They come from
 # branding/pour.mjs, which is the animation itself written down as arithmetic —
@@ -244,11 +244,11 @@ shoot_frame() {   # shoot_frame <name-without-extension>
 for i in $(seq 1 "$BOOT_FRAMES"); do
     shoot_frame "$(printf 'boot-%04d' "$i")"
 done
-echo " the pour"
+echo " the arrival"
 for i in $(seq 1 "$WIND_FRAMES"); do
     shoot_frame "$(printf 'shutdown-%04d' "$i")"
 done
-echo " the wind"
+echo " the return"
 shoot_frame hold
 echo " the hold"
 
@@ -357,7 +357,7 @@ def check_run(prefix, count):
 check_run("boot", boot_frames)
 check_run("shutdown", wind_frames)
 
-# The hold. It has to be the pour's last frame EXACTLY — a hold that differs by
+# The hold. It has to be the arrival's last frame EXACTLY — a hold that differs by
 # one pixel is a visible flicker at the moment the animation stops.
 last = os.path.join(out_dir, f"boot-{boot_frames:04d}.png")
 hold = os.path.join(out_dir, "hold.png")
@@ -410,7 +410,7 @@ echo "OK: the bar and the box really are the Midnight colours they are meant to 
 
 echo
 echo "Wrote into ${OUT_DIR}:"
-echo "  ${BOOT_FRAMES} pour frames, ${WIND_FRAMES} wind frames, 1 hold frame"
+echo "  ${BOOT_FRAMES} arrival frames, ${WIND_FRAMES} return frames, 1 hold frame"
 echo "  box.png, bullet.png, bar-track.png, bar-fill.png"
 echo
 echo "Next: look at a few of them, then"

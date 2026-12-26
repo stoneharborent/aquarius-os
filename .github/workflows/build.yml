@@ -1047,10 +1047,10 @@ jobs:
       # ------------------------------------------------------------------------
       # THE MARK IS ONE DRAWING, AND IT IS THE RIGHT ONE
       # ------------------------------------------------------------------------
-      # Royce chose the MiracleOS mark on 2026-12-26: "Two peaks", redrawn the same
-      # day so that the peaks meet on one shared foot instead of crossing, with the
-      # right one in the accent colour. It replaces the Aquarius "A" on the
-      # logo files, the boot screen, the login screen and the About page.
+      # Royce chose the MiracleOS mark on 2026-12-26: a four-pointed star in two
+      # halves with open space between them, the right half in the accent colour.
+      # It replaces the Aquarius "A" on the logo files, the boot screen, the login
+      # screen and the About page.
       #
       # The wallpapers' watermark and the app chooser's icon still carry the "A"
       # (its 2026-09-06 drawing, one clean point at the top). They belong to the
@@ -1074,14 +1074,16 @@ jobs:
           ok()  { echo "  OK   $*"; }
           bad() { echo "  FAIL $*"; fails=1; }
 
-          # The two peaks of the mark, and then the old "A" at its two scales:
+          # The two halves of the mark, and then the old "A" at its two scales:
           #   logo grid   the wallpaper watermarks
           #   icon scale  the app icon, where the mark is shrunk to sit on a plate
-          WANT_PEAK_A='M2.97 77.2L22.47 21.2A8.5 8.5 0 0 1 38.53 21.2L50 54.15'
-          WANT_PEAK_B='M97.03 77.2L77.53 21.2A8.5 8.5 0 0 0 61.47 21.2L50 54.15'
-          # The first drawing of the two peaks, where they crossed. It was only
-          # ever on a branch, for half a day.
-          WAS_CROSSING='M44 80L66 24L88 80'
+          WANT_HALF_A='M48.3 4C41.3 31.6 34.3 40.8 13.3 50'
+          WANT_HALF_B='M51.7 4C58.7 31.6 65.7 40.8 86.7 50'
+          # The one-colour drawing has a wider gap, because it is used small.
+          MONO_HALF_A='M47 4C40 31.6 33 40.8 12 50'
+          MONO_HALF_B='M53 4C60 31.6 67 40.8 88 50'
+          # The "Two peaks" M. It was only ever on a branch, for half a day.
+          WAS_PEAKS='21.2A8.5 8.5'
           WANT_LOGO='M14 54L32 12L50 54'
           WANT_ICON='M17.24 50.22L32 15.78L46.76 50.22'
           # What the same two used to be. These are what a stale copy looks like.
@@ -1093,10 +1095,12 @@ jobs:
                    branding/logo-mono.svg \
                    system_files/usr/share/icons/hicolor/scalable/apps/aquarius-logo.svg; do
             if [ ! -r "${f}" ]; then bad "${f} is missing"; continue; fi
-            if grep -qF "${WANT_PEAK_A}" "${f}" && grep -qF "${WANT_PEAK_B}" "${f}" \
+            a="${WANT_HALF_A}"; b="${WANT_HALF_B}"
+            case "${f}" in *-mono.svg) a="${MONO_HALF_A}"; b="${MONO_HALF_B}" ;; esac
+            if grep -qF "${a}" "${f}" && grep -qF "${b}" "${f}" \
                && ! grep -qF "${WANT_LOGO}" "${f}" \
-               && ! grep -qF "${WAS_CROSSING}" "${f}"; then ok "${f} draws the two peaks"
-            else bad "${f} does not draw the two peaks (${WANT_PEAK_A}, ${WANT_PEAK_B})"; fi
+               && ! grep -qF "${WAS_PEAKS}" "${f}"; then ok "${f} draws the star in two halves"
+            else bad "${f} does not draw the star in two halves (${a}, ${b})"; fi
           done
 
           # logo.svg is meant to BE the Ice mark, and the icon the OS installs is
@@ -1157,17 +1161,17 @@ jobs:
             ok "icons.mjs markPaths() writes the clean point"
           else bad "icons.mjs markPaths() no longer writes the clean point"; fi
 
-          # The boot animation draws the two peaks, but each as TWO strokes that
-          # both start at the point on top — that is what lets both sides pour
-          # downward at the same time. Same geometry, written differently, so it
-          # needs its own lines here.
-          if grep -q '^const PEAK_A = 30\.5;' branding/pour.mjs \
-             && grep -q '^const PEAK_B = 69\.5;' branding/pour.mjs \
-             && grep -q '^const TOP = 24;' branding/pour.mjs \
-             && grep -q '^const FOOT = 80;' branding/pour.mjs \
-             && grep -q '^const SPREAD = 19\.5;' branding/pour.mjs; then
-            ok "pour.mjs pours the two peaks from their points (30.5,24) and (69.5,24)"
-          else bad "pour.mjs no longer pours the two peaks of the mark"; fi
+          # The boot animation works the two halves out from these numbers, because
+          # it has to open and close them. Same star as the logo files, written
+          # differently, so it needs its own lines here.
+          if grep -q '^const GAP = 3\.4;' branding/pour.mjs \
+             && grep -q '^const TOP = 4;' branding/pour.mjs \
+             && grep -q '^const ARM = 50;' branding/pour.mjs \
+             && grep -q '^const TAIL = 96;' branding/pour.mjs \
+             && grep -q '^const REACH = 35;' branding/pour.mjs \
+             && grep -q '^const HOLLOW = \.2;' branding/pour.mjs; then
+            ok "pour.mjs opens the light into the star of the logo files"
+          else bad "pour.mjs no longer draws the star of the logo files"; fi
 
           echo "== the retired apex is nowhere =="
           # Two deliberate exclusions:
