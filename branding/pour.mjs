@@ -95,6 +95,9 @@ const TOP = 24;                   // how far down both points are
 const FOOT = 80;                  // and all four feet
 const SPREAD = 22;                // how far a foot is to the side of its point
 const LEG_LENGTH = 60.17;         // how long one side is: √(22² + 56²)
+const STREAM_TOP = -36;           // where the streams appear, near the picture's top edge.
+                                  // They fade in from nothing there: the picture is
+                                  // smaller than the screen, so a hard end would show.
 const GLASS = 0.62;               // how much of the ice sheet shows over the orange one
 
 // The mark is drawn on a grid of 100, and the frame is 64 wide. This shrinks the
@@ -156,6 +159,8 @@ const word = (opacity) =>
 const defs = (id) => `<defs>
     <linearGradient id="a${id}" x1="20" y1="16" x2="50" y2="88" gradientUnits="userSpaceOnUse"><stop stop-color="${M.ice[0]}"/><stop offset="1" stop-color="${M.ice[1]}"/></linearGradient>
     <linearGradient id="b${id}" x1="60" y1="16" x2="86" y2="88" gradientUnits="userSpaceOnUse"><stop stop-color="${M.orange[0]}"/><stop offset="1" stop-color="${M.orange[1]}"/></linearGradient>
+    <linearGradient id="p${id}" x1="0" y1="${STREAM_TOP}" x2="0" y2="${TOP}" gradientUnits="userSpaceOnUse"><stop stop-color="${M.ice[0]}" stop-opacity="0"/><stop offset=".6" stop-color="${M.ice[0]}"/></linearGradient>
+    <linearGradient id="q${id}" x1="0" y1="${STREAM_TOP}" x2="0" y2="${TOP}" gradientUnits="userSpaceOnUse"><stop stop-color="${M.orange[0]}" stop-opacity="0"/><stop offset=".6" stop-color="${M.orange[0]}"/></linearGradient>
     <filter id="g${id}" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="5"/></filter>
   </defs>`;
 
@@ -199,8 +204,7 @@ export function bootFrame(size = FRAME_W, t = 1, { showWord = true } = {}) {
   const wordIn = clamp((t - 0.7) / 0.3);
 
   // Everything one peak does, `late` behind the other one.
-  const STREAM_TOP = -46;   // well above the top of the picture
-  const peak = (x, colours, late) => {
+  const peak = (x, colours, stream, late) => {
     const fall = clamp((t - late) / 0.15);          // how far down the stream has fallen
     const gone = clamp((t - late - 0.45) / 0.2);    // how far through thinning away it is
     const run = ease(clamp((t - late - 0.15) / 0.48));  // how far down the sides are
@@ -208,12 +212,12 @@ export function bootFrame(size = FRAME_W, t = 1, { showWord = true } = {}) {
     // The drop runs just ahead of the stream, so the water reads as falling
     // rather than as a line growing.
     const water = fall <= 0 || gone >= 1 ? '' :
-      `<path d="M${x} ${STREAM_TOP}L${x} ${y.toFixed(1)}" stroke="${colours[0]}" stroke-width="${(6 * (1 - gone)).toFixed(2)}" stroke-linecap="round" fill="none" opacity="${(1 - gone).toFixed(2)}"/>`
+      `<path d="M${x} ${STREAM_TOP}L${x} ${y.toFixed(1)}" stroke="url(#${stream}${id})" stroke-width="${(6 * (1 - gone)).toFixed(2)}" stroke-linecap="round" fill="none" opacity="${(1 - gone).toFixed(2)}"/>`
       + (fall < 1 ? `<circle cx="${x}" cy="${(y + 9).toFixed(1)}" r="3" fill="${colours[0]}"/>` : '');
     return { run, water, offset: LEG_LENGTH * (1 - run) };
   };
-  const a = peak(PEAK_A, M.ice, 0);
-  const b = peak(PEAK_B, M.orange, 0.08);
+  const a = peak(PEAK_A, M.ice, 'p', 0);
+  const b = peak(PEAK_B, M.orange, 'q', 0.08);
   const drawn = mark(id, a.offset, a.offset, b.offset, b.offset);
 
   return `${open(size)}
