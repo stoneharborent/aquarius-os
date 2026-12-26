@@ -1,0 +1,21 @@
+# name | github repo, or a direct address | which file of the newest release
+HexFiend|https://github.com/HexFiend/HexFiend/releases/download/v2.18.1/Hex_Fiend_2.18.1.dmg|
+Maccy|https://github.com/p0deje/Maccy/releases/download/2.8.0/Maccy.app.zip|
+Itsycal|https://itsycal.s3.amazonaws.com/Itsycal-0.15.15.zip|
+KeepingYouAwake|https://github.com/newmarcel/KeepingYouAwake/releases/download/1.6.8/KeepingYouAwake-1.6.8.zip|
+CotEditor|coteditor/CotEditor|\.dmg$
+MarkEdit|MarkEdit-app/MarkEdit|\.dmg$
+MacDown|MacDownApp/macdown|\.(dmg|zip)$
+NetNewsWire|Ranchero-Software/NetNewsWire|\.zip$
+IINA|iina/iina|\.dmg$
+Subler|SublerApp/Subler|\.(dmg|zip)$
+HandBrake|HandBrake/HandBrake|^HandBrake-[0-9.]+\.dmg$
+Keka|aonez/Keka|^Keka-[0-9.]+\.dmg$
+KeyCastr|keycastr/keycastr|\.(dmg|zip)$
+Kap|wulkano/Kap|arm64\.dmg$
+LosslessCut|mifi/lossless-cut|mac-arm64\.dmg$
+OBS|obsproject/obs-studio|(macOS-Apple|macos-arm64|macos-apple)\.dmg$
+Audacity|audacity/audacity|(arm64|universal|macOS).*\.dmg$
+Stats|exelban/stats|\.dmg$
+Rectangle|rxhanson/Rectangle|\.dmg$
+SequelAce|Sequel-Ace/Sequel-Ace|\.(dmg|zip)$

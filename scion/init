@@ -1,0 +1,10 @@
+#!/bin/bash
+# First program of the virtual Mac-like computer: run the tests, switch off.
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+mount -t proc proc /proc; mount -t sysfs sys /sys; mount -t devtmpfs dev /dev 2>/dev/null
+mkdir -p /dev/pts /dev/shm; mount -t devpts pts /dev/pts; mount -t tmpfs shm /dev/shm; mount -t tmpfs tmp /tmp; mkdir -p /run /tmp/.X11-unix; chmod 1777 /tmp /tmp/.X11-unix
+ip link set lo up; hostname mactest; dbus-uuidgen --ensure 2>/dev/null
+echo "BOOTED"
+. /t/vm.env
+/t/run.sh /t
+sync; mount -o remount,ro /; echo o > /proc/sysrq-trigger; sleep 30
