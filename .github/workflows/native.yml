@@ -1,0 +1,64 @@
+name: Scion without the translator
+on:
+  push:
+    branches: [research/scion-native]
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: scion-native
+  cancel-in-progress: true
+env:
+  T: /mnt/t
+  GH_TOKEN: ${{ github.token }}
+jobs:
+  build:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Scion 0.6.3 with our native route
+        run: |
+          set -euo pipefail
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends g++ cmake ninja-build libboost-dev libsdl2-dev libfreetype-dev libfontconfig-dev \
+            libpng-dev libjpeg-turbo8-dev libcurl4-openssl-dev libx11-dev
+          git clone -q --depth 1 -b v0.6.3 https://github.com/inigo99/scion /tmp/scion; cd /tmp/scion
+          git apply "$GITHUB_WORKSPACE/scion/native.patch"
+          DYNARMIC_ONLY=1 scripts/fetch-deps.sh; scripts/build-dynarmic.sh --linux > /tmp/dyn.log 2>&1 || { tail -40 /tmp/dyn.log; exit 1; }
+          scripts/rust-targets.sh; HOST_ONLY=1 src/build.sh; strip bin/scion; mv bin/scion bin/scion-native
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scion-native
+          path: /tmp/scion/bin/scion-native
+  native:
+    needs: build
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - &tools
+        name: Install the tools
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends xvfb dbus-x11 imagemagick 7zip jq unzip file busybox-static zstd cpio e2fsprogs \
+            qemu-efi-aarch64 podman kmod libvulkan1 mesa-vulkan-drivers libsdl2-2.0-0 libfreetype6 libfontconfig1 fonts-dejavu-core libegl1 libopengl0 libxtst6 libllvm20
+          command -v 7zz || sudo ln -s "$(command -v 7z)" /usr/local/bin/7zz
+          sudo mkdir -p "$T"; sudo chown "$USER" "$T"; df -h / /mnt
+      - &fetch
+        name: Fetch Scion and the Mac apps
+        run: |
+          scion/fetch.sh "$T"
+          cp scion/run.sh "$T/"
+          (cd speed && GO111MODULE=off GOOS=darwin GOARCH=arm64 go build -o "$T/speed-mac" . && GO111MODULE=off GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -o "$T/speed-linux" .)
+          gh run download "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" -n scion-native -D "$T/scion"; chmod +x "$T/scion/scion-native"
+          file "$T/speed-mac"; ldd "$T/scion/scion" | grep 'not found' || true
+      - name: Run them
+        run: |
+          # Go programs interrupt themselves with signals, which the native route does not do yet
+          export ENGINE=scion-native SCION_NATIVE=1 GODEBUG=asyncpreemptoff=1
+          "$T/run.sh" "$T" | tee /tmp/native.txt
+          cp /tmp/native.txt "$T/out/summary.txt"
+      - name: Keep the results
+        if: always()
+        run: scion/keep.sh "$T/out" native

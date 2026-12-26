@@ -1,0 +1,127 @@
+diff --git a/src/arm64.cpp b/src/arm64.cpp
+index d2bc186..bb97963 100644
+--- a/src/arm64.cpp
++++ b/src/arm64.cpp
+@@ -1,3 +1,6 @@
++#ifdef __linux__
++#include <sys/mman.h>
++#endif
+ /* arm64.cpp — arm64 guests on dynarmic: memory, LSE/LRCPC2 emulation, hostcalls via SVC. */
+ #include "scion.h"
+ #include "uibridge.h"
+@@ -549,7 +552,77 @@ static ArmEnv *new_env(struct gthread *t) {
+     { std::lock_guard<std::mutex> l(g_inv_mu); e->inv_seen = g_inv_log.size(); }   /* a new JIT has nothing stale */
+     return e;
+ }
++
++#ifdef __aarch64__
++/* ---------- arm64 programs directly on an arm64 processor (SCION_NATIVE=1), without dynarmic ----------
++ * The guest's code is the processor's own, and its integer calling convention is the host's: a host call is a plain
++ * call. What differs is where the thread's block is: macOS keeps it in TPIDRRO_EL0, which Linux does not let a program
++ * set, so each `mrs xN, tpidrro_el0` becomes a branch to a few instructions that read a thread-local of the host.
++ * Not done: signals and faults delivered to the guest, thread_suspend/get_state, vm_remap aliases. */
++bool g_arm_native = getenv("SCION_NATIVE") != nullptr;
++static __attribute__((tls_model("local-exec"))) thread_local uint64_t native_self;
++extern "C" uint64_t scion_native_enter(uint64_t fn, const uint64_t *args, uint64_t sp);
++asm(".text\n.balign 16\n.globl scion_native_enter\n.type scion_native_enter, %function\nscion_native_enter:\n"
++    " stp x29, x30, [sp, #-160]!\n mov x29, sp\n"
++    " stp x19, x20, [sp, #16]\n stp x21, x22, [sp, #32]\n stp x23, x24, [sp, #48]\n stp x25, x26, [sp, #64]\n stp x27, x28, [sp, #80]\n"
++    " stp d8, d9, [sp, #96]\n stp d10, d11, [sp, #112]\n stp d12, d13, [sp, #128]\n stp d14, d15, [sp, #144]\n"
++    " mov x19, sp\n mov x16, x0\n mov x17, x1\n mov sp, x2\n"
++    " ldp x0, x1, [x17]\n ldp x2, x3, [x17, #16]\n ldp x4, x5, [x17, #32]\n blr x16\n mov sp, x19\n"
++    " ldp x19, x20, [sp, #16]\n ldp x21, x22, [sp, #32]\n ldp x23, x24, [sp, #48]\n ldp x25, x26, [sp, #64]\n ldp x27, x28, [sp, #80]\n"
++    " ldp d8, d9, [sp, #96]\n ldp d10, d11, [sp, #112]\n ldp d12, d13, [sp, #128]\n ldp d14, d15, [sp, #144]\n"
++    " ldp x29, x30, [sp], #160\n ret\n");
++static uint64_t run_native(uint64_t pc, const uint64_t *args, int nargs, uint64_t sp, struct gthread *t) {
++    native_self = (uint64_t)t;
++    uint64_t a[6] = {0}, cur = (uint64_t)__builtin_frame_address(0);
++    for (int i = 0; i < nargs && i < 6; i++) a[i] = args[i];
++    /* called from guest code (dlopen's initializers): go on below it, on the same stack */
++    if (cur < t->stack_top && cur > t->stack_top - t->stack_size) sp = cur - 4096;
++    return scion_native_enter(pc, a, sp & ~15ull);
++}
++void native_patch(Image &im) {
++    std::vector<uint32_t *> sites;
++    for (seg64 *s : im.segs) {
++        if (!s->maxprot) continue;
++        sect64 *sc = (sect64 *)(s + 1);
++        for (uint32_t i = 0; i < s->nsects; i++) {
++            if (!(sc[i].flags & 0x80000400u)) continue;   /* holds instructions */
++            uint32_t *b = (uint32_t *)im.vm(sc[i].addr), *e = b + sc[i].size / 4;
++            for (uint32_t *p = b; p < e; p++) if ((*p & ~31u) == 0xD53BD060u) sites.push_back(p);
++        }
++    }
++    if (!sites.empty()) {
++        uint64_t tp; asm("mrs %0, tpidr_el0" : "=r"(tp));
++        uint64_t off = (uint64_t)&native_self - tp;
++        if (off & 7 || off > 32760) die("SCION_NATIVE: the thread-local is out of reach");
++        size_t len = (sites.size() * 12 + 0xFFFF) & ~(size_t)0xFFFF;
++        uint32_t *stub = nullptr;
++        for (uint64_t at = ((uint64_t)im.base + im.size + 0xFFFF) & ~0xFFFFull; at + len < (uint64_t)im.base + (120ull << 20); at += 0x10000) {
++            void *p = mmap((void *)at, len, PROT_READ | PROT_WRITE | PROT_EXEC, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED_NOREPLACE, -1, 0);
++            if (p != MAP_FAILED) { stub = (uint32_t *)p; break; }
++        }
++        if (!stub) die("SCION_NATIVE: no room for the stubs near the image");
++        uint32_t *w = stub;
++        for (uint32_t *p : sites) {
++            uint32_t r = *p & 31;
++            w[0] = 0xD53BD040u | r;                                       /* mrs xN, tpidr_el0 */
++            w[1] = 0xF9400000u | (uint32_t)(off / 8) << 10 | r << 5 | r;  /* ldr xN, [xN, #off] */
++            w[2] = 0x14000000u | ((uint32_t)((p + 1) - (w + 2)) & 0x3FFFFFFu);
++            *p = 0x14000000u | ((uint32_t)(w - p) & 0x3FFFFFFu);
++            w += 3;
++        }
++        __builtin___clear_cache((char *)stub, (char *)w);
++    }
++    for (seg64 *s : im.segs) if (s->maxprot && s->nsects) {
++        sect64 *sc = (sect64 *)(s + 1);
++        for (uint32_t i = 0; i < s->nsects; i++) if (sc[i].flags & 0x80000400u) __builtin___clear_cache((char *)im.vm(sc[i].addr), (char *)im.vm(sc[i].addr) + sc[i].size);
++    }
++    TRACE("native: %s, %zu thread reads rewritten\n", im.path.c_str(), sites.size());
++}
++#endif
+ uint64_t run_arm64(uint64_t pc, const uint64_t *args, int nargs, uint64_t sp, struct gthread *t) {
++#ifdef __aarch64__
++    if (g_arm_native) return run_native(pc, args, nargs, sp, t);
++#endif
+     ArmEnv *ep;
+     if (!t_idle_envs.empty()) { ep = t_idle_envs.back(); t_idle_envs.pop_back(); } else ep = new_env(t);
+     ArmEnv &env = *ep;
+diff --git a/src/host_linux.cpp b/src/host_linux.cpp
+index e5b0a24..9ee06b4 100644
+--- a/src/host_linux.cpp
++++ b/src/host_linux.cpp
+@@ -307,7 +307,7 @@ HC hc_safecopy(A dst, A src, A n, A need_w, A, A) {
+     return r == (ssize_t)n ? 0 : -D_EFAULT;
+ }
+ static bool readable(uint64_t a, size_t n) { uint64_t tmp[4]; return n <= sizeof tmp && hc_safecopy((A)tmp, (A)a, (A)n, 0, 0, 0) == 0; }
+-HC hc_icache(A a, A n, A, A, A, A) { if (g_guest_arm) arm64_invalidate((uint64_t)a, (uint64_t)n); return 0; }   /* x86 is coherent */
++HC hc_icache(A a, A n, A, A, A, A) { __builtin___clear_cache((char *)a, (char *)a + n); if (g_guest_arm) arm64_invalidate((uint64_t)a, (uint64_t)n); return 0; }   /* x86 is coherent */
+ /* vm_remap(copy=FALSE), arm64 guests: dst stays inaccessible and the JIT redirects its accesses to src (arm64.cpp) */
+ HC hc_alias(A dst, A len, A src, A fixed, A cur, A) {
+     if (!g_guest_arm) return -45;   /* ENOTSUP: x86_64 guests run natively, there is no software path to redirect them */
+@@ -758,7 +758,12 @@ static void publish_image(Image *im) {
+     t[*n] = {im->mh_rt(), im->slide, im->dpath.c_str()};
+     __atomic_store_n(n, *n + 1, __ATOMIC_RELEASE);
+ }
+-static void prepare_image(Image *im) { link_image(*im); setup_tlv(*im); publish_image(im); release_image_file(*im); }
++#ifdef __aarch64__
++extern bool g_arm_native; void native_patch(Image &im);   /* arm64.cpp */
++#else
++static const bool g_arm_native = false; static void native_patch(Image &) {}
++#endif
++static void prepare_image(Image *im) { link_image(*im); if (im->arm && g_arm_native) native_patch(*im); setup_tlv(*im); publish_image(im); release_image_file(*im); }
+ static std::recursive_mutex g_dlmu;
+ static std::string g_dlerr;
+ struct DlInfo { const char *fname; uint64_t fbase; const char *sname; uint64_t saddr; };
+@@ -930,8 +935,8 @@ int main(int argc, char **argv) {
+     if (!table) die("libSystem lacks _scion_hc");
+     if (main->arm) {   /* host calls arrive as SVC #n through these thunks (arm64.cpp) */
+         arm64_init(mainpath);
+-        for (int i = 0; i < HC_COUNT; i++) table[i] = (uint64_t)(g_arm_thunks + 2 * i);
+-        g_missing_stub = (uint64_t)(g_arm_thunks + 2 * HC_exit);   /* exit(x0) */
++        for (int i = 0; i < HC_COUNT; i++) table[i] = g_arm_native ? (uint64_t)g_hc[i] : (uint64_t)(g_arm_thunks + 2 * i);
++        g_missing_stub = g_arm_native ? (uint64_t)g_hc[HC_exit] : (uint64_t)(g_arm_thunks + 2 * HC_exit);   /* exit(x0) */
+     } else {
+         for (int i = 0; i < HC_COUNT; i++) table[i] = (uint64_t)g_hc[i];
+         g_missing_stub = g_libsys->syms["_dyld_stub_binder"];

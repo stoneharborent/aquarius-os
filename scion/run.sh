@@ -1,7 +1,7 @@
 #!/bin/bash
 # Runs the tests in $1. LIST: which apps. WAIT: seconds before an app reports.
 # Works the same on the plain computer and inside the virtual Mac-like one.
-T="$1"; S="$T/scion/scion"; O="$T/out"; WAIT="${WAIT:-20}"; LIMIT="${LIMIT:-150}"; SCALE="${SCALE:-1}"
+T="$1"; S="$T/scion/${ENGINE:-scion}"; O="$T/${OUT:-out}"; WAIT="${WAIT:-20}"; LIMIT="${LIMIT:-150}"; SCALE="${SCALE:-1}"
 mkdir -p "$O"; export HOME="$T/home" XDG_RUNTIME_DIR="$T/run" LIBGL_ALWAYS_SOFTWARE=1; mkdir -p "$HOME" "$XDG_RUNTIME_DIR"; chmod 700 "$XDG_RUNTIME_DIR"
 say() { echo "RESULT|$1|$2|$3"; }
 short() { tr -d '\r' | tr '\n|' ' /' | head -c "${1:-420}"; }
