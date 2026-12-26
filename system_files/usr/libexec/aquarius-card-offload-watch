@@ -186,7 +186,7 @@ class Watcher:
             "org.freedesktop.Notifications", "/org/freedesktop/Notifications",
             "org.freedesktop.Notifications", "Notify",
             GLib.Variant("(susssasa{sv}i)", (
-                "AquariusOS", 0, "aquarius-logo", title, body, flat_actions, hints, 0,
+                "MiracleOS", 0, "aquarius-logo", title, body, flat_actions, hints, 0,
             )),
             GLib.VariantType.new("(u)"), self.Gio.DBusCallFlags.NONE, 10000, None,
         )

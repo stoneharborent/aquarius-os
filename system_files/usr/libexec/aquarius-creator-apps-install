@@ -228,7 +228,7 @@ case "${MODE}" in
     *)
         say "aquarius-creator-apps-install: '${MODE}' is not one of the four"
         say "jobs this can do (install, install-file, uninstall, update)."
-        progress "FAIL AquariusOS asked for something this helper cannot do."
+        progress "FAIL MiracleOS asked for something this helper cannot do."
         exit 2
         ;;
 esac
@@ -249,7 +249,7 @@ if [ "${DRY_RUN}" -eq 0 ] && [ "$(id -u)" -ne 0 ]; then
     say "This has to run as an administrator, because it installs apps for the"
     say "whole computer. Start it with sudo, or use the Aquarius Apps window,"
     say "which asks for permission properly."
-    progress "FAIL AquariusOS was not given permission to install apps for this computer."
+    progress "FAIL MiracleOS was not given permission to install apps for this computer."
     exit 1
 fi
 
@@ -258,8 +258,8 @@ fi
 # that is only checking that this script still parses.
 if [ "${DRY_RUN}" -eq 0 ] && ! command -v flatpak > /dev/null 2>&1; then
     say "ERROR — flatpak is missing from this computer. That is a fault in"
-    say "AquariusOS, not something you did."
-    progress "FAIL Flatpak is missing from this copy of AquariusOS."
+    say "MiracleOS, not something you did."
+    progress "FAIL Flatpak is missing from this copy of MiracleOS."
     exit 1
 fi
 

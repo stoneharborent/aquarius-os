@@ -117,10 +117,10 @@ if [ "${NVIDIA}" = "1" ]; then
     # what the safety-net unit's Condition lines guarantee.
     if [ -f /usr/lib/systemd/system/nvidia-cdi-refresh.service ]; then
         ok "NVIDIA's own nvidia-cdi-refresh service is in this driver build (step 60 enables it)"
-        echo "       The AquariusOS safety-net unit will therefore stay dormant, by design."
+        echo "       The MiracleOS safety-net unit will therefore stay dormant, by design."
     else
         echo "  NOTE this driver build has no nvidia-cdi-refresh service."
-        echo "       The AquariusOS safety-net unit below is what will write the file."
+        echo "       The MiracleOS safety-net unit below is what will write the file."
     fi
 
     say "The safety-net service"
@@ -264,7 +264,7 @@ aq_file_has /usr/libexec/aquarius-resolve-launch \
 say "DaVinci Resolve — the shared window pieces"
 AQ_UI=/usr/lib/aquarius/python/aquarius_ui.py
 if [ ! -r "${AQ_UI}" ]; then
-    bad "${AQ_UI} is missing — all three AquariusOS windows would fail to start"
+    bad "${AQ_UI} is missing — all three MiracleOS windows would fail to start"
 else
     ok "aquarius_ui.py is here"
     if python3 -c 'import py_compile, sys; py_compile.compile(sys.argv[1], cfile="/tmp/aq-ui-check.pyc", doraise=True)' "${AQ_UI}"; then
@@ -278,7 +278,7 @@ else
     if python3 -c 'import sys; sys.path.insert(0, "/usr/lib/aquarius/python"); import aquarius_ui; print("  StepRow, LogPane, %d shared pieces" % len([n for n in dir(aquarius_ui) if not n.startswith("_")]))'; then
         ok "aquarius_ui imports cleanly on this image"
     else
-        bad "aquarius_ui cannot be imported — every AquariusOS window would fail to open"
+        bad "aquarius_ui cannot be imported — every MiracleOS window would fail to open"
     fi
 fi
 rm -f /tmp/aq-ui-check.pyc
@@ -597,7 +597,7 @@ aq_file_has "${AQ_TIMER_SVC}" '^ConditionPathExists=%h/\.local/share/aquarius/re
 aq_file_has "${AQ_TIMER}" '^OnUnitActiveSec=1d$' \
     "it asks about once a day, not more"
 aq_file_has "${AQ_TIMER}" '^RandomizedDelaySec=' \
-    "with a random delay, so every AquariusOS does not knock on Blackmagic's door at once"
+    "with a random delay, so every MiracleOS does not knock on Blackmagic's door at once"
 aq_file_has "${AQ_TIMER}" '^Persistent=true$' \
     "a machine that was switched off catches up rather than waiting another day"
 aq_file_has "${AQ_TIMER}" '^WantedBy=timers\.target$' \

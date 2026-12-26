@@ -203,7 +203,7 @@ def fetch_feed(timeout=15):
                 "--connect-timeout",
                 "5",
                 "--user-agent",
-                "AquariusOS/aq-resolve-check",
+                "MiracleOS/aq-resolve-check",
                 FEED_URL,
             ],
             capture_output=True,
@@ -305,7 +305,7 @@ def check(edition=None, installed_text=None, feed_path=None, offline=False):
     if edition not in EDITIONS:
         answer["reason"] = "no-record"
         answer["message"] = (
-            "AquariusOS has not written down which DaVinci Resolve is installed "
+            "MiracleOS has not written down which DaVinci Resolve is installed "
             "on this computer, so there is nothing to compare against. Setting "
             "Resolve up, or updating it, records it."
         )
@@ -316,7 +316,7 @@ def check(edition=None, installed_text=None, feed_path=None, offline=False):
     if installed_numbers is None:
         answer["reason"] = "no-record"
         answer["message"] = (
-            "AquariusOS has not written down which version of %s is installed on "
+            "MiracleOS has not written down which version of %s is installed on "
             "this computer, so there is nothing to compare against. Updating "
             "Resolve records it." % EDITIONS[edition][1]
         )

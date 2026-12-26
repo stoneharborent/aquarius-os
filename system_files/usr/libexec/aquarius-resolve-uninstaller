@@ -331,7 +331,7 @@ class UninstallerWindow(Adw.ApplicationWindow):
         BEING ONE. A StatusPage draws a small system symbol, its own heading and
         its own description, and cannot be given the Aquarius mark — so the page
         you finished on was blank at the top while the two pages before it carry
-        the logo. All three AquariusOS windows had that fault, for the same
+        the logo. All three MiracleOS windows had that fault, for the same
         reason, on the same day. It is now the shared `hero`, like every other
         page, and the line under the heading is filled in by _show_done because
         what it says depends on whether the settings were kept.
@@ -738,7 +738,7 @@ def main(argv):
     if not os.access(CLI, os.X_OK):
         print(
             "aquarius-resolve-uninstaller: %s is missing from this system.\n"
-            "That is a fault in AquariusOS, not in anything you did." % CLI,
+            "That is a fault in MiracleOS, not in anything you did." % CLI,
             file=sys.stderr,
         )
         return 1

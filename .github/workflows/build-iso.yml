@@ -60,7 +60,7 @@
 # we use. Expect to revisit this once in the next year.
 # ==============================================================================
 
-name: Build AquariusOS ISO
+name: Build MiracleOS ISO
 
 on:
   # The ordinary way: Actions → this workflow → "Run workflow".
@@ -287,7 +287,7 @@ jobs:
       - name: What to do with it
         run: |
           {
-            echo "### AquariusOS installer ISO — ${{ steps.names.outputs.variant }}"
+            echo "### MiracleOS installer ISO — ${{ steps.names.outputs.variant }}"
             echo ""
             echo "Download it from the **Artifacts** section at the bottom of this run's page."
             echo ""
@@ -297,7 +297,7 @@ jobs:
             echo "computer from that stick, and follow the installer."
             echo ""
             echo "⚠️ Installing **erases the disk you point it at**. If the machine already runs"
-            echo "AquariusOS you do not need this — use \`sudo bootc switch\` instead, which is"
+            echo "MiracleOS you do not need this — use \`sudo bootc switch\` instead, which is"
             echo "reversible. See \`docs/restart/bench-rebase.md\`."
           } >> "${GITHUB_STEP_SUMMARY}"
 
@@ -311,7 +311,7 @@ jobs:
             echo ""
             echo "1. **The image is not published yet.** This workflow wraps an image that already"
             echo "   exists at \`${{ steps.names.outputs.image-ref }}\`. Check that"
-            echo "   \"Build AquariusOS\" has finished green at least once."
+            echo "   \"Build MiracleOS\" has finished green at least once."
             echo "2. **The package is private.** A newly published package on GitHub is private"
             echo "   until somebody makes it public — one click, once, on the package's page."
             echo "3. **Out of disk.** An ISO is several gigabytes and the build machine is not"

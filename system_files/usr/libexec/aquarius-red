@@ -34,7 +34,7 @@ usage() {
 aq red — pictures for RED camera clips (.R3D) in Files
 
     aq red status          Is RED's REDline tool installed, where, and is the
-                           AquariusOS picture maker in place?
+                           MiracleOS picture maker in place?
     aq red setup           How to download REDline from RED's website and where
                            to put it — step by step. Then it makes Files try
                            your RED clips again.
@@ -69,7 +69,7 @@ red_status() {
     if [ -x "${THUMBNAILER}" ] && [ -r "${THUMBNAILER_ENTRY}" ]; then
         echo "  Picture maker:      in place (${THUMBNAILER_ENTRY})"
     else
-        echo "  Picture maker:      MISSING — this copy of AquariusOS is damaged; please report it."
+        echo "  Picture maker:      MISSING — this copy of MiracleOS is damaged; please report it."
     fi
     if [ -r "${MIME_XML}" ]; then
         echo "  File type:          .R3D is known as \"RED camera clip\""
@@ -87,9 +87,9 @@ red_setup() {
 Setting up RED's REDline tool — about five minutes, once
 ========================================================
 
-AquariusOS is not allowed to include REDline (RED's licence), so you get it
+MiracleOS is not allowed to include REDline (RED's licence), so you get it
 yourself from RED. It is free. Nothing is installed onto the system; it lives
-in your own home folder, and an AquariusOS update never touches it.
+in your own home folder, and a MiracleOS update never touches it.
 
   1. Open the web browser and go to:   https://www.red.com/downloads
      (You may need to sign in with a free RED account.)

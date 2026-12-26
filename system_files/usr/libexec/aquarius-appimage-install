@@ -267,7 +267,7 @@ CAT_SOURCE=""; CAT_PIN=""; CAT_ASSET=""; CAT_SUMS=""
 read_catalog_entry() {          # read_catalog_entry <id>
     local want="$1" line field key value
     [ -x "${CATALOG_CLI}" ] || {
-        say "ERROR — ${CATALOG_CLI} is missing from this copy of AquariusOS."
+        say "ERROR — ${CATALOG_CLI} is missing from this copy of MiracleOS."
         return 1
     }
     while IFS= read -r line; do
@@ -300,13 +300,13 @@ read_catalog_entry() {          # read_catalog_entry <id>
         if [ -z "${CAT_SOURCE}" ] || [ -z "${CAT_PIN}" ] \
             || [ -z "${CAT_ASSET}" ] || [ -z "${CAT_SUMS}" ]; then
             say "ERROR — the entry for ${want} in the app catalogue is incomplete."
-            say "        That is a fault in AquariusOS, not something you did."
+            say "        That is a fault in MiracleOS, not something you did."
             return 1
         fi
         return 0
     done < <("${CATALOG_CLI}" --catalog 2> /dev/null)
 
-    say "ERROR — '${want}' is not one of the apps AquariusOS offers."
+    say "ERROR — '${want}' is not one of the apps MiracleOS offers."
     say "        'aq apps list' shows the ones it does."
     return 1
 }
@@ -515,7 +515,7 @@ install_one() {                 # install_one <id> <step-number> <steps-in-run>
     local unpacked target finished=$((n - 1))
 
     read_catalog_entry "${id}" || {
-        progress "FAILED ${id} AquariusOS could not read this app's details."
+        progress "FAILED ${id} MiracleOS could not read this app's details."
         return 1
     }
     name="$(short_name "${id}")"
@@ -558,7 +558,7 @@ install_one() {                 # install_one <id> <step-number> <steps-in-run>
         say "        Tried: ${base}/${CAT_SUMS}"
         say ""
         say "The usual cause is simply not being online yet. It can also mean the"
-        say "release this copy of AquariusOS was told to offer has been removed."
+        say "release this copy of MiracleOS was told to offer has been removed."
         progress "FAILED ${id} Could not reach GitHub. Check the internet connection and try again."
         return 1
     fi
@@ -573,8 +573,8 @@ install_one() {                 # install_one <id> <step-number> <steps-in-run>
     count="$(printf '%s' "${matches}" | grep -c . || true)"
     if [ "${count}" -ne 1 ]; then
         say "ERROR — expected exactly one ${CAT_ASSET} in ${CAT_SOURCE} ${CAT_PIN}, found ${count}."
-        say "        That is a fault in AquariusOS, not something you did."
-        progress "FAILED ${id} That release does not look the way AquariusOS expects."
+        say "        That is a fault in MiracleOS, not something you did."
+        progress "FAILED ${id} That release does not look the way MiracleOS expects."
         return 1
     fi
     expected="$(printf '%s' "${matches}" | awk '{print $1}')"
@@ -849,7 +849,7 @@ case "${ACTION}" in
                 continue
             fi
             if [ "${v}" != "${CAT_PIN#v}" ]; then
-                say "${CAT_NAME}: you have ${v}; this copy of AquariusOS offers ${CAT_PIN#v}."
+                say "${CAT_NAME}: you have ${v}; this copy of MiracleOS offers ${CAT_PIN#v}."
                 say "Run:  aq apps update ${id}"
                 continue
             fi
@@ -858,7 +858,7 @@ case "${ACTION}" in
                 && [ "${newest#v}" != "${v}" ]; then
                 say ""
                 say "  For what it is worth, ${newest} has been published since."
-                say "  AquariusOS offers one chosen version at a time, so it will"
+                say "  MiracleOS offers one chosen version at a time, so it will"
                 say "  reach you with a system update rather than from here. That is"
                 say "  deliberate: it means everybody on this image is running the"
                 say "  same build."

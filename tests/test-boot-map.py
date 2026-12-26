@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests for aquarius-boot-map: does a Mac's start-up file suit its AquariusOS?
+"""Tests for aquarius-boot-map: does a Mac's start-up file suit its MiracleOS?
 
     python3 tests/test-boot-map.py [path to aquarius-boot-map]
 

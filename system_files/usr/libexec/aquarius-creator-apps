@@ -385,7 +385,7 @@ def read_catalog(path=None):
     """Get the catalogue, from a file if asked, otherwise from the system.
 
     Returns (entries, skipped, error). `error` is a sentence for a person, or
-    None. An empty catalogue is always an error: AquariusOS always ships a list,
+    None. An empty catalogue is always an error: MiracleOS always ships a list,
     so nothing to show means the reading went wrong, never that there is nothing.
     """
     if path:
@@ -398,7 +398,7 @@ def read_catalog(path=None):
         if not os.access(CATALOG_CLI, os.X_OK):
             return [], [], (
                 "%s is missing from this computer. That is a fault in "
-                "AquariusOS, not something you did." % CATALOG_CLI
+                "MiracleOS, not something you did." % CATALOG_CLI
             )
         try:
             done = subprocess.run(
@@ -413,7 +413,7 @@ def read_catalog(path=None):
         if done.returncode != 0:
             detail = (done.stderr or "").strip().splitlines()
             return [], [], (
-                "AquariusOS could not read its own list of apps. "
+                "MiracleOS could not read its own list of apps. "
                 + (detail[-1] if detail else "There is no more detail than that.")
             )
         text = done.stdout
@@ -421,8 +421,8 @@ def read_catalog(path=None):
     entries, skipped = parse_catalog(text)
     if not entries:
         return [], skipped, (
-            "AquariusOS could not read its own list of apps. This is a fault in "
-            "AquariusOS, not something you did — the apps are all still "
+            "MiracleOS could not read its own list of apps. This is a fault in "
+            "MiracleOS, not something you did — the apps are all still "
             "installable from Software."
         )
     return entries, skipped, None
@@ -1161,7 +1161,7 @@ def run_window(first_run, embedded=False):
         def _build_choose_page(self, warning):
             mark, title, blurb = hero(
                 "Your creator apps",
-                "AquariusOS comes with a studio's worth of apps. Pick the "
+                "MiracleOS comes with a studio's worth of apps. Pick the "
                 "ones you want — you can change this any time from Aquarius "
                 "Apps.",
             )
@@ -1227,7 +1227,7 @@ def run_window(first_run, embedded=False):
             and a chooser without it would make somebody wonder which one is
             lying.
             """
-            heading = Gtk.Label(label="Included with AquariusOS", xalign=0.0)
+            heading = Gtk.Label(label="Included with MiracleOS", xalign=0.0)
             heading.add_css_class("heading")
             heading.set_margin_top(10)
 
@@ -1837,7 +1837,7 @@ def run_window(first_run, embedded=False):
                     self._show_failure(
                         "Nothing in this desktop session was able to ask you "
                         "for your password, so nothing was installed. That is "
-                        "a fault in AquariusOS, not something you did.\n\n"
+                        "a fault in MiracleOS, not something you did.\n\n"
                         "Two ways round it: log out and back in (the part that "
                         "asks for passwords starts with the session, so a fresh "
                         "login often fixes it), or log into GNOME at the login "
@@ -1846,7 +1846,7 @@ def run_window(first_run, embedded=False):
                     )
                     return GLib.SOURCE_REMOVE
                 self._show_failure(
-                    "AquariusOS was not given permission to install apps for "
+                    "MiracleOS was not given permission to install apps for "
                     "this computer, so nothing was installed. Press Try again "
                     "and enter your password when asked."
                 )
@@ -2074,7 +2074,7 @@ def run_window(first_run, embedded=False):
                 [
                     "notify-send",
                     "--app-name=Aquarius Apps",
-                    "AquariusOS could not read its own list of apps",
+                    "MiracleOS could not read its own list of apps",
                     error,
                 ]
             )
@@ -2125,7 +2125,7 @@ def main(argv):
                 "\n"
                 "    --first-run        open only if this account has not been\n"
                 "                       offered the apps before (used at login)\n"
-                "    --embedded-flow    this window is step 2 of the AquariusOS\n"
+                "    --embedded-flow    this window is step 2 of the MiracleOS\n"
                 "                       welcome: always open, say 'Step 2 of 3',\n"
                 "                       and finish with 'Continue' rather than\n"
                 "                       'Close'. Wins over --first-run.\n"

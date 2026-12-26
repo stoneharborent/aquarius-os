@@ -4,7 +4,7 @@
 English. This note is for whoever edits the files in this folder.**
 
 Every file here is named after a Flatpak app ID and is that app's *override*: a
-short list of extra permissions AquariusOS grants it on top of whatever its
+short list of extra permissions MiracleOS grants it on top of whatever its
 author asked Flathub for.
 
 ## Why the files live here and not where Flatpak reads them
@@ -19,14 +19,14 @@ own `common/flatpak-dir.c` builds the path as *system base directory* +
 `/usr/share/flatpak/overrides/` and no `/etc/flatpak/overrides/`. Writing to
 either of those does nothing at all, silently.
 
-On AquariusOS `/var` belongs to the machine, not to the image, so nothing we
+On MiracleOS `/var` belongs to the machine, not to the image, so nothing we
 write there during a build survives the first boot. So the files ship here,
 read-only, inside the image, and `/usr/libexec/aquarius-flatpak-preinstall`
 copies them into `/var/lib/flatpak/overrides/` on first boot.
 
 **It never overwrites a file that is already there.** If you have ever run
 `flatpak override` for an app, or changed its permissions in Flatseal, that is
-your file and AquariusOS leaves it alone forever.
+your file and MiracleOS leaves it alone forever.
 
 ## The file format
 

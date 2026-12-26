@@ -42,7 +42,7 @@
 # ==============================================================================
 
 [Unit]
-Description=Describe the NVIDIA graphics card to containers (AquariusOS safety net)
+Description=Describe the NVIDIA graphics card to containers (MiracleOS safety net)
 Documentation=https://github.com/stoneharborent/aquarius-os
 # Only when there is really an NVIDIA driver loaded.
 ConditionPathExists=/proc/driver/nvidia/version

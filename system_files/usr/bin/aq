@@ -75,7 +75,7 @@ AQ_DISPLAY_HELPER="/usr/libexec/aquarius-display-scale"
 # -----------------------------------------------------------------------------
 usage() {
     cat << 'EOF'
-aq — the AquariusOS command
+aq — the MiracleOS command
 
 USAGE
     aq keys mac         Use Mac-style keyboard shortcuts.
@@ -145,7 +145,7 @@ USAGE
                         you plug a card in. On by default; it never copies
                         anything until you click.
 
-    aq apps list        Every app on this computer, and the ones AquariusOS
+    aq apps list        Every app on this computer, and the ones MiracleOS
                         suggests. 'aq apps install <id>' adds one you skipped.
     aq apps install FILE
                         Install something you downloaded — an .rpm, a .deb, an
@@ -153,7 +153,7 @@ USAGE
                         as double-clicking it in Files, which opens Aquarius
                         Installer. 'aq apps what FILE' says what would happen
                         and changes nothing.
-    aq apps search TERM Find an app: here, in what AquariusOS suggests, and on
+    aq apps search TERM Find an app: here, in what MiracleOS suggests, and on
                         Flathub. 'aq apps update --all' updates the lot.
 
     aq game             Switch to Game Mode: Steam owning the whole screen,
@@ -176,7 +176,7 @@ USAGE
                         'aq decky update' gets a newer one, 'aq decky remove'
                         takes it off.
 
-    aq handheld status  Only on the handheld edition of AquariusOS (the ROG
+    aq handheld status  Only on the handheld edition of MiracleOS (the ROG
                         Xbox Ally X). Prints, in one screen, everything a bench
                         session needs: which machine this is, the controller
                         chip's firmware version, whether the built-in
@@ -189,7 +189,7 @@ USAGE
                         effect — 'aq handheld rings blue', '... rainbow',
                         '... breathe pink', '... off'. No password.
 
-    aq welcome          Show the AquariusOS welcome again — the three-step
+    aq welcome          Show the MiracleOS welcome again — the three-step
                         window a new account sees at its first login: how the
                         keyboard should work, which creator apps you want, and
                         a page of tips. Safe to run any time; it changes
@@ -208,7 +208,7 @@ USAGE
                         mode.
 
     aq update           Open the "Check for Update" window: which version of
-                        AquariusOS you have, whether there is a newer one, and
+                        MiracleOS you have, whether there is a newer one, and
                         a button to install it. The same window the Aquarius
                         logo menu opens.
     aq update check     No window — just say whether an update is available.
@@ -292,7 +292,7 @@ USAGE
 
     aq red status       Pictures of RED camera clips (.R3D) in Files. Says
                         whether RED's free REDline tool is installed.
-    aq red setup        Step by step: download REDline from RED (AquariusOS may
+    aq red setup        Step by step: download REDline from RED (MiracleOS may
                         not include it), put it in your home folder, and make
                         Files try your clips again.
     aq red thumbs FOLDER
@@ -306,7 +306,7 @@ USAGE
                         'aq color' works too.
 
     aq --help           This message.
-    aq --version        Which AquariusOS this is.
+    aq --version        Which MiracleOS this is.
 
 NOTES
     Switching takes effect straight away. You do not have to log out.
@@ -321,7 +321,7 @@ keys_usage() {
     cat << 'EOF'
 aq keys — choose how keyboard shortcuts work
 
-    aq keys mac         Mac-style. Copy is Command-C. (The AquariusOS default.)
+    aq keys mac         Mac-style. Copy is Command-C. (The MiracleOS default.)
     aq keys windows     The normal Linux ones. Copy is Control-C.
     aq keys status      What is switched on, and is it running?
 
@@ -359,7 +359,7 @@ set_mode() {
     local mode="$1"
 
     if [ ! -r "${AQ_PROFILE_DIR}/${mode}.yaml" ]; then
-        echo "aq: this copy of AquariusOS has no '${mode}' keyboard profile in" >&2
+        echo "aq: this copy of MiracleOS has no '${mode}' keyboard profile in" >&2
         echo "    ${AQ_PROFILE_DIR}. That is a fault in the operating system," >&2
         echo "    not in anything you typed." >&2
         return 1
@@ -430,7 +430,7 @@ status() {
     if [ -r "${AQ_CONF}" ]; then
         echo "  Set in    : ${AQ_CONF}"
     else
-        echo "  Set in    : nothing written yet, so the AquariusOS default (Mac) applies"
+        echo "  Set in    : nothing written yet, so the MiracleOS default (Mac) applies"
     fi
     echo "  Rules from: ${AQ_PROFILE_DIR}/${mode}.yaml"
 
@@ -758,7 +758,7 @@ AQ_RESOLVE_ENTRY=/usr/libexec/aquarius-resolve-entry
 
 resolve_usage() {
     cat << 'EOF'
-aq resolve — DaVinci Resolve on AquariusOS
+aq resolve — DaVinci Resolve on MiracleOS
 
     aq resolve install [file]
                     Set Resolve up. Give it Blackmagic's download if you have
@@ -796,7 +796,7 @@ aq resolve — DaVinci Resolve on AquariusOS
                     Is there a newer DaVinci Resolve than the one you have? It
                     looks only at your edition — free or Studio — and says one
                     sentence. With no internet it says so and stops. Add --json
-                    for the same answer as data. AquariusOS also asks this once
+                    for the same answer as data. MiracleOS also asks this once
                     a day on its own and tells you if the answer changes.
 
     aq resolve update [file]
@@ -832,7 +832,7 @@ WHY A SEPARATE ENVIRONMENT
     Resolve ships its own copy of a library from 2021 that clashes with any
     modern Linux's own, and dies before its window opens. It is the single most
     common reason people give up on Resolve on Linux. Inside its own
-    environment the clash cannot happen, and AquariusOS updating cannot break
+    environment the clash cannot happen, and MiracleOS updating cannot break
     it either.
 
     You will not notice it. Resolve appears in your apps like any other program
@@ -843,7 +843,7 @@ TWO THINGS ABOUT RESOLVE ON LINUX THAT NO OPERATING SYSTEM CAN FIX
     Even STUDIO opens them with silent audio.
     Both are Blackmagic's licensing, inside their app.
 
-    AquariusOS fixes both from the OUTSIDE: right-click your footage and choose
+    MiracleOS fixes both from the OUTSIDE: right-click your footage and choose
     "Make Editor-Ready", or run `aq-ingest --help`. Nothing else does this.
 EOF
 }
@@ -872,7 +872,7 @@ resolve_status() {
     echo "DaVinci Resolve"
 
     if [ ! -r "${AQ_RESOLVE_ENV}" ]; then
-        echo "  This copy of AquariusOS has no Resolve support files. That is a"
+        echo "  This copy of MiracleOS has no Resolve support files. That is a"
         echo "  fault in the operating system, not in anything you did."
         return 1
     fi
@@ -998,7 +998,7 @@ resolve_status() {
     if [ -x "${AQ_RESOLVE_INSTALLER}" ]; then
         "${AQ_RESOLVE_INSTALLER}" --drives 2>&1 | sed 's/^  /    /'
     else
-        echo "    The AquariusOS Resolve helper is missing from this system,"
+        echo "    The MiracleOS Resolve helper is missing from this system,"
         echo "    which is a fault in the operating system rather than in"
         echo "    anything you did."
     fi
@@ -1034,7 +1034,7 @@ resolve_status() {
     echo ""
     echo "  Its entry in your apps"
     if [ ! -x "${AQ_RESOLVE_ENTRY}" ]; then
-        echo "    The AquariusOS entry helper is missing from this system, which"
+        echo "    The MiracleOS entry helper is missing from this system, which"
         echo "    is a fault in the operating system rather than anything you did."
     else
         local apps_dir found_entry
@@ -1466,7 +1466,7 @@ EOF
 
 ingest_watch() {
     if [ ! -x "${AQ_INGEST_WATCH}" ]; then
-        echo "aq: ${AQ_INGEST_WATCH} is missing from this copy of AquariusOS." >&2
+        echo "aq: ${AQ_INGEST_WATCH} is missing from this copy of MiracleOS." >&2
         echo "    That is a fault in the operating system, not in anything you typed." >&2
         return 1
     fi
@@ -1494,7 +1494,7 @@ ingest_watch() {
 
 ingest() {
     if [ ! -x "${AQ_INGEST_CMD}" ]; then
-        echo "aq: ${AQ_INGEST_CMD} is missing from this copy of AquariusOS." >&2
+        echo "aq: ${AQ_INGEST_CMD} is missing from this copy of MiracleOS." >&2
         echo "    That is a fault in the operating system, not in anything you typed." >&2
         return 1
     fi
@@ -1577,9 +1577,9 @@ AQ_APPS_STAMP="/etc/aquarius/flatpak-preinstall-done"
 
 apps_usage() {
     cat << 'EOF'
-aq apps — the creator apps AquariusOS offers
+aq apps — the creator apps MiracleOS offers
 
-    aq apps list        Every app AquariusOS suggests, and whether you have it.
+    aq apps list        Every app MiracleOS suggests, and whether you have it.
     aq apps status      How many you have, and what to do if some are missing.
     aq apps install ID [ID...]
                         Install one or more of them. Use the ID from the left
@@ -1595,7 +1595,7 @@ aq apps — the creator apps AquariusOS offers
                         one — roughly ten gigabytes.
     aq apps what FILE   Say what a downloaded file is and how it would be
                         installed. Changes nothing at all.
-    aq apps search TERM Find an app: on this computer, in what AquariusOS
+    aq apps search TERM Find an app: on this computer, in what MiracleOS
                         suggests, and on Flathub.
     aq apps update [ID] Say what has something newer waiting.
     aq apps update --all
@@ -1607,7 +1607,7 @@ aq apps — the creator apps AquariusOS offers
                         never touched either way.
 
     Nothing here is compulsory. An app you never install costs you nothing, and
-    an app you uninstall stays uninstalled — AquariusOS will not put it back.
+    an app you uninstall stays uninstalled — MiracleOS will not put it back.
 EOF
 }
 
@@ -1626,7 +1626,7 @@ apps_is_ours() {                # apps_is_ours <id>
 # The one source of truth, asked once per command.
 apps_catalog() {
     if [ ! -x "${AQ_APPS_HELPER}" ]; then
-        echo "aq: ${AQ_APPS_HELPER} is missing from this copy of AquariusOS." >&2
+        echo "aq: ${AQ_APPS_HELPER} is missing from this copy of MiracleOS." >&2
         echo "    That is a fault in the operating system, not in anything you typed." >&2
         return 1
     fi
@@ -1692,7 +1692,7 @@ apps_status() {
     done <<< "${cat}"
 
     echo "Creator apps"
-    echo "  ${got} of the ${total} apps and plug-ins AquariusOS suggests are installed."
+    echo "  ${got} of the ${total} apps and plug-ins MiracleOS suggests are installed."
 
     # Did the "install the lot" service ever run, and how did it end? On a
     # normal machine the answer is "no", because the chooser does the job.
@@ -1733,7 +1733,7 @@ apps_install() {
 
     if [ "${#files[@]}" -gt 0 ]; then
         if [ ! -x "${AQ_APPS_INSTALLER}" ]; then
-            echo "aq: ${AQ_APPS_INSTALLER} is missing from this copy of AquariusOS." >&2
+            echo "aq: ${AQ_APPS_INSTALLER} is missing from this copy of MiracleOS." >&2
             return 1
         fi
         for want in "${files[@]}"; do
@@ -1748,7 +1748,7 @@ apps_install() {
     if [ "$1" = "--all" ]; then
         # Flatpak's own command, because it is the one that honours "an app you
         # removed on purpose stays removed". Ours never would.
-        echo "Installing everything AquariusOS suggests. This is a large download."
+        echo "Installing everything MiracleOS suggests. This is a large download."
         flatpak preinstall -y --system
         return $?
     fi
@@ -1786,7 +1786,7 @@ apps_install() {
         done <<< "${cat}"
 
         if [ "${ok_id}" -eq 0 ]; then
-            echo "aq: '${want}' is not one of the apps AquariusOS suggests." >&2
+            echo "aq: '${want}' is not one of the apps MiracleOS suggests." >&2
             echo "    'aq apps list' shows the ones it does." >&2
             return 1
         fi
@@ -1798,7 +1798,7 @@ apps_install() {
     local rc=0
     if [ "${#ours[@]}" -gt 0 ]; then
         if [ ! -x "${AQ_APPS_APPIMAGE}" ]; then
-            echo "aq: ${AQ_APPS_APPIMAGE} is missing from this copy of AquariusOS." >&2
+            echo "aq: ${AQ_APPS_APPIMAGE} is missing from this copy of MiracleOS." >&2
             return 1
         fi
         "${AQ_APPS_APPIMAGE}" install "${ours[@]}" || rc=1
@@ -1853,7 +1853,7 @@ apps_update() {
     # never does. This command deliberately cannot start one.
     if [ "${1:-}" = "--all" ]; then
         if [ ! -x "${AQ_APPS_INSTALLER}" ]; then
-            echo "aq: ${AQ_APPS_INSTALLER} is missing from this copy of AquariusOS." >&2
+            echo "aq: ${AQ_APPS_INSTALLER} is missing from this copy of MiracleOS." >&2
             return 1
         fi
         "${AQ_APPS_INSTALLER}" --update-all
@@ -1873,7 +1873,7 @@ apps_update() {
         return 0
     fi
     if [ ! -x "${AQ_APPS_APPIMAGE}" ]; then
-        echo "aq: ${AQ_APPS_APPIMAGE} is missing from this copy of AquariusOS." >&2
+        echo "aq: ${AQ_APPS_APPIMAGE} is missing from this copy of MiracleOS." >&2
         return 1
     fi
     # shellcheck disable=SC2086  # ids never contain spaces
@@ -1914,7 +1914,7 @@ apps_remove() {
         fi
         kind="$(apps_catalog | awk -F'\t' -v w="${want}" '$1 == w {print "found"}')"
         if [ -z "${kind}" ]; then
-            echo "aq: '${want}' is not one of the apps AquariusOS offers." >&2
+            echo "aq: '${want}' is not one of the apps MiracleOS offers." >&2
             echo "    'aq apps list' shows the ones it does." >&2
             return 1
         fi
@@ -1992,7 +1992,7 @@ USAGE
                            Off by default. See 'aq login scale --help'.
 
 CHOOSING A DESKTOP
-    There is nothing to choose. Since 19 October 2026 AquariusOS has one
+    There is nothing to choose. Since 19 October 2026 MiracleOS has one
     desktop, GNOME, and the login screen takes you straight into it. (KDE
     Plasma was on the menu from 15 September to 19 October 2026.) Game Mode is
     reached from the "Game Mode" icon in your apps, or 'aq game' — not from the
@@ -2086,7 +2086,7 @@ IF YOU TURN IT ON
           sudo aq login scale off
           sudo systemctl restart gdm
 
-    None of this affects your desktop, or the AquariusOS login screen (Part B of
+    None of this affects your desktop, or the MiracleOS login screen (Part B of
     docs/restart/login.md), which handles sizes properly by itself.
 EOF
 }
@@ -2166,7 +2166,7 @@ login_scale_set() {
         on)
             login_scale_marker_write "${AQ_OPTIN_MARKER}" \
                 "Written by 'aq login scale on'." \
-                "While this file exists, AquariusOS copies this computer's display" \
+                "While this file exists, MiracleOS copies this computer's display" \
                 "settings to GNOME's login screen so the two match in size." \
                 "" \
                 "⚠️ That copy black-screened this computer on 4 and 5 September 2026." \
@@ -2256,7 +2256,7 @@ login_status() {
     case "${now}" in
         greetd)
             echo "⚠️ This computer is still set to start with the OLD AquariusOS"
-            echo "   login screen (greetd), which this version of AquariusOS no"
+            echo "   login screen (greetd), which this version of MiracleOS no"
             echo "   longer contains. It would start to a text prompt."
             echo
             echo "   To fix it:  sudo systemctl mask greetd.service"
@@ -2265,7 +2265,7 @@ login_status() {
             ;;
         gdm)
             echo "This computer starts with GNOME's login screen (GDM)."
-            echo "It is the only login screen AquariusOS ships, and it offers"
+            echo "It is the only login screen MiracleOS ships, and it offers"
             echo "you a choice of desktop each time you log in."
             ;;
         *)
@@ -2295,7 +2295,7 @@ login_status() {
         echo "  appear with nothing to log in to."
     elif [ "${found}" -gt 1 ]; then
         echo
-        echo "  ⚠️ More than one. AquariusOS is meant to offer GNOME only, with no"
+        echo "  ⚠️ More than one. MiracleOS is meant to offer GNOME only, with no"
         echo "  session button; one of these has crept in. That is a fault in this"
         echo "  image, not a setting — it belongs in a bench note."
     fi
@@ -2345,7 +2345,7 @@ login() {
             # Retired 2026-09-15. Say what happened and what to do instead,
             # rather than "I do not understand that".
             echo "aq: 'aq login use' is gone." >&2
-            echo "    It switched between GDM and an experimental AquariusOS" >&2
+            echo "    It switched between GDM and an experimental MiracleOS" >&2
             echo "    login screen that was retired on 15 September 2026." >&2
             echo "    GDM is the login screen now, and it offers you BOTH" >&2
             echo "    desktops: click your name, then the small button at the" >&2
@@ -2373,7 +2373,7 @@ apps_what() {
         return 1
     }
     if [ ! -x "${AQ_APPS_INSTALLER}" ]; then
-        echo "aq: ${AQ_APPS_INSTALLER} is missing from this copy of AquariusOS." >&2
+        echo "aq: ${AQ_APPS_INSTALLER} is missing from this copy of MiracleOS." >&2
         return 1
     fi
     "${AQ_APPS_INSTALLER}" --sort "$1"
@@ -2385,7 +2385,7 @@ apps_search() {
         return 1
     }
     if [ ! -x "${AQ_APPS_INSTALLER}" ]; then
-        echo "aq: ${AQ_APPS_INSTALLER} is missing from this copy of AquariusOS." >&2
+        echo "aq: ${AQ_APPS_INSTALLER} is missing from this copy of MiracleOS." >&2
         return 1
     fi
     "${AQ_APPS_INSTALLER}" --search "$*"
@@ -2446,7 +2446,7 @@ AQ_WELCOME="/usr/libexec/aquarius-welcome"
 
 welcome() {
     if [ ! -x "${AQ_WELCOME}" ]; then
-        echo "aq: this copy of AquariusOS has no welcome window at" >&2
+        echo "aq: this copy of MiracleOS has no welcome window at" >&2
         echo "    ${AQ_WELCOME}. That is a fault in the operating system," >&2
         echo "    not in anything you typed." >&2
         return 1
@@ -2510,7 +2510,7 @@ USAGE
                         next restart.
 
     aq game boot off    Start it at the login screen, the normal way. This is
-                        what AquariusOS ships, and what every desktop image
+                        what MiracleOS ships, and what every desktop image
                         does until you change it.
 
 COMING BACK FROM GAME MODE
@@ -2578,7 +2578,7 @@ game_status() {
             echo "   of only while you are logged in. Useful for background jobs, and"
             echo "   normally invisible — but it also means leftovers from one session can"
             echo "   still be there at the next one, which is what made a switch out of"
-            echo "   Game Mode loop on 2026-09-20. AquariusOS now clears those leftovers"
+            echo "   Game Mode loop on 2026-09-20. MiracleOS now clears those leftovers"
             echo "   itself, so this is safe to leave alone. Nothing here changes it."
             ;;
         no)
@@ -2609,7 +2609,7 @@ game_status() {
         echo "To go back to the normal login screen:  aq game boot off"
     else
         echo "When you switch this computer on, it shows the login screen and asks"
-        echo "who you are — the normal thing, and what AquariusOS ships."
+        echo "who you are — the normal thing, and what MiracleOS ships."
         echo "To start in Game Mode instead:  aq game boot on"
     fi
 
@@ -2684,7 +2684,7 @@ game_boot() {
     fi
 
     if [ ! -x "${AQ_GAME_ROOT}" ]; then
-        echo "aq: ${AQ_GAME_ROOT} is missing from this copy of AquariusOS." >&2
+        echo "aq: ${AQ_GAME_ROOT} is missing from this copy of MiracleOS." >&2
         echo "    That is a fault in the operating system, not in what you typed." >&2
         return 1
     fi
@@ -2716,7 +2716,7 @@ game() {
     case "${1:-}" in
         "" ) 
             if [ ! -x "${AQ_GAME_MODE}" ]; then
-                echo "aq: ${AQ_GAME_MODE} is missing from this copy of AquariusOS." >&2
+                echo "aq: ${AQ_GAME_MODE} is missing from this copy of MiracleOS." >&2
                 echo "    That is a fault in the operating system, not in what you typed." >&2
                 return 1
             fi
@@ -2829,7 +2829,7 @@ WHAT IT IS
     ⚠️ IT ONLY EXISTS IN GAME MODE ('aq game'). Steam in a window on your
     desktop will not show it, no matter what you do. That is how Decky works.
 
-    ⚠️ It is not part of AquariusOS. It is somebody else's program, downloaded
+    ⚠️ It is not part of MiracleOS. It is somebody else's program, downloaded
     from GitHub when you ask for it, and it runs as an administrator in the
     background. It only listens to this computer, never to your network.
 
@@ -2943,11 +2943,11 @@ decky_preflight() {
 decky_latest() {
     local answer tag url
     if ! command -v curl > /dev/null 2>&1; then
-        echo "aq: curl is missing from this copy of AquariusOS." >&2
+        echo "aq: curl is missing from this copy of MiracleOS." >&2
         return 1
     fi
     if ! command -v jq > /dev/null 2>&1; then
-        echo "aq: jq is missing from this copy of AquariusOS. It is what reads" >&2
+        echo "aq: jq is missing from this copy of MiracleOS. It is what reads" >&2
         echo "    GitHub's answer, and it should have come with the system." >&2
         return 1
     fi
@@ -3149,7 +3149,7 @@ if [ -x "${LABELER}" ]; then
         exit 1
     fi
 else
-    echo "  ${LABELER} is missing from this copy of AquariusOS." >&2
+    echo "  ${LABELER} is missing from this copy of MiracleOS." >&2
     echo "  That is a fault in the operating system. Falling back to a one-off" >&2
     echo "  label that nothing remembers:" >&2
     chcon -t bin_t "${HOMEBREW}/services/PluginLoader" \
@@ -3340,7 +3340,7 @@ if [ -x "${LABELER}" ]; then
         exit 1
     fi
 else
-    echo "  ${LABELER} is missing from this copy of AquariusOS." >&2
+    echo "  ${LABELER} is missing from this copy of MiracleOS." >&2
     chcon -t bin_t "${LOADER}" || echo "  (could not set the SELinux label)" >&2
 fi
 
@@ -3682,7 +3682,7 @@ aq handheld — how this handheld is doing, in one screen
                          off or on. No password. Brightness is the "Keyboard"
                          slider in the quick settings menu.
 
-This only exists on the HANDHELD edition of AquariusOS, which is built for one
+This only exists on the HANDHELD edition of MiracleOS, which is built for one
 computer: the ROG Xbox Ally X. On a desktop PC there is nothing for it to
 report, and it says so.
 
@@ -3700,7 +3700,7 @@ handheld() {
     esac
 
     if [ ! -x "${AQ_HANDHELD_STATUS}" ]; then
-        echo "aq: this copy of AquariusOS does not carry the handheld layer." >&2
+        echo "aq: this copy of MiracleOS does not carry the handheld layer." >&2
         echo >&2
         echo "    'aq handheld' belongs to the HANDHELD edition, which is built for" >&2
         echo "    one computer — the ROG Xbox Ally X — and is published as" >&2
@@ -3747,7 +3747,7 @@ AQ_UPDATE_NOTES="/usr/libexec/aquarius-update-notes"
 
 update() {
     if [ ! -x "${AQ_UPDATER}" ]; then
-        echo "aq: this copy of AquariusOS has no updater at" >&2
+        echo "aq: this copy of MiracleOS has no updater at" >&2
         echo "    ${AQ_UPDATER}. That is a fault in the operating system," >&2
         echo "    not in anything you typed." >&2
         return 1
@@ -3761,7 +3761,7 @@ update() {
             # with no screen, it prints the same thing as text.
             shift
             if [ ! -x "${AQ_UPDATE_NOTES}" ]; then
-                echo "aq: this copy of AquariusOS has no What's New window at" >&2
+                echo "aq: this copy of MiracleOS has no What's New window at" >&2
                 echo "    ${AQ_UPDATE_NOTES}." >&2
                 return 1
             fi
@@ -3833,7 +3833,7 @@ usb4() {
     esac
 
     if [ ! -x "${AQ_USB4_RESCUE}" ]; then
-        echo "aq: this copy of AquariusOS has no USB4 rescue at" >&2
+        echo "aq: this copy of MiracleOS has no USB4 rescue at" >&2
         echo "    ${AQ_USB4_RESCUE}. That is a fault in the operating" >&2
         echo "    system, not in anything you typed." >&2
         return 1
@@ -3924,7 +3924,7 @@ Before 19 October 2026 an inside drive asked once, and a "yes" was written into
                           UUID. From your next login that drive is opened the
                           new way, at /run/media/<you>/<label>, like the rest.
 
-A Mac (APFS) drive is always read-only on AquariusOS. You can copy files OFF it;
+A Mac (APFS) drive is always read-only on MiracleOS. You can copy files OFF it;
 you cannot write TO it. See docs/restart/mac-drives.md.
 EOF
 }
@@ -4166,13 +4166,13 @@ drive() {
             # The "Never ask" answers belonged to the retired question. Tidy the
             # file away and say plainly that there is nothing left to ask.
             rm -f "${AQ_NEVER_ASK}"
-            echo "Nothing to do: AquariusOS no longer asks about drives. Every drive"
+            echo "Nothing to do: MiracleOS no longer asks about drives. Every drive"
             echo "inside this computer opens by itself at login."
             ;;
         eject | unmount) drive_eject "${2:-}" ;;
         unlock)
             if [ ! -x "${AQ_DRIVE_UNLOCK}" ]; then
-                echo "aq: ${AQ_DRIVE_UNLOCK} is missing from this copy of AquariusOS." >&2
+                echo "aq: ${AQ_DRIVE_UNLOCK} is missing from this copy of MiracleOS." >&2
                 echo "    That is a fault in the operating system, not in what you typed." >&2
                 return 1
             fi
@@ -4230,7 +4230,7 @@ snapshot_usage() {
     cat << 'EOF'
 aq snapshot — automatic snapshots of your files, like Time Machine
 
-Every hour AquariusOS takes a snapshot of your home folder: a frozen copy of
+Every hour MiracleOS takes a snapshot of your home folder: a frozen copy of
 every file as it was at that moment. Delete a file or save over it by
 mistake, and you can copy the old version back.
 
@@ -4281,7 +4281,7 @@ EOF
 
 snapshot_have_helper() {
     if [ ! -x "${AQ_SNAPSHOTS}" ]; then
-        echo "aq: ${AQ_SNAPSHOTS} is missing from this copy of AquariusOS." >&2
+        echo "aq: ${AQ_SNAPSHOTS} is missing from this copy of MiracleOS." >&2
         echo "    That is a fault in the operating system, not in what you typed." >&2
         return 1
     fi
@@ -4311,7 +4311,7 @@ snapshot() {
                 echo "\"subvolume\". Right now it is: $("${AQ_SNAPSHOTS}" classify /var/home)"
                 echo
                 echo "Changing that means moving every file in every account, so"
-                echo "AquariusOS never does it by itself, and it must not be done while"
+                echo "MiracleOS never does it by itself, and it must not be done while"
                 echo "you are logged in. docs/restart/snapshots.md, \"When your home"
                 echo "folder cannot be snapshotted\", explains the choices."
             else
@@ -4390,7 +4390,7 @@ case "${1:-}" in
             sed -n 's/.*"version-pretty"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' \
                 /usr/share/aquarius/image-info.json
         else
-            echo "AquariusOS (version unknown — /usr/share/aquarius/image-info.json is missing)"
+            echo "MiracleOS (version unknown — /usr/share/aquarius/image-info.json is missing)"
         fi
         ;;
     display)

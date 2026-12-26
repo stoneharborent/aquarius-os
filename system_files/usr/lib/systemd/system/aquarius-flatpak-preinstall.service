@@ -52,7 +52,7 @@
 # ==============================================================================
 
 [Unit]
-Description=Install the AquariusOS creator apps (Flatpaks)
+Description=Install the MiracleOS creator apps (Flatpaks)
 Documentation=man:flatpak-preinstall(1)
 Documentation=https://github.com/stoneharborent/aquarius-os/blob/main/docs/restart/creator-apps.md
 

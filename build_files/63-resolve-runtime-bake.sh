@@ -538,7 +538,7 @@ say "DaVinci Resolve — the setup knows the environment is already here"
 
 AQ_INSTALL=/usr/libexec/aquarius-resolve-install
 aq_file_has "${AQ_INSTALL}" 'AQ_RESOLVE_RUNTIME_ARCHIVE' \
-    "the setup looks for the environment carried inside AquariusOS"
+    "the setup looks for the environment carried inside MiracleOS"
 aq_file_has "${AQ_INSTALL}" 'podman load --input' \
     "and unpacks it into the person's own store rather than downloading it"
 aq_file_has "${AQ_INSTALL}" 'AQ_RESOLVE_BAKED_DIGEST' \

@@ -155,7 +155,7 @@ if [ -r "${AQ_FLAG_FILE}" ]; then
     esac
     AQ_USER="$(sed -n 's/^[[:space:]]*user[[:space:]]*=[[:space:]]*\([A-Za-z0-9._-]*\).*/\1/p' "${AQ_FLAG_FILE}" | tail -n 1)"
 else
-    say "no ${AQ_FLAG_FILE} — treating it as 'desktop', which is the AquariusOS default."
+    say "no ${AQ_FLAG_FILE} — treating it as 'desktop', which is the MiracleOS default."
 fi
 
 # -----------------------------------------------------------------------------

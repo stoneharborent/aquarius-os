@@ -32,11 +32,11 @@ The full design: `../docs/ingest-helper-spec.md`.
 **The normal way: right-click.** In the Files app, right-click a camera card, a folder,
 or a selection of clips and choose **Make Editor-Ready**. No terminal, no window — it
 works in the background and tells you what it did with desktop notifications. This works
-the same way on both flavours of AquariusOS: in Dolphin on the KDE images and in Nautilus
+the same way on both flavours of MiracleOS: in Dolphin on the KDE images and in Nautilus
 on the GNOME ones. The beginner walkthrough, with pictures of what each message means, is
 [`../docs/ingest-right-click.md`](../docs/ingest-right-click.md).
 
-**The `aq` way.** Since R3b the AquariusOS command has a front door onto the same
+**The `aq` way.** Since R3b the MiracleOS command has a front door onto the same
 program, so it is discoverable from `aq --help` rather than being a name you have to
 already know:
 
@@ -124,7 +124,7 @@ cd os-image/ingest
 ./aq-ingest --dry-run ~/Videos/CardDump
 ```
 
-You need `ffmpeg` installed (AquariusOS ships it). For iPhone HEIC photos you also need
+You need `ffmpeg` installed (MiracleOS ships it). For iPhone HEIC photos you also need
 `heif-convert`, which comes from the `libheif-tools` package (`libheif-examples` on
 Debian/Ubuntu).
 

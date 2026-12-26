@@ -633,7 +633,7 @@ def run_window(open_files):
                 group_add(self.file_group,
                           fact("File", os.path.basename(verdict.path)))
                 self.file_note.set_label(
-                    "AquariusOS has not checked this Windows file's signature. "
+                    "MiracleOS has not checked this Windows file's signature. "
                     "Continue only if you trust its source. " + core.WINDOWS_NEXT
                     if verdict.route == core.ROUTE_WINDOWS else signature_note(verdict.signature))
             self.stack.set_visible_child_name("file")

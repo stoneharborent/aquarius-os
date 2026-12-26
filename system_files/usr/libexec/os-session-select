@@ -80,7 +80,7 @@ die() {
 }
 
 [ "$(id -u)" != "0" ] || die "do not run this as root. Run it as yourself; it asks for what it needs."
-[ -x "${AQ_ROOT_HELPER}" ] || die "${AQ_ROOT_HELPER} is missing from this copy of AquariusOS. That is a fault in the operating system."
+[ -x "${AQ_ROOT_HELPER}" ] || die "${AQ_ROOT_HELPER} is missing from this copy of MiracleOS. That is a fault in the operating system."
 
 # -----------------------------------------------------------------------------
 # Which desktop am I in right now?

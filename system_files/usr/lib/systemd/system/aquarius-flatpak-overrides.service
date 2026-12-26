@@ -33,7 +33,7 @@
 # ==============================================================================
 
 [Unit]
-Description=Grant the AquariusOS creator apps their extra permissions
+Description=Grant the MiracleOS creator apps their extra permissions
 Documentation=file:///usr/share/aquarius/flatpak-overrides/README.md
 Documentation=https://github.com/stoneharborent/aquarius-os/blob/main/docs/restart/creator-apps.md
 

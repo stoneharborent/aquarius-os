@@ -133,14 +133,14 @@ if [ "${REPORT_ONLY}" = "1" ]; then
     if [ -r "${RUNTIME_ENV}" ]; then
         echo "not-installed	${INSTALLER_GUI}	would open the window that finishes setting Resolve up"
     else
-        echo "not-installed	${INSTALLER_GUI}	would open the window (this AquariusOS has no Resolve support files, which is a fault)"
+        echo "not-installed	${INSTALLER_GUI}	would open the window (this MiracleOS has no Resolve support files, which is a fault)"
     fi
     exit 0
 fi
 
 if [ ! -x "${INSTALLER_GUI}" ]; then
     echo "aquarius-resolve-open: ${INSTALLER_GUI} is missing from this system." >&2
-    echo "  That is a fault in AquariusOS, not in anything you did." >&2
+    echo "  That is a fault in MiracleOS, not in anything you did." >&2
     exit 1
 fi
 

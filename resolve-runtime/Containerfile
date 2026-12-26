@@ -62,8 +62,8 @@ ARG ROCKY
 # The licence line matters: this image is our package list, published under the
 # same licence as the rest of AquariusOS. It is not, and must never become, a
 # redistribution of anything of Blackmagic's.
-LABEL org.opencontainers.image.title="AquariusOS DaVinci Resolve runtime"
-LABEL org.opencontainers.image.description="A Rocky Linux ${ROCKY} userland carrying everything DaVinci Resolve and Unreal Engine 5 need — and no Blackmagic or Epic software. AquariusOS installs Resolve into a copy of this on the user's own machine, from the user's own download."
+LABEL org.opencontainers.image.title="MiracleOS DaVinci Resolve runtime"
+LABEL org.opencontainers.image.description="A Rocky Linux ${ROCKY} userland carrying everything DaVinci Resolve and Unreal Engine 5 need — and no Blackmagic or Epic software. MiracleOS installs Resolve into a copy of this on the user's own machine, from the user's own download."
 LABEL org.opencontainers.image.source="https://github.com/stoneharborent/aquarius-os"
 LABEL org.opencontainers.image.licenses="Apache-2.0"
 LABEL org.opencontainers.image.vendor="stoneharborent"

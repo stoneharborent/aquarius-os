@@ -473,9 +473,9 @@ fun start_update_screen ()
     # Which heading, decided by what the machine is doing. Word for word what
     # the boot screen said before this rewrite.
     heading = "Installing updates";
-    if (animation.mode == "system-upgrade")   heading = "Upgrading AquariusOS";
+    if (animation.mode == "system-upgrade")   heading = "Upgrading MiracleOS";
     if (animation.mode == "firmware-upgrade") heading = "Updating firmware";
-    if (animation.mode == "system-reset")     heading = "Resetting AquariusOS";
+    if (animation.mode == "system-reset")     heading = "Resetting MiracleOS";
 
     write_centred(text.title, heading, TITLE_FONT,
                   INK_RED, INK_GREEN, INK_BLUE, update.title_y, Z_UPDATE);

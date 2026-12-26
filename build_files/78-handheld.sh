@@ -467,7 +467,7 @@ fi
 # The file is the package's own, edited in place, rather than a copy of ours
 # in /etc/inputplumber/devices.d: InputPlumber loads BOTH when two files share
 # a name, and two configs claiming the same controller is a race we do not need.
-say "Pointing InputPlumber's Xbox Ally config at the AquariusOS button map (aqx1)"
+say "Pointing InputPlumber's Xbox Ally config at the MiracleOS button map (aqx1)"
 python3 - "${AQ_IP_YAML}" << 'AQ_PY'
 import sys
 path = sys.argv[1]
@@ -490,7 +490,7 @@ if text.count(old) != 1:
 open(path, "w").write(text.replace(old, new))
 AQ_PY
 aq_file_has "${AQ_IP_YAML}" '^    capability_map_id: aqx1$' \
-    "the controller's evdev source now uses the AquariusOS map"
+    "the controller's evdev source now uses the MiracleOS map"
 aq_file_has "${AQ_IP_YAML}" '^capability_map_id: aly2$' \
     "and the whole device still uses the stock map for the extra keys"
 
@@ -592,7 +592,7 @@ say "What came along as a dependency"
 if [ -r /usr/share/wayland-sessions/gamescope-session-ogui-steam.desktop ]; then
     echo "  gamescope-session-ogui-steam is installed (steamos-manager-powerstation"
     echo "  requires it). It adds ONE extra entry to the login screen that we do not"
-    echo "  use. AquariusOS's Game Mode is still gamescope-session-steam, and the"
+    echo "  use. MiracleOS's Game Mode is still gamescope-session-steam, and the"
     echo "  cold-boot setting names that one by hand."
     ok "the extra session is present and accounted for"
 fi
@@ -646,7 +646,7 @@ else
     ok "no SDDM holo.conf, so Valve's own session switching can never start"
 fi
 if rpm -q sddm > /dev/null 2>&1; then
-    bad "sddm is installed — GDM is the login screen on every AquariusOS image"
+    bad "sddm is installed — GDM is the login screen on every MiracleOS image"
 else
     ok "sddm is NOT installed"
 fi
@@ -1637,9 +1637,9 @@ rm -f /tmp/aq-hh.txt
 say "The note that ships in the image"
 install -d -m 0755 "${AQ_NOTE_DIR}"
 cat > "${AQ_HANDHELD_NOTE}" << EOF
-AquariusOS — the handheld image (aquarius-os-handheld)
+MiracleOS — the handheld image (aquarius-os-handheld)
 
-This image is the AMD/Intel AquariusOS, built for ONE computer: the
+This image is the AMD/Intel MiracleOS, built for ONE computer: the
 ROG Xbox Ally X (board RC73XA). It starts straight into Game Mode.
 
 InputPlumber (the program that makes the built-in controller work as one

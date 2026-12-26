@@ -997,7 +997,7 @@ sofa — the same thing a Steam Deck shows.
 It warns you first, because **it closes your desktop**: every window shuts and
 anything unsaved is lost. That is how Game Mode works on every Linux that has
 it — two of these cannot share one graphics card — and it is not something
-AquariusOS can work around.
+MiracleOS can work around.
 
 You are not asked for a password. You cannot type one on a controller.
 

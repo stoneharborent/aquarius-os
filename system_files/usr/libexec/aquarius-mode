@@ -287,7 +287,7 @@ class System:
     def notify(self, title, body, icon):
         if not shutil.which("notify-send"):
             return False
-        return self._run(["notify-send", "--app-name=AquariusOS", f"--icon={icon}",
+        return self._run(["notify-send", "--app-name=MiracleOS", f"--icon={icon}",
                           "--hint=int:transient:1", title, body]) is not None
 
 
@@ -521,7 +521,7 @@ def keep_awake_argv(kind):
     inner = ["sleep", "infinity"]
     if shutil.which("gnome-session-inhibit"):
         inner = ["gnome-session-inhibit", "--inhibit", what, "--reason", why, "--inhibit-only"]
-    return ["systemd-inhibit", "--what=idle", "--who=AquariusOS", f"--why={why}",
+    return ["systemd-inhibit", "--what=idle", "--who=MiracleOS", f"--why={why}",
             "--mode=block"] + inner
 
 

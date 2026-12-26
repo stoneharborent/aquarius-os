@@ -691,7 +691,7 @@ fi
 # same reason: an image that is missing one optional piece and says so is far
 # better than one that lies.
 {
-    echo "# How the AquariusOS Xbox controller drivers turned out on this image."
+    echo "# How the MiracleOS Xbox controller drivers turned out on this image."
     echo "# Written by build_files/68-gaming.sh. Read by CI and by docs."
     echo "kernel=${AQ_KVER}"
     echo "xone=${XONE_STATUS}"

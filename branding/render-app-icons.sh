@@ -240,9 +240,9 @@ for i in "${!THEME_DIRS[@]}"; do
         printf '[Icon Theme]\n'
         printf 'Name=%s\n' "${theme_dir}"
         if [ "${theme_key}" = "ice" ]; then
-            printf 'Comment=%s\n' "AquariusOS app icons — Ice, the light set"
+            printf 'Comment=%s\n' "MiracleOS app icons — Ice, the light set"
         else
-            printf 'Comment=%s\n' "AquariusOS app icons — Midnight, the dark set"
+            printf 'Comment=%s\n' "MiracleOS app icons — Midnight, the dark set"
         fi
         printf 'Inherits=Adwaita,hicolor\n'
 

@@ -344,7 +344,7 @@ def notify(device, index, name):
     if code == 0 and "--action" in (out or ""):
         clicked, pressed, _e = _run([
             "notify-send",
-            "--app-name=AquariusOS",
+            "--app-name=MiracleOS",
             "--icon=drive-harddisk-usb",
             "--wait",
             "--action=unlock=Unlock…",
@@ -354,7 +354,7 @@ def notify(device, index, name):
             return dialog(device, index, name)
         return 0
 
-    _run(["notify-send", "--app-name=AquariusOS", "--icon=drive-harddisk-usb",
+    _run(["notify-send", "--app-name=MiracleOS", "--icon=drive-harddisk-usb",
           title, body + "  Run: aq drive unlock \"%s\"" % name], 20)
     return 0
 
@@ -395,7 +395,7 @@ def dialog(device, index, name):
             mark, title, blurb = aquarius_ui.hero(
                 "Unlock “%s”" % name,
                 "This Mac drive is protected with FileVault. Type the password "
-                "you use for it on the Mac. AquariusOS opens it read-only — you "
+                "you use for it on the Mac. MiracleOS opens it read-only — you "
                 "can copy files off it, and nothing on it can be changed.",
                 style="title-2",
             )

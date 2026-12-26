@@ -45,7 +45,7 @@ What ends up in each ``<day>/<card>/`` folder besides the footage:
     proves the footage is still exactly what came off the card.
 
 The checksum is xxHash64 — the one the film industry's ASC MHL standard uses —
-when the ``xxhash`` Python library is present (the AquariusOS image ships it), and
+when the ``xxhash`` Python library is present (the MiracleOS image ships it), and
 BLAKE2b from Python's own library otherwise. Both catch a single wrong bit; the
 first is just several times faster on a big card.
 

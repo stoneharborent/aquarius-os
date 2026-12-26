@@ -48,7 +48,7 @@
 # =============================================================================
 version: 2
 kind: CapabilityMap
-name: AquariusOS ROG Xbox Ally X (DInput, no ASUS driver)
+name: MiracleOS ROG Xbox Ally X (DInput, no ASUS driver)
 id: aqx1
 
 mapping:

@@ -175,7 +175,7 @@ fi
 
 if [ ! -d "$REPO_ROOT/branding/icons/node_modules/fontkit" ]; then
     echo "ERROR: the fontkit library is not downloaded yet. It is what reads the" >&2
-    echo "       Sora font file and turns the word 'AquariusOS' into a shape." >&2
+    echo "       Sora font file and turns the word 'MiracleOS' into a shape." >&2
     echo "       Run this once, then try again:" >&2
     echo "           npm --prefix branding/icons install" >&2
     exit 1
