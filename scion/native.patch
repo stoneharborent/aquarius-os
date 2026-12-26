@@ -1,5 +1,5 @@
 diff --git a/src/arm64.cpp b/src/arm64.cpp
-index d2bc186..7385c3b 100644
+index d2bc186..940e670 100644
 --- a/src/arm64.cpp
 +++ b/src/arm64.cpp
 @@ -1,3 +1,6 @@
@@ -9,7 +9,21 @@ index d2bc186..7385c3b 100644
  /* arm64.cpp — arm64 guests on dynarmic: memory, LSE/LRCPC2 emulation, hostcalls via SVC. */
  #include "scion.h"
  #include "uibridge.h"
-@@ -549,7 +552,74 @@ static ArmEnv *new_env(struct gthread *t) {
+@@ -98,7 +101,13 @@ static const size_t MAX_CPUS = 256;
+ static std::mutex g_inv_mu;
+ static std::vector<std::pair<uint64_t, uint64_t>> g_inv_log;
+ static std::atomic<size_t> g_inv_n{0};
++#ifdef __aarch64__
++extern bool g_arm_native;
++#endif
+ void arm64_invalidate(uint64_t a, uint64_t n) {
++#ifdef __aarch64__
++    if (g_arm_native) return;   /* no translations to drop */
++#endif
+     std::lock_guard<std::mutex> l(g_inv_mu);
+     g_inv_log.push_back({a, n});
+     g_inv_n = g_inv_log.size();
+@@ -549,7 +558,74 @@ static ArmEnv *new_env(struct gthread *t) {
      { std::lock_guard<std::mutex> l(g_inv_mu); e->inv_seen = g_inv_log.size(); }   /* a new JIT has nothing stale */
      return e;
  }
@@ -19,7 +33,7 @@ index d2bc186..7385c3b 100644
 + * The guest's code is the processor's own, and its integer calling convention is the host's: a host call is a plain
 + * call. What differs is where the thread's block is: macOS keeps it in TPIDRRO_EL0, which Linux does not let a program
 + * set, so each `mrs xN, tpidrro_el0` becomes a branch to a few instructions that read a thread-local of the host.
-+ * Not done: signals and faults delivered to the guest, thread_suspend/get_state, vm_remap aliases. */
++ * Signals, faults and thread_suspend are in host_linux.cpp. Not done: vm_remap aliases (reported as unsupported). */
 +bool g_arm_native = getenv("SCION_NATIVE") != nullptr;
 +static __attribute__((tls_model("local-exec"))) thread_local uint64_t native_self;
 +extern "C" uint64_t scion_native_enter(uint64_t fn, const uint64_t *args, uint64_t sp);
@@ -85,12 +99,13 @@ index d2bc186..7385c3b 100644
      if (!t_idle_envs.empty()) { ep = t_idle_envs.back(); t_idle_envs.pop_back(); } else ep = new_env(t);
      ArmEnv &env = *ep;
 diff --git a/src/dyld.cpp b/src/dyld.cpp
-index 319132c..b894fe8 100644
+index 319132c..c910e01 100644
 --- a/src/dyld.cpp
 +++ b/src/dyld.cpp
-@@ -1,5 +1,10 @@
+@@ -1,5 +1,11 @@
  /* dyld.cpp — dyld-lite: maps Mach-O images, rebases, binds, exports, TLV, initializers. */
  #include "scion.h"
++#include <set>
 +#ifdef __aarch64__
 +static const uint64_t g_arm_native_pad = getenv("SCION_NATIVE") ? 1 << 20 : 0;
 +#else
@@ -99,7 +114,7 @@ index 319132c..b894fe8 100644
  
  #include "readers.h"
  #include "explain.h"
-@@ -63,7 +68,9 @@ Image *map_image(const std::string &path, uint32_t want) {
+@@ -63,7 +69,9 @@ Image *map_image(const std::string &path, uint32_t want) {
      if (im->entry && (im->entry < lo || im->entry >= hi)) { g_load_err = "entry point outside the image"; delete im; return nullptr; }
      /* ponytail: one RWX mapping per image; per-segment VirtualProtect when W^X matters */
      uint64_t len = hi - lo;
@@ -110,11 +125,156 @@ index 319132c..b894fe8 100644
      if (!im->base) { g_load_err = "could not map " + std::to_string(len) + " bytes"; delete im; return nullptr; }
      im->slide = (int64_t)((uint64_t)im->base - lo);
      im->size = len;
+@@ -108,6 +116,103 @@ static uint64_t find_export(Image *im, const std::string &name, int depth = 0) {
+         if (im->dep_reexport[i]) if (uint64_t v = find_export(im->deps[i], name, depth + 1)) return v;
+     return 0;
+ }
++/* ---------- placeholders for what Scion lacks (SCION_NATIVE; SCION_MISSING=stop turns them off) ----------
++ * One missing class or constant used to stop an app that may never need it. Instead: a class becomes an empty class of
++ * that name under the superclass it has on macOS, a constant becomes a string holding its own name, and a function a
++ * cell of zeroes, whose first word is an undefined instruction: the fault handler (host_linux.cpp) names it once and
++ * returns 0 to the caller. NSClassFromString does not find placeholder classes, so apps that ask first still learn the truth. */
++static std::map<uint64_t, std::string> g_missing_cells;
++const char *missing_function(uint64_t pc) {
++    auto it = g_missing_cells.find(pc);
++    return it == g_missing_cells.end() ? nullptr : it->second.c_str();
++}
++static uint8_t *cell(size_t n) {
++    static uint8_t *at, *end;
++    n = (n + 15) & ~(size_t)15;
++    if (!at || at + n > end) { at = (uint8_t *)image_alloc(0, 1 << 20); end = at ? at + (1 << 20) : nullptr; if (!at) return nullptr; }
++    uint8_t *p = at; at += n; return p;
++}
++static uint64_t any_export(const std::string &name) {
++    for (Image *i : g_images) if (uint64_t v = find_export(i, name)) return v;
++    return 0;
++}
++/* the symbols an image calls through its __stubs: functions; everything else it imports is data (or a function's address) */
++static const std::set<std::string> &called_symbols(Image &im) {
++    static std::map<Image *, std::set<std::string>> all;
++    auto it = all.find(&im); if (it != all.end()) return it->second;
++    std::set<std::string> &r = all[&im];
++    if (!im.mh) return r;
++    const uint8_t *lc = im.mh + sizeof(mh64), *sym = nullptr, *str = nullptr; const uint32_t *ind = nullptr; uint32_t nsym = 0, nstr = 0, nind = 0;
++    for (uint32_t i = 0; i < ((mh64 *)im.mh)->ncmds; i++) {
++        const uint32_t *c = (const uint32_t *)lc;
++        if (c[0] == 2) { sym = im.mh + c[2]; nsym = c[3]; str = im.mh + c[4]; nstr = c[5]; }
++        if (c[0] == 0xB) { ind = (const uint32_t *)(im.mh + c[14]); nind = c[15]; }
++        lc += c[1];
++    }
++    if (!sym || !ind) return r;
++    for (seg64 *s : im.segs) {
++        sect64 *sc = (sect64 *)(s + 1);
++        for (uint32_t i = 0; i < s->nsects; i++) {
++            if ((sc[i].flags & 0xFF) != 8 || !sc[i].r2) continue;   /* S_SYMBOL_STUBS: r1 = first indirect symbol, r2 = stub size */
++            for (uint64_t k = 0; k < sc[i].size / sc[i].r2 && sc[i].r1 + k < nind; k++) {
++                uint32_t n = ind[sc[i].r1 + k]; if (n >= nsym) continue;
++                uint32_t x = *(const uint32_t *)(sym + 16ull * n);
++                if (x < nstr) r.insert((const char *)str + x);
++            }
++        }
++    }
++    return r;
++}
++static uint64_t placeholder(Image &im, const std::string &name) {
++    static const bool off = getenv("SCION_MISSING") && !strcmp(getenv("SCION_MISSING"), "stop");
++    static std::map<std::string, uint64_t> made;
++    if (off) return 0;
++    auto it = made.find(name); if (it != made.end()) return it->second;
++    const std::string C = "_OBJC_CLASS_$_", M = "_OBJC_METACLASS_$_";
++    bool isc = !name.rfind(C, 0), ism = !name.rfind(M, 0);
++    if (isc || ism) {
++        std::string n = name.substr(isc ? C.size() : M.size());
++        /* superclasses that matter: an app's own subclass sends what it inherits */
++        static const std::map<std::string, std::string> supers = {
++            {"NSSplitViewController", "NSViewController"}, {"NSTabViewController", "NSViewController"}, {"NSPageController", "NSViewController"},
++            {"NSCollectionViewItem", "NSViewController"}, {"NSTitlebarAccessoryViewController", "NSViewController"}, {"NSSplitViewItemAccessoryViewController", "NSViewController"},
++            {"NSRulerView", "NSView"}, {"NSRuleEditor", "NSControl"}, {"NSPredicateEditor", "NSRuleEditor"}, {"NSBrowser", "NSControl"}, {"NSMatrix", "NSControl"},
++            {"NSCollectionView", "NSView"}, {"NSPathControl", "NSControl"}, {"NSDatePicker", "NSControl"}, {"NSTokenField", "NSTextField"}, {"NSComboBox", "NSTextField"},
++            {"NSScrubber", "NSView"}, {"NSGridView", "NSView"}, {"NSGlassEffectView", "NSView"}, {"WKWebView", "NSView"}, {"WebView", "NSView"}, {"AVPlayerView", "NSView"}, {"PDFView", "NSView"},
++            {"MTKView", "NSView"}, {"QLPreviewView", "NSView"}, {"MKMapView", "NSView"}, {"NSOpenGLView", "NSView"}, {"SCNView", "NSView"}, {"SKView", "NSView"}, {"IKImageBrowserView", "NSView"},
++            {"NSMenuToolbarItem", "NSToolbarItem"}, {"NSToolbarItemGroup", "NSToolbarItem"}, {"NSSearchToolbarItem", "NSToolbarItem"}, {"NSTrackingSeparatorToolbarItem", "NSToolbarItem"},
++            {"NSSharingServicePickerToolbarItem", "NSToolbarItem"}, {"QLPreviewPanel", "NSPanel"}, {"NSColorPanel", "NSPanel"}, {"NSFontPanel", "NSPanel"},
++            {"CAShapeLayer", "CALayer"}, {"CAEmitterLayer", "CALayer"}, {"CATextLayer", "CALayer"}, {"CAGradientLayer", "CALayer"}, {"CAReplicatorLayer", "CALayer"}, {"CATiledLayer", "CALayer"},
++            {"CAOpenGLLayer", "CALayer"}, {"CATransformLayer", "CALayer"}, {"CAScrollLayer", "CALayer"}, {"AVPlayerLayer", "CALayer"}, {"AVCaptureVideoPreviewLayer", "CALayer"}, {"AVSampleBufferDisplayLayer", "CALayer"},
++            {"CAPropertyAnimation", "CAAnimation"}, {"CAKeyframeAnimation", "CAPropertyAnimation"}, {"CABasicAnimation", "CAPropertyAnimation"}, {"CASpringAnimation", "CABasicAnimation"},
++            {"CAAnimationGroup", "CAAnimation"}, {"CATransition", "CAAnimation"}, {"NSTextAttachmentCell", "NSCell"}, {"NSPopUpButtonCell", "NSButtonCell"}, {"NSBrowserCell", "NSCell"},
++            {"NSImageCell", "NSCell"}, {"NSLevelIndicatorCell", "NSCell"}, {"NSPathCell", "NSCell"}, {"NSTokenFieldCell", "NSTextFieldCell"}, {"NSSecureTextFieldCell", "NSTextFieldCell"},
++            {"NSCustomTouchBarItem", "NSTouchBarItem"}, {"NSSliderTouchBarItem", "NSTouchBarItem"}, {"NSGroupTouchBarItem", "NSTouchBarItem"}, {"NSPopoverTouchBarItem", "NSTouchBarItem"},
++            {"NSColorPickerTouchBarItem", "NSTouchBarItem"}, {"NSUnarchiver", "NSCoder"}, {"NSArchiver", "NSCoder"}, {"NSPersistentDocument", "NSDocument"}, {"NSUserDefaultsController", "NSController"},
++            {"NSTreeController", "NSObjectController"}, {"NSDictionaryController", "NSArrayController"}, {"NSProxy", "NSObject"}};
++        std::string sup = "NSObject"; auto s = supers.find(n); if (s != supers.end()) sup = s->second;
++        auto cls = [&](const std::string &pre, const std::string &k) { uint64_t v = any_export(pre + k); return v || k == "NSObject" ? v : placeholder(im, pre + k); };
++        uint64_t root = any_export(M + "NSObject"), sc = cls(C, sup), sm = cls(M, sup), empty = any_export("__objc_empty_cache");
++        if (!root || !sc || !sm || !empty) return 0;
++        uint64_t *c = (uint64_t *)cell(40), *m = (uint64_t *)cell(40), *ro = (uint64_t *)cell(72), *mro = (uint64_t *)cell(72); char *nm = (char *)cell(n.size() + 1);
++        if (!c || !m || !ro || !mro || !nm) return 0;
++        memcpy(nm, n.c_str(), n.size() + 1);
++        ((uint32_t *)ro)[1] = ((uint32_t *)ro)[2] = 8; ro[3] = (uint64_t)nm;                                    /* instanceStart, instanceSize */
++        ((uint32_t *)mro)[0] = 1; ((uint32_t *)mro)[1] = ((uint32_t *)mro)[2] = 40; mro[3] = (uint64_t)nm;     /* RO_META */
++        c[0] = (uint64_t)m; c[1] = sc; c[2] = empty; c[4] = (uint64_t)ro;
++        m[0] = root; m[1] = sm; m[2] = empty; m[4] = (uint64_t)mro;
++        made[C + n] = (uint64_t)c; made[M + n] = (uint64_t)m;
++        return isc ? (uint64_t)c : (uint64_t)m;
++    }
++    if (!name.rfind("_OBJC_", 0)) return 0;
++    uint64_t *p = (uint64_t *)cell(64); if (!p) return 0;
++    uint64_t cf = any_export("___CFConstantStringClassReference");
++    if (name.rfind("_$s", 0) && cf && !called_symbols(im).count(name)) {   /* a constant: a CFString with its own name */
++        uint64_t *str = (uint64_t *)cell(32); char *t = (char *)cell(name.size());
++        if (str && t) { memcpy(t, name.c_str() + 1, name.size()); str[0] = cf; str[1] = 0x7c8; str[2] = (uint64_t)t; str[3] = name.size() - 1; p[0] = (uint64_t)str; }
++    } else g_missing_cells[(uint64_t)p] = name;
++    return made[name] = (uint64_t)p;
++}
+ /* two-level lookup by library ordinal; scion falls back to a flat search because its libraries
+  * do not always place a symbol in the same dylib Apple does */
+ static uint64_t resolve(Image &im, int ord, const char *name, bool weak = false) {
+@@ -116,6 +221,7 @@ static uint64_t resolve(Image &im, int ord, const char *name, bool weak = false)
+     for (Image *i : g_images) if (i != target) if (uint64_t v = find_export(i, name)) return v;
+     if (weak) { g_missing_weak.insert(name); return 0; } /* weak import not provided: NULL, like dyld */
+     g_missing.push_back(name);
++    if (g_arm_native_pad && im.arm) if (uint64_t v = placeholder(im, name)) return v;
+     return g_missing_stub;
+ }
+ 
+@@ -172,7 +278,11 @@ Image *find_image(const char *suffix) {
+     for (Image *i : g_images) if (i->path.size() >= strlen(suffix) && !_stricmp(i->path.c_str() + i->path.size() - strlen(suffix), suffix)) return i;
+     return nullptr;
+ }
+-static Image *load_rec(const std::string &path, uint32_t cpu) {
++static Image *load_rec(const std::string &path_, uint32_t cpu) {
++    std::string path = path_;
++#ifndef _WIN32   /* one file reached by several paths (A.framework/../B.framework/...) is one image, as on macOS */
++    if (path.rfind(g_lib_dir, 0)) if (char *r = realpath(path.c_str(), nullptr)) { path = r; free(r); }
++#endif
+     for (Image *i : g_images) if (!_stricmp(i->path.c_str(), path.c_str())) return i;
+     Image *im = map_image(path, cpu);
+     if (!im) die((path + ": " + g_load_err).c_str());
 diff --git a/src/host_linux.cpp b/src/host_linux.cpp
-index e5b0a24..9ee06b4 100644
+index e5b0a24..c3c1a69 100644
 --- a/src/host_linux.cpp
 +++ b/src/host_linux.cpp
-@@ -307,7 +307,7 @@ HC hc_safecopy(A dst, A src, A n, A need_w, A, A) {
+@@ -6,6 +6,7 @@
+  * file mappings are real, and x86_64 guests keep %gs for their thread-specific data as on macOS (the gs base is the
+  * thread's struct gthread, whose first member is the TSD array). */
+ #include "scion.h"
++#include <set>
+ #include "explain.h"
+ #include "unpack.h"
+ #include "profile.h"
+@@ -43,6 +44,11 @@ bool g_guest_arm = false;
+ DWORD g_tls_self;
+ void die(const char *m) { fprintf(stderr, "scion: %s\n", m); fflush(stderr); _exit(70); }
+ #define HC static HCABI A
++#ifdef __aarch64__
++extern bool g_arm_native; void native_patch(Image &im);   /* arm64.cpp */
++#else
++static const bool g_arm_native = false; static void native_patch(Image &) {}
++#endif
+ /* a guest pointer as host code must use it: inside a vm_remap alias (arm64 guests) it becomes the source page */
+ static inline A G(A x) { return g_guest_arm ? (A)arm64_translate((uint64_t)x) : x; }
+ int host_pid() { return getpid(); }
+@@ -307,10 +313,10 @@ HC hc_safecopy(A dst, A src, A n, A need_w, A, A) {
      return r == (ssize_t)n ? 0 : -D_EFAULT;
  }
  static bool readable(uint64_t a, size_t n) { uint64_t tmp[4]; return n <= sizeof tmp && hc_safecopy((A)tmp, (A)a, (A)n, 0, 0, 0) == 0; }
@@ -122,22 +282,158 @@ index e5b0a24..9ee06b4 100644
 +HC hc_icache(A a, A n, A, A, A, A) { __builtin___clear_cache((char *)a, (char *)a + n); if (g_guest_arm) arm64_invalidate((uint64_t)a, (uint64_t)n); return 0; }   /* x86 is coherent */
  /* vm_remap(copy=FALSE), arm64 guests: dst stays inaccessible and the JIT redirects its accesses to src (arm64.cpp) */
  HC hc_alias(A dst, A len, A src, A fixed, A cur, A) {
-     if (!g_guest_arm) return -45;   /* ENOTSUP: x86_64 guests run natively, there is no software path to redirect them */
-@@ -758,7 +758,12 @@ static void publish_image(Image *im) {
+-    if (!g_guest_arm) return -45;   /* ENOTSUP: x86_64 guests run natively, there is no software path to redirect them */
++    if (!g_guest_arm || g_arm_native) return -45;   /* ENOTSUP: x86_64 guests run natively, there is no software path to redirect them */
+     uint64_t n = ((uint64_t)len + 0xFFF) & ~0xFFFull, s = arm64_translate((uint64_t)src), lo, hi; int prot;
+     if (!n || !host_mem_query(s, &lo, &hi, &prot)) return -D_EINVAL;
+     void *d = fixed ? mmap((void *)dst, n, PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE | MAP_FIXED, -1, 0)
+@@ -657,8 +663,94 @@ static void host_crash(int sig, siginfo_t *si, ucontext_t *uc) {
+     }
+     signal(sig, SIG_DFL);
+ }
+-static void on_fault(int sig, siginfo_t *si, void *ucv) { host_crash(sig, si, (ucontext_t *)ucv); }
+-static void on_guest_signal(int, siginfo_t *, void *) {}
++/* ---------- the same for arm64 programs that run directly on the processor (SCION_NATIVE, arm64.cpp) ----------
++ * The interrupted context is written as macOS does on the guest's stack and the thread goes on in its handler. The
++ * handler returns to a `brk`: that trap puts the (possibly edited) context back, all registers at once. */
++struct SigFrameArm { struct dsiginfo si; uint64_t pad0; struct ducontext uc; uint64_t pad1; struct dmcontext_arm mc; };
++extern "C" void scion_native_sigreturn();
++asm(".text\n.balign 4\n.globl scion_native_sigreturn\n.type scion_native_sigreturn, %function\nscion_native_sigreturn:\n brk #0x5c10\n");
++static void *sig_record(ucontext_t *uc, uint32_t magic) {
++    uint8_t *p = (uint8_t *)uc->uc_mcontext.__reserved, *e = p + sizeof uc->uc_mcontext.__reserved;
++    while (p + sizeof(struct _aarch64_ctx) <= e) {
++        struct _aarch64_ctx *c = (struct _aarch64_ctx *)p;
++        if (c->magic == magic) return p;
++        if (!c->magic || !c->size) break;
++        p += c->size;
++    }
++    return nullptr;
++}
++static bool deliver_native(ucontext_t *uc, int sig, int code, uint64_t addr, struct gthread *t) {
++    mcontext_t &u = uc->uc_mcontext;
++    struct dsigaction a; { std::lock_guard<std::mutex> l(g_sigmu); a = g_sig[sig]; if (a.flags & D_SA_RESETHAND) g_sig[sig].handler = 0; }
++    if (a.handler <= 1) {
++        if (dsig_default_ignored(sig) || (a.handler == 1 && sig != D_SIGSEGV && sig != D_SIGBUS && sig != D_SIGILL && sig != D_SIGTRAP)) return false;
++        fprintf(stderr, "scion: signal %d (pc=%llx addr=%llx)\n", sig, (unsigned long long)u.pc, (unsigned long long)addr);
++        print_guest_addr("lr", u.regs[30]);
++        guest_backtrace(u.pc, u.regs[29]);
++        hc_exit(128 + sig, 0, 0, 0, 0, 0);
++    }
++    uint64_t cur = u.sp;
++    bool alt_ok = t->alt_size && !(t->alt_flags & D_SS_DISABLE), on_alt = alt_ok && cur >= t->alt_sp && cur < t->alt_sp + t->alt_size;
++    uint64_t sp = (a.flags & D_SA_ONSTACK) && alt_ok && !on_alt ? t->alt_sp + t->alt_size : cur - 128;
++    SigFrameArm *f = (SigFrameArm *)((sp - sizeof(SigFrameArm)) & ~15ull);
++    memset((void *)f, 0, sizeof *f);
++    f->si.signo = sig; f->si.code = code; f->si.addr = addr; f->si.pid = getpid();
++    f->uc.onstack = on_alt; f->uc.stack.sp = t->alt_sp; f->uc.stack.size = t->alt_size; f->uc.stack.flags = t->alt_flags;
++    f->uc.mcsize = sizeof f->mc; f->uc.mcontext = (uint64_t)&f->mc;
++    struct dmcontext_arm &m = f->mc;
++    m.faddr = addr;
++    if (struct esr_context *e = (struct esr_context *)sig_record(uc, ESR_MAGIC)) m.esr = (uint32_t)e->esr;
++    for (int i = 0; i < 29; i++) m.x[i] = u.regs[i];
++    m.fp = u.regs[29]; m.lr = u.regs[30]; m.sp = cur; m.pc = u.pc; m.cpsr = (uint32_t)u.pstate;
++    if (struct fpsimd_context *v = (struct fpsimd_context *)sig_record(uc, FPSIMD_MAGIC)) { memcpy(m.v, v->vregs, 512); m.fpsr = v->fpsr; m.fpcr = v->fpcr; }
++    u.regs[0] = (uint64_t)sig; u.regs[1] = (uint64_t)&f->si; u.regs[2] = (uint64_t)&f->uc; u.regs[30] = (uint64_t)scion_native_sigreturn;
++    u.sp = (uint64_t)f; u.pc = a.handler;
++    t->in_handler++;
++    return true;
++}
++const char *missing_function(uint64_t pc);   /* dyld.cpp */
++static void on_fault(int sig, siginfo_t *si, void *ucv) {
++    ucontext_t *uc = (ucontext_t *)ucv; mcontext_t &u = uc->uc_mcontext;
++    struct gthread *t = tl_self;
++    if (!g_arm_native || !t) { host_crash(sig, si, uc); return; }
++    if (sig == SIGTRAP && u.pc == (uint64_t)scion_native_sigreturn) {
++        SigFrameArm *f = (SigFrameArm *)u.sp; struct dmcontext_arm &m = *(struct dmcontext_arm *)f->uc.mcontext;
++        for (int i = 0; i < 29; i++) u.regs[i] = m.x[i];
++        u.regs[29] = m.fp; u.regs[30] = m.lr; u.sp = m.sp; u.pc = m.pc; u.pstate = (u.pstate & 0xFFFFFFFull) | (m.cpsr & 0xF0000000u);
++        if (struct fpsimd_context *v = (struct fpsimd_context *)sig_record(uc, FPSIMD_MAGIC)) { memcpy(v->vregs, m.v, 512); v->fpsr = m.fpsr; v->fpcr = m.fpcr; }
++        if (t->in_handler > 0) t->in_handler--;
++        return;
++    }
++    if (sig == SIGILL) if (const char *n = missing_function(u.pc)) {   /* a function Scion lacks: say so once, return 0 */
++        static std::set<uint64_t> said; static std::mutex mu;
++        { std::lock_guard<std::mutex> l(mu); if (said.insert(u.pc).second) fprintf(stderr, "[scion] called a missing function: %s\n", n + 1); }
++        u.regs[0] = u.regs[1] = 0; u.pc = u.regs[30];
++        if (struct fpsimd_context *v = (struct fpsimd_context *)sig_record(uc, FPSIMD_MAGIC)) memset((void *)v->vregs, 0, 64);
++        return;
++    }
++    bool null_call = u.pc < 0x10000 && guest_pc(u.regs[30]);
++    if (!guest_pc(u.pc) && !null_call) { host_crash(sig, si, uc); return; }
++    int ds, code = 1; uint64_t addr = (uint64_t)si->si_addr;
++    switch (sig) {
++    case SIGSEGV: ds = D_SIGSEGV; code = si->si_code == SEGV_ACCERR ? 2 : 1; break;
++    case SIGBUS: ds = D_SIGBUS; break;
++    case SIGILL: ds = D_SIGILL; break;
++    case SIGFPE: ds = D_SIGFPE; code = si->si_code; break;
++    default: ds = D_SIGTRAP; break;
++    }
++    if (!deliver_native(uc, ds, code, addr, t)) host_crash(sig, si, uc);
++}
++static void on_guest_signal(int, siginfo_t *, void *ucv) {
++    struct gthread *t = tl_self; if (!t || !g_arm_native) return;
++    ucontext_t *uc = (ucontext_t *)ucv;
++    if (t->in_handler > 0 || !guest_pc(uc->uc_mcontext.pc)) return;
++    uint64_t p = ht(t)->pending.load();
++    for (int s = 1; s < 64; s++) if (p & (1ull << s)) {
++        ht(t)->pending.fetch_and(~(1ull << s));
++        deliver_native(uc, s, 0, 0, t);
++        return;
++    }
++}
+ #endif
+ static std::atomic<bool> g_pump_on;
+ static std::mutex g_pump_mu; static std::condition_variable g_pump_cv; static uint64_t g_pump_seq;
+@@ -676,7 +768,7 @@ static void *signal_pump(void *) {
+ HC hc_tkill(A tp, A sig, A, A, A, A) {
+     struct gthread *t = (struct gthread *)tp;
+     if (!t || !t->handle || sig <= 0 || sig >= 64) return -3;   /* ESRCH */
+-    if (g_guest_arm) { arm64_signal(t, (int)sig); return 0; }
++    if (g_guest_arm && !g_arm_native) { arm64_signal(t, (int)sig); return 0; }
+     ht(t)->pending.fetch_or(1ull << sig);
+     if (!g_pump_on.exchange(true)) { pthread_t p; pthread_create(&p, nullptr, signal_pump, nullptr); pthread_detach(p); }
+     pthread_kill(ht(t)->pt, SIG_GUEST);
+@@ -694,7 +786,7 @@ static void on_suspend(int, siginfo_t *, void *ucv) {
+ HC hc_thread_ctl(A port, A op, A flavor, A state, A, A) {
+     struct gthread *t = thread_by_port(port);
+     if (!t || !t->handle || t == tl_self) return -1;
+-    if (g_guest_arm) return arm64_thread_ctl(t, (int)op, (int)flavor, (void *)state);
++    if (g_guest_arm && !g_arm_native) return arm64_thread_ctl(t, (int)op, (int)flavor, (void *)state);
+     HostThread *h = ht(t);
+     switch (op) {
+     case D_THREAD_SUSPEND:
+@@ -708,7 +800,20 @@ HC hc_thread_ctl(A port, A op, A flavor, A state, A, A) {
+         return 0;
+     }
+ #ifndef __x86_64__
+-    return -4;
++    if (flavor != D_ARM_THREAD_STATE64 && flavor != D_ARM_NEON_STATE64) return -4;
++    if (!h->parked.load() || !h->uc) return -1;
++    mcontext_t &u = h->uc->uc_mcontext;
++    if (flavor == D_ARM_NEON_STATE64) {
++        struct fpsimd_context *f = (struct fpsimd_context *)sig_record(h->uc, FPSIMD_MAGIC); struct darm_neon *n = (struct darm_neon *)state;
++        if (!f) return -1;
++        if (op == D_THREAD_GET_STATE) { memcpy(n->v, f->vregs, 512); n->fpsr = f->fpsr; n->fpcr = f->fpcr; }
++        else { memcpy(f->vregs, n->v, 512); f->fpsr = n->fpsr; f->fpcr = n->fpcr; }
++        return 0;
++    }
++    struct darm_state *d = (struct darm_state *)state;
++    if (op == D_THREAD_GET_STATE) { memcpy(d->x, (void *)u.regs, 29 * 8); d->fp = u.regs[29]; d->lr = u.regs[30]; d->sp = u.sp; d->pc = u.pc; d->cpsr = (uint32_t)u.pstate; d->pad = 0; return 0; }
++    memcpy((void *)u.regs, d->x, 29 * 8); u.regs[29] = d->fp; u.regs[30] = d->lr; u.sp = d->sp; u.pc = d->pc; u.pstate = (u.pstate & 0xFFFFFFFull) | (d->cpsr & 0xF0000000u);
++    return 0;
+ #else
+     if (flavor != D_x86_THREAD_STATE64) return -4;
+     if (!h->parked.load() || !h->uc) return -1;
+@@ -758,7 +863,7 @@ static void publish_image(Image *im) {
      t[*n] = {im->mh_rt(), im->slide, im->dpath.c_str()};
      __atomic_store_n(n, *n + 1, __ATOMIC_RELEASE);
  }
 -static void prepare_image(Image *im) { link_image(*im); setup_tlv(*im); publish_image(im); release_image_file(*im); }
-+#ifdef __aarch64__
-+extern bool g_arm_native; void native_patch(Image &im);   /* arm64.cpp */
-+#else
-+static const bool g_arm_native = false; static void native_patch(Image &) {}
-+#endif
 +static void prepare_image(Image *im) { link_image(*im); if (im->arm && g_arm_native) native_patch(*im); setup_tlv(*im); publish_image(im); release_image_file(*im); }
  static std::recursive_mutex g_dlmu;
  static std::string g_dlerr;
  struct DlInfo { const char *fname; uint64_t fbase; const char *sname; uint64_t saddr; };
-@@ -930,8 +935,8 @@ int main(int argc, char **argv) {
+@@ -930,8 +1035,8 @@ int main(int argc, char **argv) {
      if (!table) die("libSystem lacks _scion_hc");
      if (main->arm) {   /* host calls arrive as SVC #n through these thunks (arm64.cpp) */
          arm64_init(mainpath);

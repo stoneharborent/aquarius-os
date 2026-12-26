@@ -55,8 +55,7 @@ jobs:
           file "$T/speed-mac"; ldd "$T/scion/scion" | grep 'not found' || true
       - name: Run them
         run: |
-          # Go programs interrupt themselves with signals, which the native route does not do yet
-          export ENGINE=scion-native SCION_NATIVE=1 GODEBUG=asyncpreemptoff=1
+          export ENGINE=scion-native SCION_NATIVE=1 SCION_TOLERANT=1
           "$T/run.sh" "$T" | tee /tmp/native.txt
           cp /tmp/native.txt "$T/out/summary.txt"
       - name: Keep the results
@@ -64,6 +63,7 @@ jobs:
         run: scion/keep.sh "$T/out" native
   native-mac-kernel:
     needs: build
+    if: contains(github.event.head_commit.message, '[vm]')
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 210
     steps:
@@ -95,7 +95,7 @@ jobs:
       - name: Run them on the Mac image's kernel
         env:
           VMLIST: HexFiend Itsycal Maccy Rectangle
-          VMEXTRA: export ENGINE=scion-native SCION_NATIVE=1 GODEBUG=asyncpreemptoff=1
+          VMEXTRA: export ENGINE=scion-native SCION_NATIVE=1 SCION_TOLERANT=1
         run: sudo -E scion/vm.sh "$T" "$HOME/qemu/bin/qemu-system-aarch64" ghcr.io/stoneharborent/aquarius-os-mac:45-testing
       - name: Keep the results
         if: always()

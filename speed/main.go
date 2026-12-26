@@ -71,5 +71,22 @@ func main() {
 		}
 		wg.Wait()
 	})
+	// an error inside the program, caught by the program itself (a signal on macOS)
+	func() {
+		defer func() { fmt.Println("CAUGHT", recover()) }()
+		var p *[4]int
+		fmt.Println(p[len(os.Args)%4])
+	}()
+	// a loop that never pauses must still be interrupted for others to run
+	go func() {
+		for i := 0; ; i++ {
+			if i < 0 {
+				return
+			}
+		}
+	}()
+	time.Sleep(20 * time.Millisecond)
+	runtime.GC()
+	fmt.Println("INTERRUPTED")
 	fmt.Println("DONE")
 }
