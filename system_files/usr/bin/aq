@@ -4370,7 +4370,7 @@ snapshot() {
 # them would fail part way through with a message about a missing file.
 if [ "$(uname -m)" = "aarch64" ]; then
     case "${1:-}" in
-        resolve | game | decky | handheld | usb4)
+        resolve | decky | handheld | usb4)
             echo "aq: '$1' is not available on a Mac." >&2
             echo "    It needs software that is only made for Intel and AMD computers." >&2
             exit 1
