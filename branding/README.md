@@ -26,9 +26,9 @@ re-synced; its own README says so. Do not copy colours out of it.
 | File | What it is |
 |---|---|
 | `tokens.md` | **The source of truth.** Every colour, font, size, corner radius, shadow and animation speed. Read this first. |
-| `logo.svg` | The AquariusOS mark, in colour, for a light background. Same drawing as `logo-ice.svg` — this is the name the rest of the repo asks for. |
-| `logo-ice.svg` | The mark in the Ice (light) colours, under its honest name. |
-| `logo-midnight.svg` | The mark in the Midnight (dark) colours — brighter blue, brighter gold, so it still carries on a navy ground. |
+| `logo.svg` | The MiracleOS mark (two peaks), in colour, for a light background. Same drawing as `logo-ice.svg` — this is the name the rest of the repo asks for. |
+| `logo-ice.svg` | The mark for light backgrounds, under its honest name. |
+| `logo-midnight.svg` | The mark for dark backgrounds — an ice sheet and an orange one. |
 | `logo-mono.svg` | The same mark in a single colour, for icons and watermarks. |
 | `wallpapers/the-pour-ice.svg` | The default wallpaper for light mode, as editable artwork. |
 | `wallpapers/the-pour-midnight.svg` | The same picture for dark mode. |

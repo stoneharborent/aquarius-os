@@ -3,9 +3,9 @@
 # Re-render the AquariusOS logo PNG from the SVG source
 # ==============================================================================
 # WHEN YOU NEED THIS
-#   Only when you have changed branding/logo.svg — which is the Ice drawing of
-#   the mark, the same file as branding/logo-ice.svg. The finished PNG is already
-#   committed, so a normal OS build never runs this.
+#   Only when you have changed branding/logo-midnight.svg, the mark as it is drawn
+#   for dark backgrounds. The finished PNG is already committed, so a normal OS
+#   build never runs this.
 #
 # HOW TO RUN IT (on the Mac, from anywhere):
 #   bash branding/render-logo-png.sh
@@ -45,7 +45,9 @@
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-SRC="$REPO_ROOT/branding/logo.svg"
+# The login screen and the installer are both dark, so this is the drawing made
+# for dark backgrounds. The navy half of the light one would vanish on them.
+SRC="$REPO_ROOT/branding/logo-midnight.svg"
 OUT="$REPO_ROOT/system_files/usr/share/aquarius/branding/aquarius-logo.png"
 
 # 256 pixels square. GDM draws the logo small — around 48 pixels tall on a
@@ -73,7 +75,7 @@ else
   trap 'rm -rf "$tmp"' EXIT
 
   # ⚠️ THE SIZE HAS TO BE WRITTEN INTO THE SVG ITSELF, not just asked for in CSS.
-  # branding/logo.svg declares width="64" height="64" on its opening tag.
+  # branding/logo-midnight.svg declares width="64" height="64" on its opening tag.
   # Sizing the <img> in CSS and leaving those alone gives Chrome two answers to
   # the same question, and what comes out is the mark scaled wrong and shoved
   # off the right-hand edge of the picture — measured, not guessed: the drawing

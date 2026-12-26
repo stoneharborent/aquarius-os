@@ -1,9 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none">
-  <!-- AquariusOS mark · ice · clean apex, the logo wave as the crossbar (2026-09-06). Colours: the shell's theme/Ice.qml -->
-  <path d="M14 54L32 12L50 54" stroke="url(#aqA)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-  <path d="M20 40q6-6 12 0t12 0" stroke="url(#aqW)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-  <defs>
-    <linearGradient id="aqA" x1="14" y1="54" x2="50" y2="12" gradientUnits="userSpaceOnUse"><stop stop-color="#2C8FC4"/><stop offset="1" stop-color="#6E2BE0"/></linearGradient>
-    <linearGradient id="aqW" x1="20" y1="40" x2="44" y2="40" gradientUnits="userSpaceOnUse"><stop stop-color="#C28B22"/><stop offset="1" stop-color="#2C8FC4"/></linearGradient>
-  </defs>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 100 100" fill="none">
+  <!-- MiracleOS mark · Two peaks · for light backgrounds (Royce, 2026-12-26): two sheets of coloured glass that cross into an M -->
+  <path d="M12 80L34 24L56 80" stroke="#14212A" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M44 80L66 24L88 80" stroke="#E8622A" stroke-opacity=".8" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

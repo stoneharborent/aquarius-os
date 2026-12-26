@@ -228,33 +228,26 @@ Four files live in this folder. All are 64×64 and scale to any size without goi
 | File | Use it when |
 |---|---|
 | `logo.svg` | You want the real mark, in colour, on a light background. **Same drawing as `logo-ice.svg`** — this is just the name the rest of the repo already asks for. |
-| `logo-ice.svg` | The Ice colourway, under its honest name. The "A" runs `aquariusBlue → indigo` (`#2C8FC4 → #6E2BE0`, the `line-gradient`); the wave runs `starred → aquariusBlue` (`#C28B22 → #2C8FC4`). |
-| `logo-midnight.svg` | The Midnight colourway, for a dark background. Same two gradients at their Midnight values: `#00BFFF → #9B82FF` and `#E6B947 → #00BFFF`. |
+| `logo-ice.svg` | The mark for a light background: a dark sheet (`#14212A`) and an orange one (`#E8622A`). |
+| `logo-midnight.svg` | The mark for a dark background: an ice sheet (`#F4FBFE → #8FC0D6`) and an orange one (`#FFB489 → #E8622A`). |
 | `logo-mono.svg` | You need one flat colour — a taskbar icon, a stamp, a watermark. It is drawn with `currentColor`, meaning **it takes on whatever text colour surrounds it**. |
 
-**Pick by the background, not by the mood.** Ice on anything pale, Midnight on anything
-dark. Never put the Ice mark on a dark panel "because it is the default" — its blue is
-chosen to read against paper and it goes muddy on navy, and the reverse is true too.
+**Pick by the background, not by the mood.** The dark sheet of the light version vanishes on
+a dark panel, and the ice sheet of the dark version vanishes on white.
 
-### The apex — one clean point
+### The mark — two peaks
 
-**Royce's rule, set 2026-09-06.** The "A" is three straight moves and nothing else:
+**Royce's choice, 2026-12-26.** The MiracleOS mark is two sheets of coloured glass that cross
+into an M. On a 100-wide grid, with a 17-unit round stroke:
 
 ```
-M14 54 L32 12 L50 54
+M12 80 L34 24 L56 80
+M44 80 L66 24 L88 80
 ```
 
-Up the left leg, one point at the top, down the right leg. The point is at `x=32`, which is
-the exact middle of the 64-wide grid, so the letter is symmetrical.
-
-The drawing before this wrote the apex as a little curve — `M14 54 30 12 q1.4-3.6 4 0 L50 54`
-— which put the peak slightly left of centre and read as a wobble at small sizes. **That
-curve is retired.** If you find it anywhere, it is a stale copy. Nothing new draws it, and
-the one function that draws the mark in code (`markPaths()` in `branding/icons/icons.mjs`)
-was changed in the same sitting so the icons and the logo can never disagree about it.
-
-Everything else about the mark is unchanged — the same leg positions, the same 5-unit
-stroke, the same round caps, the same wave.
+It replaces the Aquarius "A" (`M14 54 L32 12 L50 54` with the wave across it). The "A" is still
+in two places that belong to the old look: the watermark in The Pour wallpapers, and the app
+chooser's icon. Both go when the new wallpaper and app icons arrive. Nothing new draws it.
 
 ### The wave — one shape, everywhere
 

@@ -8,19 +8,18 @@
 //
 // Two stories, and this file draws both:
 //
-//   THE POUR (starting up).  AquariusOS is named after Aquarius, the
-//     water-bearer. So the "A" is POURED. A thin stream falls from above the
-//     screen into the point at the top of the A; both legs then run downward
-//     from that point like water in two channels; the wave that crosses the A
-//     spills out from left to right; and the word "AquariusOS" fades in
+//   THE POUR (starting up).  The MiracleOS mark is two peaks that cross into an
+//     M, and they are POURED. Two thin streams, one ice and one orange, fall
+//     from above the screen onto the two points; both sides of each peak then
+//     run downward from its point like water in two channels; the two sheets
+//     turn to glass where they cross; and the word "MiracleOS" fades in
 //     underneath. Two and a bit seconds, and then it stops and holds still
 //     until the login screen takes over.
 //
 //   THE WIND (shutting down).  The opposite. The word fades out first, then the
-//     wind takes the mark apart — the left leg wears away from its foot upward,
-//     the right leg from the point downward, the wave last — and each stroke
-//     breaks into drops that stream off to the right and fade. Just under two
-//     seconds, and then the screen is dark.
+//     wind takes the mark apart from left to right, one side of a peak after
+//     another, and each stroke breaks into drops that stream off to the right
+//     and fade. Just under two seconds, and then the screen is dark.
 //
 // ------------------------------------------------------------------------------
 // HOW A "FRAME" WORKS
@@ -42,7 +41,7 @@
 // ------------------------------------------------------------------------------
 // WHY THE WORD IS A SHAPE AND NOT TEXT
 // ------------------------------------------------------------------------------
-// "AquariusOS" is set in Sora. If it were left as text, whatever program draws
+// "MiracleOS" is set in Sora. If it were left as text, whatever program draws
 // these pictures would have to have Sora installed, and the day it does not the
 // word silently comes out in some other typeface.
 //
@@ -67,16 +66,16 @@ import { join } from 'node:path';
 import { outlineText } from './icons/outline.mjs';
 
 // ------------------------------------------------------------------------------
-// The colours — Midnight, from branding/tokens.md
+// The colours — the ground and the word are Midnight, from branding/tokens.md;
+// the two peaks are the mark's own, from branding/logo-midnight.svg
 // ------------------------------------------------------------------------------
 // The boot screen is a dark screen, so it uses the Midnight half of the palette,
 // the same one the desktop shows in dark mode. Never pick one of these by eye:
 // copy it out of tokens.md.
 export const M = {
   bg: '#0B1220',        // the ground the boot screen is painted on
-  accent: '#00BFFF',    // aquariusBlue — the water
-  indigo: '#9B82FF',    // the far end of the A's gradient
-  gold: '#E6B947',      // the near end of the wave's gradient
+  ice: ['#F4FBFE', '#8FC0D6'],     // the left peak, top to bottom
+  orange: ['#FFB489', '#E8622A'],  // the right peak, top to bottom
   ink: '#DCE9F4',       // the word "MiracleOS"
 };
 
@@ -84,16 +83,26 @@ export const M = {
 // The shapes, and how long each part of the animation lasts
 // ------------------------------------------------------------------------------
 // These are the SAME numbers as branding/logo-midnight.svg — the mark as it is
-// drawn everywhere else — with one difference: the A is written as two separate
-// strokes that both START at the point on top, so that both legs can be drawn
-// downward at the same time, like water running down two channels. Drawn as one
-// continuous line it would have to fill from one foot, up, and down again.
-const STROKE = 'stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"';
-const LEG_L = 'M32 12L14 54';     // the point, down to the left foot
-const LEG_R = 'M32 12L50 54';     // the point, down to the right foot
-const LEG_LENGTH = 45.7;          // how long one leg is: √(18² + 42²)
-const WAVE = 'M20 40q6-6 12 0t12 0';
-const WAVE_LENGTH = 27.2;
+// drawn everywhere else — with one difference: each peak is written as two
+// separate strokes that both START at the point on top, so that both sides can
+// be drawn downward at the same time, like water running down two channels.
+// Drawn as one continuous line it would have to fill from one foot, up, and
+// down again.
+const STROKE = 'stroke-width="17" stroke-linecap="round" stroke-linejoin="round" fill="none"';
+const PEAK_A = 34;                // where the left peak's point is, left to right
+const PEAK_B = 66;                // and the right peak's
+const TOP = 24;                   // how far down both points are
+const FOOT = 80;                  // and all four feet
+const SPREAD = 22;                // how far a foot is to the side of its point
+const LEG_LENGTH = 60.17;         // how long one side is: √(22² + 56²)
+const STREAM_TOP = -36;           // where the streams appear, near the picture's top edge.
+                                  // They fade in from nothing there: the picture is
+                                  // smaller than the screen, so a hard end would show.
+const GLASS = 0.62;               // how much of the ice sheet shows over the orange one
+
+// The mark is drawn on a grid of 100, and the frame is 64 wide. This shrinks the
+// mark and sets it down where the word underneath expects it.
+const PLACE = 'translate(4 7) scale(.56)';
 
 // How many frames each animation is, and how fast they are played back. 2.2
 // seconds of pour and 1.9 seconds of wind, both at 30 pictures a second.
@@ -147,12 +156,30 @@ const word = (opacity) =>
 // `id` has to be different in every frame. Two drawings on one page that both
 // call their gradient "a" would end up sharing one gradient, and we do put many
 // frames on one page while checking them.
-const defs = (id, streamTop) => `<defs>
-    <linearGradient id="a${id}" x1="14" y1="54" x2="50" y2="12" gradientUnits="userSpaceOnUse"><stop stop-color="${M.accent}"/><stop offset="1" stop-color="${M.indigo}"/></linearGradient>
-    <linearGradient id="w${id}" x1="20" y1="40" x2="44" y2="40" gradientUnits="userSpaceOnUse"><stop stop-color="${M.gold}"/><stop offset="1" stop-color="${M.accent}"/></linearGradient>
-    <linearGradient id="s${id}" x1="32" y1="${streamTop}" x2="32" y2="12" gradientUnits="userSpaceOnUse"><stop stop-color="${M.indigo}" stop-opacity="0"/><stop offset=".6" stop-color="${M.indigo}"/><stop offset="1" stop-color="${M.accent}"/></linearGradient>
-    <filter id="g${id}" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="3"/></filter>
+const defs = (id) => `<defs>
+    <linearGradient id="a${id}" x1="20" y1="16" x2="50" y2="88" gradientUnits="userSpaceOnUse"><stop stop-color="${M.ice[0]}"/><stop offset="1" stop-color="${M.ice[1]}"/></linearGradient>
+    <linearGradient id="b${id}" x1="60" y1="16" x2="86" y2="88" gradientUnits="userSpaceOnUse"><stop stop-color="${M.orange[0]}"/><stop offset="1" stop-color="${M.orange[1]}"/></linearGradient>
+    <linearGradient id="p${id}" x1="0" y1="${STREAM_TOP}" x2="0" y2="${TOP}" gradientUnits="userSpaceOnUse"><stop stop-color="${M.ice[0]}" stop-opacity="0"/><stop offset=".6" stop-color="${M.ice[0]}"/></linearGradient>
+    <linearGradient id="q${id}" x1="0" y1="${STREAM_TOP}" x2="0" y2="${TOP}" gradientUnits="userSpaceOnUse"><stop stop-color="${M.orange[0]}" stop-opacity="0"/><stop offset=".6" stop-color="${M.orange[0]}"/></linearGradient>
+    <filter id="g${id}" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="5"/></filter>
   </defs>`;
+
+// One side of a peak, from its point down to a foot. `offset` slides the visible
+// part along it: LEG_LENGTH hides it all, 0 shows it all, and going below 0 eats
+// it away from the point downward.
+const side = (peak, left, paint, offset) =>
+  Math.abs(offset) >= LEG_LENGTH ? '' :
+  `<path d="M${peak} ${TOP}L${peak + (left ? -SPREAD : SPREAD)} ${FOOT}" stroke="${paint}" ${STROKE} stroke-dasharray="${LEG_LENGTH} ${LEG_LENGTH * 2}" stroke-dashoffset="${offset.toFixed(2)}"/>`;
+
+// The whole mark, given how far along each of its four sides is. The ice sheet
+// goes down, the orange one over it, and then the ice one again, thinly: that is
+// what makes the crossing look like glass. The thin copy is faded as a GROUP, so
+// that its two sides do not show double where they meet at the point.
+const mark = (id, aL, aR, bL, bR) => {
+  const ice = side(PEAK_A, true, `url(#a${id})`, aL) + side(PEAK_A, false, `url(#a${id})`, aR);
+  const orange = side(PEAK_B, true, `url(#b${id})`, bL) + side(PEAK_B, false, `url(#b${id})`, bR);
+  return `${ice}${orange}<g opacity="${GLASS}">${ice}</g>`;
+};
 
 const open = (size) =>
   `<svg width="${size}" height="${Math.round(size * 1.35)}" viewBox="0 -16 64 102" xmlns="http://www.w3.org/2000/svg" style="overflow:visible">`;
@@ -162,10 +189,11 @@ const open = (size) =>
 // ==============================================================================
 // `t` is the moment, 0 at the start and 1 at the end. What happens when:
 //
-//   0.00 – 0.15   the stream falls from above the screen into the point
-//   0.15 – 0.60   both legs run downward from the point
-//   0.45 – 0.65   the stream thins away, its job done
-//   0.55 – 0.80   the wave spills out from left to right
+//   0.00 – 0.15   the ice stream falls from above the screen onto its point
+//   0.08 – 0.23   the orange one follows
+//   0.15 – 0.63   both sides of the ice peak run downward from the point
+//   0.23 – 0.71   and both sides of the orange one
+//   0.45 – 0.73   the streams thin away, their job done
 //   0.70 – 1.00   the word fades in underneath
 //
 // Those overlap on purpose. A sequence where each part waits politely for the
@@ -173,32 +201,32 @@ const open = (size) =>
 // a single movement.
 export function bootFrame(size = FRAME_W, t = 1, { showWord = true } = {}) {
   const id = 'b' + Math.round(t * 1000) + '-' + size;
-
-  const stream = clamp(t / 0.15);           // how far down the stream has fallen
-  const streamGone = clamp((t - 0.45) / 0.2); // and how far through thinning away it is
-  const legs = ease(clamp((t - 0.15) / 0.45));
-  const wave = ease(clamp((t - 0.55) / 0.25));
   const wordIn = clamp((t - 0.7) / 0.3);
 
-  // The stream starts 14 units above the top of the mark and ends at the point.
-  const streamTop = -14;
-  const streamY = streamTop + (12 - streamTop) * stream;
-
-  // A single drop, running just ahead of the stream, so the water reads as
-  // falling rather than as a line growing.
-  const drop = stream > 0.2 && streamGone < 1
-    ? `<circle cx="32" cy="${(streamY - 6).toFixed(1)}" r="1.6" fill="${M.accent}"/>`
-    : '';
+  // Everything one peak does, `late` behind the other one.
+  const peak = (x, colours, stream, late) => {
+    const fall = clamp((t - late) / 0.15);          // how far down the stream has fallen
+    const gone = clamp((t - late - 0.45) / 0.2);    // how far through thinning away it is
+    const run = ease(clamp((t - late - 0.15) / 0.48));  // how far down the sides are
+    const y = STREAM_TOP + (TOP - STREAM_TOP) * fall;
+    // The drop runs just ahead of the stream, so the water reads as falling
+    // rather than as a line growing.
+    const water = fall <= 0 || gone >= 1 ? '' :
+      `<path d="M${x} ${STREAM_TOP}L${x} ${y.toFixed(1)}" stroke="url(#${stream}${id})" stroke-width="${(6 * (1 - gone)).toFixed(2)}" stroke-linecap="round" fill="none" opacity="${(1 - gone).toFixed(2)}"/>`
+      + (fall < 1 ? `<circle cx="${x}" cy="${(y + 9).toFixed(1)}" r="3" fill="${colours[0]}"/>` : '');
+    return { run, water, offset: LEG_LENGTH * (1 - run) };
+  };
+  const a = peak(PEAK_A, M.ice, 'p', 0);
+  const b = peak(PEAK_B, M.orange, 'q', 0.08);
+  const drawn = mark(id, a.offset, a.offset, b.offset, b.offset);
 
   return `${open(size)}
-  ${defs(id, streamTop)}
-  <g filter="url(#g${id})" opacity="${(0.3 * legs).toFixed(2)}"><path d="${LEG_L}" stroke="${M.accent}" ${STROKE}/><path d="${LEG_R}" stroke="${M.accent}" ${STROKE}/><path d="${WAVE}" stroke="${M.gold}" ${STROKE} opacity="${wave}"/></g>
-  <path d="M32 ${streamTop}L32 ${streamY.toFixed(1)}" stroke="url(#s${id})" stroke-width="${(3.2 * (1 - streamGone) + 0.01).toFixed(2)}" stroke-linecap="round" fill="none" opacity="${(1 - streamGone).toFixed(2)}"/>
-  ${drop}
-  <path d="${LEG_L}" stroke="url(#a${id})" ${STROKE} stroke-dasharray="${LEG_LENGTH} ${LEG_LENGTH * 2}" stroke-dashoffset="${(LEG_LENGTH * (1 - legs)).toFixed(2)}"/>
-  <path d="${LEG_R}" stroke="url(#a${id})" ${STROKE} stroke-dasharray="${LEG_LENGTH} ${LEG_LENGTH * 2}" stroke-dashoffset="${(LEG_LENGTH * (1 - legs)).toFixed(2)}"/>
-  ${legs > 0.02 ? `<circle cx="32" cy="12" r="2.5" fill="${M.indigo}"/>` : ''}
-  <path d="${WAVE}" stroke="url(#w${id})" ${STROKE} stroke-dasharray="${WAVE_LENGTH} ${WAVE_LENGTH * 2}" stroke-dashoffset="${(WAVE_LENGTH * (1 - wave)).toFixed(2)}"/>
+  ${defs(id)}
+  <g transform="${PLACE}">
+  <g filter="url(#g${id})" opacity="${(0.22 * a.run).toFixed(2)}">${drawn}</g>
+  ${a.water}${b.water}
+  ${drawn}
+  </g>
   ${showWord ? word(wordIn) : ''}
 </svg>`;
 }
@@ -209,56 +237,54 @@ export function bootFrame(size = FRAME_W, t = 1, { showWord = true } = {}) {
 // The wind comes from the left. What happens when:
 //
 //   0.00 – 0.25   the word fades out
-//   0.10 – 0.60   the left leg wears away, from its foot up toward the point
-//   0.25 – 0.75   the right leg wears away, from the point down to its foot
-//   0.45 – 0.90   the wave goes last
+//   0.05 – 0.40   the first side wears away, from its foot up to the point
+//   0.14 – 0.49   the next, from the point down to its foot
+//   0.23 – 0.58   the third, from its foot up
+//   0.32 – 0.67   and the last, from the point down
 //
 // and as each part of a stroke disappears, a drop is released from that exact
 // spot, streams off to the right, drifts a little, and fades. The drops are what
 // make it read as "blown away" rather than "erased".
 export function shutFrame(size = FRAME_W, t = 0, { showWord = true } = {}) {
   const id = 's' + Math.round(t * 1000) + '-' + size;
-
   const wordOut = 1 - clamp(t / 0.25);
-  const erodeL = ease(clamp((t - 0.1) / 0.5));
-  const erodeR = ease(clamp((t - 0.25) / 0.5));
-  const erodeW = ease(clamp((t - 0.45) / 0.45));
 
-  // How far right a drop has travelled, given how long ago it was released.
-  const drift = (age) => age * 38;
-  // A point on one leg. `k` is 0 at the point on top and 1 at the foot.
-  const legPoint = (k, left) => ({ x: 32 + (left ? -1 : 1) * 18 * k, y: 12 + 42 * k });
+  // The four sides, in the order the wind reaches them.
+  const sides = [
+    { peak: PEAK_A, left: true, start: 0.05, colour: M.ice[1] },
+    { peak: PEAK_A, left: false, start: 0.14, colour: M.ice[1] },
+    { peak: PEAK_B, left: true, start: 0.23, colour: M.orange[1] },
+    { peak: PEAK_B, left: false, start: 0.32, colour: M.orange[1] },
+  ].map((s) => {
+    const gone = ease(clamp((t - s.start) / 0.35));
+    // A left side is worn away from its foot up, a right one from the point down.
+    return { ...s, offset: (s.left ? 1 : -1) * LEG_LENGTH * gone };
+  });
 
+  // The drops: seven for each side, let go one after another along it.
   const drops = [];
-  const release = (count, at, over, place, gold) => {
-    for (let i = 0; i < count; i++) {
-      const k = i / (count - 1);
-      const age = clamp((t - at(k)) / over);
-      if (age > 0 && age < 1) drops.push({ ...place(k, i, age), a: 1 - age, gold });
+  for (const s of sides) {
+    for (let i = 0; i < 7; i++) {
+      const k = i / 6;
+      const age = clamp((t - s.start - k * 0.35) / 0.33);
+      if (age <= 0 || age >= 1) continue;
+      const down = s.left ? 1 - k : k;       // 0 at the point, 1 at the foot
+      drops.push({
+        x: s.peak + (s.left ? -1 : 1) * SPREAD * down + 62 * age,
+        y: TOP + (FOOT - TOP) * down - 10 * age + (i % 2 ? 4 : -4) * age,
+        r: 4 - 2 * age, a: 1 - age, colour: s.colour,
+      });
     }
-  };
-  // The left leg's drops: released foot-first, as the wind reaches them.
-  release(7, (k) => k * 0.5 + 0.1, 0.5, (k, i, age) => {
-    const p = legPoint(1 - k, true);
-    return { x: p.x + drift(age), y: p.y - 6 * age + (i % 2 ? 2 : -2) * age, r: 1.4 - 0.6 * age };
-  }, false);
-  // The right leg's, a third of a second later.
-  release(7, (k) => k * 0.5 + 0.25, 0.5, (k, i, age) => {
-    const p = legPoint(1 - k, false);
-    return { x: p.x + drift(age), y: p.y - 6 * age + (i % 2 ? -2 : 2) * age, r: 1.4 - 0.6 * age };
-  }, false);
-  // And the wave's, last of all, in the wave's own gold.
-  release(6, (k) => k * 0.45 + 0.45, 0.45, (k, i, age) => ({
-    x: 20 + 24 * k + drift(age), y: 40 - 4 * age, r: 1.3 - 0.5 * age,
-  }), true);
+  }
+  const drawn = mark(id, ...sides.map((s) => s.offset));
 
   return `${open(size)}
-  ${defs(id, -14)}
-  <g filter="url(#g${id})" opacity="${(0.3 * (1 - erodeW)).toFixed(2)}"><path d="${LEG_L}" stroke="${M.accent}" ${STROKE}/><path d="${LEG_R}" stroke="${M.accent}" ${STROKE}/></g>
-  <path d="M14 54L32 12" stroke="url(#a${id})" ${STROKE} stroke-dasharray="${LEG_LENGTH} ${LEG_LENGTH * 2}" stroke-dashoffset="${(-LEG_LENGTH * erodeL).toFixed(2)}"/>
-  <path d="${LEG_R}" stroke="url(#a${id})" ${STROKE} stroke-dasharray="${LEG_LENGTH} ${LEG_LENGTH * 2}" stroke-dashoffset="${(-LEG_LENGTH * erodeR).toFixed(2)}"/>
-  <path d="${WAVE}" stroke="url(#w${id})" ${STROKE} stroke-dasharray="${WAVE_LENGTH} ${WAVE_LENGTH * 2}" stroke-dashoffset="${(-WAVE_LENGTH * erodeW).toFixed(2)}"/>
-  ${drops.map((p) => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${p.r.toFixed(2)}" fill="${p.gold ? M.gold : M.accent}" opacity="${p.a.toFixed(2)}"/>`).join('')}
+  ${defs(id)}
+  <g transform="${PLACE}">
+  <g filter="url(#g${id})" opacity="${(0.22 * (1 - clamp((t - 0.05) / 0.55))).toFixed(2)}">${drawn}</g>
+  ${drawn}
+  ${drops.map((p) => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${p.r.toFixed(2)}" fill="${p.colour}" opacity="${p.a.toFixed(2)}"/>`).join('')}
+  </g>
   ${showWord ? word(wordOut) : ''}
 </svg>`;
 }

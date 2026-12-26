@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 100 100" fill="none">
+  <!-- MiracleOS mark · Two peaks · for dark backgrounds (Royce, 2026-12-26): two sheets of coloured glass that cross into an M -->
+  <path d="M12 80L34 24L56 80" stroke="url(#mPeakA)" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M44 80L66 24L88 80" stroke="url(#mPeakB)" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M12 80L34 24L56 80" stroke="url(#mPeakA)" stroke-opacity=".62" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+  <defs>
+    <linearGradient id="mPeakA" gradientUnits="userSpaceOnUse" x1="20" y1="16" x2="50" y2="88"><stop offset="0" stop-color="#F4FBFE"/><stop offset="1" stop-color="#8FC0D6"/></linearGradient>
+    <linearGradient id="mPeakB" gradientUnits="userSpaceOnUse" x1="60" y1="16" x2="86" y2="88"><stop offset="0" stop-color="#FFB489"/><stop offset="1" stop-color="#E8622A"/></linearGradient>
+  </defs>
+</svg>

@@ -29,10 +29,10 @@
 # a second — the same way any moving picture works. This script's main job is to
 # draw those stills:
 #
-#   boot-0001.png … boot-0066.png       THE POUR. 2.2 seconds. A stream of water
-#                                       falls from above the screen, the "A" is
-#                                       poured out of it, and the word
-#                                       "AquariusOS" fades in underneath.
+#   boot-0001.png … boot-0066.png       THE POUR. 2.2 seconds. Two streams fall
+#                                       from above the screen, the two peaks of
+#                                       the mark are poured out of them, and the
+#                                       word "MiracleOS" fades in underneath.
 #
 #   hold.png                            What stays on screen after the pour has
 #                                       finished, until the login screen takes

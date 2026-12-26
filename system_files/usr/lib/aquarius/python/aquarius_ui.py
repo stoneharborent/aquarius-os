@@ -65,6 +65,8 @@ from gi.repository import Adw, Gdk, GLib, GObject, Gtk  # noqa: E402
 
 # The Aquarius mark, as the image installs it.
 MARK = "/usr/share/icons/hicolor/scalable/apps/aquarius-logo.svg"
+# The same mark in the colours made for a dark window.
+MARK_ON_DARK = "/usr/share/icons/Aquarius-Midnight/scalable/apps/aquarius-logo.svg"
 
 # The four states a step can be in. Written as numbers rather than strings
 # because they are compared, never printed.
@@ -214,10 +216,19 @@ def mark_image(pixel_size=64, fallback="applications-multimedia"):
     installed, because a window with a hole where a logo should be looks broken
     in a way a generic icon does not."""
     image = Gtk.Image()
-    if os.path.exists(MARK):
-        image.set_from_file(MARK)
-    else:
-        image.set_from_icon_name(fallback)
+
+    def draw(manager, *_):
+        mark = MARK_ON_DARK if manager.get_dark() else MARK
+        if os.path.exists(mark):
+            image.set_from_file(mark)
+        elif os.path.exists(MARK):
+            image.set_from_file(MARK)
+        else:
+            image.set_from_icon_name(fallback)
+
+    manager = Adw.StyleManager.get_default()
+    draw(manager)
+    manager.connect("notify::dark", draw)
     image.set_pixel_size(pixel_size)
     image.set_margin_top(8)
     return image
