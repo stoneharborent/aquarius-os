@@ -16,8 +16,8 @@ grep -v '^#' "$HERE/apps.txt" | while IFS='|' read -r name from match; do
   curl -fsSL --retry 3 -o "$f" "$url" || { echo "FETCH $name: download failed ($url)"; continue; }
   echo "FETCH $name: ${url##*/} $(stat -c %s "$f")"
   mkdir -p "$T/apps/$name"
-  case "$f" in *.zip) unzip -oq "$f" -d "$T/apps/$name";; *) 7zz x -y -snld -o"$T/apps/$name" "$f" > "$DL/$name.log" 2>&1 || tail -n 4 "$DL/$name.log";; esac
-  app="$(find "$T/apps/$name" -maxdepth 3 -name '*.app' -type d | head -n 1)"
+  case "$f" in *.zip) unzip -oq "$f" -d "$T/apps/$name" -x "__MACOSX/*";; *) 7zz x -y -snld -o"$T/apps/$name" "$f" > "$DL/$name.log" 2>&1 || tail -n 4 "$DL/$name.log";; esac
+  app="$(find "$T/apps/$name" -maxdepth 3 -name '*.app' -type d -not -path '*/.*' | head -n 1)"
   [ -n "$app" ] || { echo "FETCH $name: no app inside"; continue; }
   chmod -R u+rwX "$app"; chmod +x "$app"/Contents/MacOS/* 2>/dev/null
   echo "$app" | sed "s|^$T/||" > "$T/apps/$name.path"

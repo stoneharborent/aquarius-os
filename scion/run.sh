@@ -32,7 +32,12 @@ for name in ${LIST:-$(ls "$T/apps" | sed -n 's/\.path$//p')}; do
   wait $p; r=$?
   line="$(grep -a 'APP OK' "$O/app-$name.log" | tail -n 1 | short 300)"
   if [ -n "$line" ]; then say "app-$name" OK "$((SECONDS-t0)) s; $line"
-  else say "app-$name" FAIL "exit $r after $((SECONDS-t0)) s; $(tail -n 5 "$O/app-$name.log" | short)"; fi
+  else say "app-$name" FAIL "exit $r after $((SECONDS-t0)) s; $(tail -n 5 "$O/app-$name.log" | short)"
+    # which parts of macOS the app asks for and Scion does not have
+    SCION_TRACE=1 SCION_TEST_GUI=5 timeout -k 5 30 "$S" "$app" < /dev/null 2>&1 | tail -c 60000000 > "$O/trace.tmp"
+    grep -a 'unimplemented import' "$O/trace.tmp" | sort -u > "$O/missing-$name.txt"; tail -n 25 "$O/trace.tmp" | cut -c1-300 > "$O/end-$name.txt"; : > "$O/trace.tmp"
+    echo "MISSING $name: $(wc -l < "$O/missing-$name.txt") $(sed 's/.*import: //' "$O/missing-$name.txt" | head -n 12 | tr '\n' ' ')"
+  fi
 done
 kill $XV $DBUS_SESSION_BUS_PID 2>/dev/null
 echo "ALL TESTS RAN"
