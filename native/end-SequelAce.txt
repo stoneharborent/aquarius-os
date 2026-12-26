@@ -1,0 +1,25 @@
+[scion] open /mnt/t/apps/SequelAce/Sequel Ace.app/Contents/Resources
+[scion] open /mnt/t/apps/SequelAce/Sequel Ace.app/Contents/Info.plist
+[scion] objc: registering /mnt/t/apps/SequelAce/Sequel Ace.app/Contents/MacOS/../Frameworks/ShortcutRecorder.framework/Versions/A/ShortcutRecorder (hook=1019f2508)
+[scion] objc: registering /mnt/t/apps/SequelAce/Sequel Ace.app/Contents/MacOS/../Frameworks/QueryKit.framework/Versions/A/QueryKit (hook=1019f2508)
+[scion] objc: registering /mnt/t/scion/lib/libswiftCore.dylib (hook=1019f2508)
+[scion] objc: registering /mnt/t/scion/lib/libswiftCoreFoundation.dylib (hook=1019f2508)
+[scion] objc: registering /mnt/t/scion/lib/libswiftDarwin.dylib (hook=1019f2508)
+[scion] objc: registering /mnt/t/scion/lib/Combine.dylib (hook=1019f2508)
+[scion] objc: registering /mnt/t/scion/lib/libswiftDispatch.dylib (hook=1019f2508)
+[scion] objc: registering /mnt/t/scion/lib/libswiftObjectiveC.dylib (hook=1019f2508)
+[scion] objc: registering /mnt/t/apps/SequelAce/Sequel Ace.app/Contents/MacOS/../Frameworks/SPMySQL.framework/Versions/A/SPMySQL (hook=1019f2508)
+[scion] objc: registering /mnt/t/scion/lib/libswift_Concurrency.dylib (hook=1019f2508)
+[scion] objc: registering /mnt/t/scion/lib/libswiftCoreGraphics.dylib (hook=1019f2508)
+[scion] objc: registering /mnt/t/scion/lib/libswiftFoundation.dylib (hook=1019f2508)
+[scion] objc: registering /mnt/t/scion/lib/CryptoKit.dylib (hook=1019f2508)
+[scion] objc: registering /mnt/t/scion/lib/Symbols.dylib (hook=1019f2508)
+[scion] objc: registering /mnt/t/scion/lib/UniformTypeIdentifiers.dylib (hook=1019f2508)
+[scion] objc: registering /mnt/t/scion/lib/libswiftObservation.dylib (hook=1019f2508)
+[scion] objc: registering /mnt/t/scion/lib/libswiftos.dylib (hook=1019f2508)
+[scion] objc: registering /mnt/t/scion/lib/SwiftUI.dylib (hook=1019f2508)
+[scion] objc: registering /mnt/t/scion/lib/libswiftAppKit.dylib (hook=1019f2508)
+[scion] objc: registering /mnt/t/apps/SequelAce/Sequel Ace.app/Contents/MacOS/Sequel Ace (hook=1019f2508)
+[scion] signal 11 (code 1) in the host, address 0x280262d0001b3b, pc 1019f2c28, instruction b9402929
+[scion]   1019f0000-1019fc000 rwxp 00018000 08:01 6303298                          /mnt/t/scion/lib/libobjc.A.dylib
+timeout: the monitored command dumped core

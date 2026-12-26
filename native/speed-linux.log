@@ -3,5 +3,5 @@ SPEED calls 321 ms
 SPEED sort 266 ms
 SPEED maths 531 ms
 SPEED sha256 197 ms
-SPEED threads 100 ms
+SPEED threads 109 ms
 DONE

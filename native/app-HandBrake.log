@@ -1,5 +1,5 @@
 
-thread '<unnamed>' (5150) panicked at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std/src/sys/platform_version/darwin/mod.rs:200:59:
+thread '<unnamed>' (5174) panicked at /rustc/0ef1bc386059596dada8fb65b50425aab2ea637a/library/std/src/sys/platform_version/darwin/mod.rs:200:59:
 failed reading "/System/Library/CoreServices/SystemVersion.plist": No such file or directory (os error 2)
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 [scion] abort()
@@ -18,12 +18,12 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
      10006e130 /mnt/t/apps/HandBrake/HandBrake-1.12.0/HandBrake.app/Contents/MacOS/HandBrake+0x6e130 ___isPlatformVersionAtLeast+0x70
      1000128f8 /mnt/t/apps/HandBrake/HandBrake-1.12.0/HandBrake.app/Contents/MacOS/HandBrake+0x128f8 _main+0xf330
      10002f398 /mnt/t/apps/HandBrake/HandBrake-1.12.0/HandBrake.app/Contents/MacOS/HandBrake+0x2f398 _main+0x2bdd0
-     100653b20 /System/Library/Frameworks/Foundation.framework/Versions/A/Foundation+0x13b20 _CFAttributedStringEndEditing+0x3064
-     100652eac /System/Library/Frameworks/Foundation.framework/Versions/A/Foundation+0x12eac _CFAttributedStringEndEditing+0x23f0
-     1006534d4 /System/Library/Frameworks/Foundation.framework/Versions/A/Foundation+0x134d4 _CFAttributedStringEndEditing+0x2a18
-     1003e0b60 /System/Library/Frameworks/AppKit.framework/Versions/C/AppKit+0x40b60 _mw_drop_event+0x152c
-     100653b20 /System/Library/Frameworks/Foundation.framework/Versions/A/Foundation+0x13b20 _CFAttributedStringEndEditing+0x3064
-     1003e5c3c /System/Library/Frameworks/AppKit.framework/Versions/C/AppKit+0x45c3c _mw_nib_init_view+0x2830
-     1003e6500 /System/Library/Frameworks/AppKit.framework/Versions/C/AppKit+0x46500 _mw_load_main_nib+0xc4
-     1003a74cc /System/Library/Frameworks/AppKit.framework/Versions/C/AppKit+0x74cc _NSApplicationMain+0x60
+     101213b20 /System/Library/Frameworks/Foundation.framework/Versions/A/Foundation+0x13b20 _CFAttributedStringEndEditing+0x3064
+     101212eac /System/Library/Frameworks/Foundation.framework/Versions/A/Foundation+0x12eac _CFAttributedStringEndEditing+0x23f0
+     1012134d4 /System/Library/Frameworks/Foundation.framework/Versions/A/Foundation+0x134d4 _CFAttributedStringEndEditing+0x2a18
+     100ba0b60 /System/Library/Frameworks/AppKit.framework/Versions/C/AppKit+0x40b60 _mw_drop_event+0x152c
+     101213b20 /System/Library/Frameworks/Foundation.framework/Versions/A/Foundation+0x13b20 _CFAttributedStringEndEditing+0x3064
+     100ba5c3c /System/Library/Frameworks/AppKit.framework/Versions/C/AppKit+0x45c3c _mw_nib_init_view+0x2830
+     100ba6500 /System/Library/Frameworks/AppKit.framework/Versions/C/AppKit+0x46500 _mw_load_main_nib+0xc4
+     100b674cc /System/Library/Frameworks/AppKit.framework/Versions/C/AppKit+0x74cc _NSApplicationMain+0x60
      10000363c /mnt/t/apps/HandBrake/HandBrake-1.12.0/HandBrake.app/Contents/MacOS/HandBrake+0x363c _main+0x74

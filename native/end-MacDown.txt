@@ -1,0 +1,1 @@
+scion: "/mnt/t/apps/MacDown/MacDown.app/Contents/MacOS/MacDown" cannot run here: no arm64 Mach-O slice (an ARM machine runs Apple Silicon programs, not Intel-only ones).

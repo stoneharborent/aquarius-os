@@ -1,0 +1,25 @@
+[scion] unimplemented weak import (NULL): _os_unfair_lock_lock_with_options
+[scion] unimplemented weak import (NULL): _voucher_mach_msg_set
+[scion] objc: registering /mnt/t/scion/lib/libobjc.A.dylib (hook=10c902508)
+[scion] objc: registering /mnt/t/scion/lib/Foundation.dylib (hook=10c902508)
+[scion] objc: registering /mnt/t/scion/lib/Metal.dylib (hook=10c902508)
+[scion] objc: registering /mnt/t/scion/lib/AppKit.dylib (hook=10c902508)
+[scion] open /mnt/t/apps/LosslessCut/LosslessCut 3.70.2-arm64/LosslessCut.app/Contents/Resources
+[scion] open /mnt/t/apps/LosslessCut/LosslessCut 3.70.2-arm64/LosslessCut.app/Contents/Info.plist
+[scion] objc: registering /mnt/t/scion/lib/libswiftCore.dylib (hook=10c902508)
+[scion] objc: registering /mnt/t/scion/lib/libswift_Concurrency.dylib (hook=10c902508)
+[scion] objc: registering /mnt/t/scion/lib/Combine.dylib (hook=10c902508)
+[scion] objc: registering /mnt/t/scion/lib/libswiftDispatch.dylib (hook=10c902508)
+[scion] objc: registering /mnt/t/scion/lib/libswiftObjectiveC.dylib (hook=10c902508)
+[scion] objc: registering /mnt/t/scion/lib/libswiftDarwin.dylib (hook=10c902508)
+[scion] objc: registering /mnt/t/scion/lib/libswiftCoreGraphics.dylib (hook=10c902508)
+[scion] objc: registering /mnt/t/scion/lib/libswiftFoundation.dylib (hook=10c902508)
+[scion] objc: registering /mnt/t/scion/lib/UniformTypeIdentifiers.dylib (hook=10c902508)
+[scion] objc: registering /mnt/t/apps/LosslessCut/LosslessCut 3.70.2-arm64/LosslessCut.app/Contents/MacOS/../Frameworks/Mantle.framework/Mantle (hook=10c902508)
+[scion] objc: registering /mnt/t/apps/LosslessCut/LosslessCut 3.70.2-arm64/LosslessCut.app/Contents/MacOS/../Frameworks/ReactiveObjC.framework/ReactiveObjC (hook=10c902508)
+[scion] objc: registering /mnt/t/apps/LosslessCut/LosslessCut 3.70.2-arm64/LosslessCut.app/Contents/MacOS/../Frameworks/Squirrel.framework/Squirrel (hook=10c902508)
+[scion] objc: registering /mnt/t/scion/lib/GameController.dylib (hook=10c902508)
+[scion] objc: registering /mnt/t/apps/LosslessCut/LosslessCut 3.70.2-arm64/LosslessCut.app/Contents/MacOS/../Frameworks/Electron Framework.framework/Electron Framework (hook=10c902508)
+[scion] signal 11 (code 1) in the host, address 0x280262d0001b3b, pc 10c902c28, instruction b9402929
+[scion]   10c900000-10c90c000 rwxp 00018000 08:01 6303298                          /mnt/t/scion/lib/libobjc.A.dylib
+timeout: the monitored command dumped core

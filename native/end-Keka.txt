@@ -1,0 +1,25 @@
+[scion] objc: registering /mnt/t/scion/lib/libswiftDispatch.dylib (hook=100f92508)
+[scion] objc: registering /mnt/t/scion/lib/libswiftObjectiveC.dylib (hook=100f92508)
+[scion] objc: registering /mnt/t/scion/lib/libswiftDarwin.dylib (hook=100f92508)
+[scion] objc: registering /mnt/t/scion/lib/libswiftCoreGraphics.dylib (hook=100f92508)
+[scion] objc: registering /mnt/t/scion/lib/libswiftFoundation.dylib (hook=100f92508)
+[scion] objc: registering /mnt/t/scion/lib/UniformTypeIdentifiers.dylib (hook=100f92508)
+[scion] objc: registering /mnt/t/scion/lib/libswiftAppKit.dylib (hook=100f92508)
+[scion] objc: registering /mnt/t/apps/Keka/Keka/Keka.app/Contents/MacOS/Keka (hook=100f92508)
+[scion] open /mnt/t/apps/Keka/Keka/Keka.app/Contents/Resources
+[scion] open /mnt/t/apps/Keka/Keka/Keka.app/Contents/Resources/Base.lproj/main.nib/keyedobjects.nib
+[scion] open /mnt/t/home/Library/Preferences/com.aone.keka.plist
+[scion] open /mnt/t/home/Library/Preferences/4FG648TM2A.group.com.aone.keka.plist
+[scion] open /mnt/t/home/Library/Preferences/4FG648TM2A.group.com.aone.keka.plist
+[scion] open /mnt/t/home/Library/Preferences/4FG648TM2A.group.com.aone.keka.plist
+[scion] open /mnt/t/home/Library/Preferences/4FG648TM2A.group.com.aone.keka.plist
+[scion] open /mnt/t/home/Library/Preferences/4FG648TM2A.group.com.aone.keka.plist
+[scion] open /mnt/t/home/Library/Preferences/4FG648TM2A.group.com.aone.keka.plist
+[scion] open /mnt/t/home/Library/Preferences/4FG648TM2A.group.com.aone.keka.plist
+[scion] open /mnt/t/home/Library/Preferences/4FG648TM2A.group.com.aone.keka.plist
+[scion] open /mnt/t/home/Library/Preferences/4FG648TM2A.group.com.aone.keka.plist
+[scion] open /mnt/t/home/Library/Preferences/4FG648TM2A.group.com.aone.keka.plist
+[scion] open /mnt/t/home/Library/Preferences/4FG648TM2A.group.com.aone.keka.plist
+[scion] signal 11 (code 1) in the host, address 0x1b01d102041f, pc 100f90c58, instruction f9401268
+[scion]   100f90000-100f9c000 rwxp 00018000 08:01 6303298                          /mnt/t/scion/lib/libobjc.A.dylib
+timeout: the monitored command dumped core

@@ -1,0 +1,25 @@
+[scion] objc: registering /mnt/t/scion/lib/Combine.dylib (hook=100b52508)
+[scion] objc: registering /mnt/t/scion/lib/libswiftDispatch.dylib (hook=100b52508)
+[scion] objc: registering /mnt/t/scion/lib/libswiftObjectiveC.dylib (hook=100b52508)
+[scion] objc: registering /mnt/t/scion/lib/libswiftDarwin.dylib (hook=100b52508)
+[scion] objc: registering /mnt/t/scion/lib/Metal.dylib (hook=100b52508)
+[scion] objc: registering /mnt/t/scion/lib/AppKit.dylib (hook=100b52508)
+[scion] open /mnt/t/apps/MarkEdit/MarkEdit.app/Contents/Resources
+[scion] open /mnt/t/apps/MarkEdit/MarkEdit.app/Contents/Info.plist
+[scion] objc: registering /mnt/t/scion/lib/libswiftCoreGraphics.dylib (hook=100b52508)
+[scion] objc: registering /mnt/t/scion/lib/libswiftFoundation.dylib (hook=100b52508)
+[scion] objc: registering /mnt/t/scion/lib/AppIntents.dylib (hook=100b52508)
+[scion] objc: registering /mnt/t/scion/lib/CryptoKit.dylib (hook=100b52508)
+[scion] objc: registering /mnt/t/scion/lib/Symbols.dylib (hook=100b52508)
+[scion] objc: registering /mnt/t/scion/lib/UniformTypeIdentifiers.dylib (hook=100b52508)
+[scion] objc: registering /mnt/t/scion/lib/libswiftObservation.dylib (hook=100b52508)
+[scion] objc: registering /mnt/t/scion/lib/libswiftos.dylib (hook=100b52508)
+[scion] objc: registering /mnt/t/scion/lib/SwiftUI.dylib (hook=100b52508)
+[scion] objc: registering /mnt/t/scion/lib/libswiftCoreFoundation.dylib (hook=100b52508)
+[scion] objc: registering /mnt/t/scion/lib/libswift_RegexParser.dylib (hook=100b52508)
+[scion] objc: registering /mnt/t/scion/lib/libswift_StringProcessing.dylib (hook=100b52508)
+[scion] objc: registering /mnt/t/scion/lib/libswiftAppKit.dylib (hook=100b52508)
+[scion] objc: registering /mnt/t/apps/MarkEdit/MarkEdit.app/Contents/MacOS/MarkEdit (hook=100b52508)
+[scion] signal 11 (code 1) in the host, address 0x280262d0001b3b, pc 100b52c28, instruction b9402929
+[scion]   100b50000-100b5c000 rwxp 00018000 08:01 6303298                          /mnt/t/scion/lib/libobjc.A.dylib
+timeout: the monitored command dumped core
