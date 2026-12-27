@@ -69,12 +69,28 @@ export AURA_UPDATE_DISABLED=1
 # Every package is checked against it. Aurora's own package then replaces this
 # temporary source with the permanent one, and the two keys must be identical.
 say "Aurora's software source"
+AQ_AURORA_URL="https://aurorasilicon.org/fedora-aurora/\$releasever/testing/aarch64"
+if [ -n "${AURORA_SNAPSHOT:-}" ]; then
+    # Every release of Aurora's keeps its signed list of packages, and the packages
+    # stay where that list says. dnf checks both signatures, as it does online.
+    # Step 90 takes the list and the override out again: an installed Mac looks at
+    # Aurora's own address.
+    echo "  as it was in ${AURORA_SNAPSHOT}"
+    AQ_AURORA_LIST="/usr/share/aquarius-aurora-snapshot"
+    install -d "${AQ_AURORA_LIST}" /etc/dnf/repos.override.d
+    curl -fsSL --retry 5 --retry-all-errors \
+        "https://github.com/aurora-silicon/fedora-aurora/releases/download/${AURORA_SNAPSHOT}/repository-metadata-${AURORA_SNAPSHOT}.tar.gz" \
+        | tar -xz --no-same-owner -C "${AQ_AURORA_LIST}"
+    AQ_AURORA_URL="file://${AQ_AURORA_LIST}/\$releasever/testing/aarch64"
+    printf '[aurora]\nbaseurl=%s\n' "${AQ_AURORA_URL}" > /etc/dnf/repos.override.d/99-aquarius-snapshot.repo
+fi
 cat > "${BOOTSTRAP}" << REPO
 [aurora-bootstrap]
 name=Aurora Silicon for Fedora (first package only)
-baseurl=https://aurorasilicon.org/fedora-aurora/\$releasever/testing/aarch64
+baseurl=${AQ_AURORA_URL}
 enabled=1
 gpgcheck=1
+repo_gpgcheck=1
 gpgkey=file://${OUR_KEY}
 REPO
 aq_dnf install --repo=aurora-bootstrap --repo=fedora --repo=updates aurora-repos
@@ -147,29 +163,16 @@ AQ_MAC_PACKAGES=(
 # power-profiles-daemon is the other power switch, see tuned-ppd above.
 AQ_MAC_NOT_WANTED=(aurora-platform aurora-release aurora-logos aurora-firstboot aurora-gnome-topbar power-profiles-daemon)
 
-# The packages of the kernel, which are one build. MAC_KERNEL (Containerfile.mac)
-# holds them at a version; without it the newest comes in. Each is asked for once:
-# two kernels may be installed side by side, so asking for both would bring both.
-AQ_KERNEL_SET=(kernel-aurora kernel-aurora-core kernel-aurora-modules-extra aurora-userpages)
-AQ_ASK_FOR=()
-for pkg in "${AQ_MAC_PACKAGES[@]}"; do
-    if [ -n "${MAC_KERNEL:-}" ] && [[ " ${AQ_KERNEL_SET[*]} " == *" ${pkg} "* ]]; then
-        pkg="${pkg}-${MAC_KERNEL}"
-    fi
-    AQ_ASK_FOR+=("${pkg}")
-done
-
 say "The kernel, drivers and start-up programs for Apple's chips"
 aq_dnf install --allowerasing \
     --exclude="$(IFS=,; echo "${AQ_MAC_NOT_WANTED[*]}")" \
-    "${AQ_ASK_FOR[@]}"
+    "${AQ_MAC_PACKAGES[@]}"
 
 # Aurora also rebuilds some of Fedora's packages with fixes for Macs. Some were
-# in the base image already, so bring exactly those over to Aurora's version. The
-# kernel is Aurora's already, and may be held at an older version on purpose.
+# in the base image already, so bring exactly those over to Aurora's version.
 say "Moving the packages Aurora has fixed over to its versions"
 "${AQ_DNF}" -q repoquery --repo=aurora --queryformat '%{name}\n' | sort -u > /tmp/aq-aurora-names.txt
-rpm -qa --queryformat '%{NAME}\n' | grep -vxF "$(printf '%s\n' "${AQ_KERNEL_SET[@]}")" | sort -u > /tmp/aq-have-names.txt
+rpm -qa --queryformat '%{NAME}\n' | sort -u > /tmp/aq-have-names.txt
 mapfile -t AQ_SHARED < <(comm -12 /tmp/aq-aurora-names.txt /tmp/aq-have-names.txt)
 echo "  ${#AQ_SHARED[@]} installed packages also exist at Aurora"
 if [ "${#AQ_SHARED[@]}" -lt 20 ]; then
@@ -191,12 +194,6 @@ done
 # 4. The kernel is complete
 # ------------------------------------------------------------------------------
 say "The kernel"
-AQ_KERNEL_BUILD="$(rpm -q --queryformat '%{VERSION}-%{RELEASE}\n' "${AQ_KERNEL_SET[@]}" | sort -u)"
-if [ "${AQ_KERNEL_BUILD}" = "${MAC_KERNEL:-${AQ_KERNEL_BUILD}}" ] && [ "$(wc -l <<< "${AQ_KERNEL_BUILD}")" -eq 1 ]; then
-    ok "all of it is ${AQ_KERNEL_BUILD}"
-else
-    bad "the kernel should be ${MAC_KERNEL:-one version}, and is:" "${AQ_KERNEL_BUILD}"
-fi
 AQ_KERNEL="$(aq_kernel_version)"
 KDIR="/usr/lib/modules/${AQ_KERNEL}"
 echo "  ${AQ_KERNEL}"

@@ -38,11 +38,12 @@ ARG FEDORA_VERSION
 # 1 builds the version with NVIDIA's driver, for a Mac with a card in a box.
 ARG NVIDIA=0
 
-# The kernel of Aurora's that goes in: a full version, or nothing for the newest.
-# Held at the one the MacBook Neo has proven itself with, so that the first try of
-# the MiracleOS desktop there changes one thing at a time. Aurora brought out 7.4
-# on December 27, 2026: empty this line to move on to it.
-ARG MAC_KERNEL=7.3.0-96.fc45.aurora
+# Which day of Aurora's packages goes in: the name of one of its releases
+# (github.com/aurora-silicon/fedora-aurora), or nothing for today's. Held at the
+# last one that passed every check, with kernel 7.3.0-96, so that the first try of
+# the MiracleOS desktop on the MacBook Neo changes one thing at a time. Aurora
+# brought out kernel 7.4 on December 27, 2026: empty this line to move on to it.
+ARG AURORA_SNAPSHOT=testing-f45-20261224.12
 
 # The keyboard-shortcut program. The same version as the PC images; the check
 # named above compares the two files.
@@ -82,7 +83,7 @@ RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
 # Fedora with the Mac hardware in it. A stage of its own, because NVIDIA's
 # driver has to be compiled against exactly the kernel that ends up in here.
 FROM quay.io/fedora/fedora-bootc:${FEDORA_VERSION} AS mac-base
-ARG MAC_KERNEL
+ARG AURORA_SNAPSHOT
 
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     --mount=type=cache,dst=/var/cache/libdnf5 \
