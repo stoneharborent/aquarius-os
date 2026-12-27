@@ -208,8 +208,11 @@ UNIT
     write_down after
     local bad=0 what
     for what in contents rights labels fsck; do
-        # Files that are new since then are fine. Each one from before has to be the same.
-        if comm -23 <(sort "${WORK}/before.${what}") <(sort "${WORK}/after.${what}") > "${WORK}/different" && [ ! -s "${WORK}/different" ]; then
+        # Files that are new since then are fine. Each one from before has to be the same,
+        # and ostree may not complain about anything it didn't complain about before.
+        local columns=-23
+        if [ "${what}" = fsck ]; then columns=-3; fi
+        if comm "${columns}" <(sort "${WORK}/before.${what}") <(sort "${WORK}/after.${what}") > "${WORK}/different" && [ ! -s "${WORK}/different" ]; then
             echo "SAME      ${what}: all $(wc -l < "${WORK}/before.${what}") lines from before are there, $(wc -l < "${WORK}/after.${what}") now"
         else
             bad=1
@@ -240,7 +243,7 @@ look() {
     # shellcheck disable=SC2016  # the $ belong to the shell inside
     in_system bash -c 'for ref in $(ostree refs --repo='"${repo}"'); do ostree ls --repo='"${repo}"' -R -C -X "${ref}" / | sed "s|^|$(echo "${ref}" | tail -c 12) |"; done' > "${WORK}/every-file"
     wc -l "${WORK}/every-file"
-    grep -F -f "${WORK}/bad" "${WORK}/every-file" | awk '{ $1 = ""; print }' | sort | uniq -c | sort -rn | awk 'NR <= 40'
+    grep -F -f "${WORK}/bad" "${WORK}/every-file" | awk '{ $1 = ""; print }' | sort | uniq -c | sort -rn | awk 'NR <= 40' || true
     local object
     for object in $(awk 'NR <= 6' "${WORK}/bad"); do
         ls -la "${MNT}/ostree/repo/objects/${object:0:2}/${object:2}".*
