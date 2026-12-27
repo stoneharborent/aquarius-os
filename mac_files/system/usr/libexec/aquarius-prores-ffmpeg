@@ -1,0 +1,5 @@
+#!/usr/bin/bash
+# Aurora's ffmpeg, the one that can use the Mac's ProRes engine. It lives in a
+# folder of its own beside the ordinary one; build_files/87-mac-prores.sh says why.
+export LD_LIBRARY_PATH=/usr/lib/aquarius/prores/lib
+exec /usr/lib/aquarius/prores/ffmpeg "$@"

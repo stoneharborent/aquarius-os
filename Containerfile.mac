@@ -6,15 +6,20 @@
 #
 # IT IS THE SAME OPERATING SYSTEM. Almost every line below runs the same script
 # the PC images run, in the same order, so a change to the desktop reaches the
-# Mac without anybody copying it. Only two scripts belong to the Mac:
+# Mac without anybody copying it. Only these scripts belong to the Mac:
 #
 #   11-mac-hardware.sh   the kernel, drivers and start-up programs for Apple's
 #                        chips, from the Aurora Silicon project
+#   68-mac-gaming.sh     Steam for ARM, Gamescope, and what runs PC games
+#   87-mac-prores.sh     Apple's ProRes engine
+#   73-mac-dictate-build.sh, 87-mac-dictate.sh   dictation on the Neural Engine
+#   12-mac-nvidia-build.sh, 60-mac-nvidia.sh   an NVIDIA card in a box beside the
+#                        Mac, only in the NVIDIA version (NVIDIA=1)
 #   88-mac-trim.sh       takes out what only works on Intel and AMD computers
 #
 # LEFT OUT, because each needs Intel, AMD or NVIDIA hardware or software:
-# the kernel pin (58), NVIDIA (60), DaVinci Resolve (62, 63), the virtual camera
-# (62), Steam and Game Mode (68, 71, 72), the handheld (78), USB4 rescue (79)
+# the kernel pin (58), the PC's NVIDIA step (60), DaVinci Resolve (62, 63), the
+# virtual camera (62), the PC's Steam (68), the handheld (78), USB4 rescue (79)
 # and Decky (81).
 #
 # ⚠️ IF YOU ADD A STEP TO `Containerfile`, DECIDE WHETHER A MAC NEEDS IT.
@@ -22,11 +27,16 @@
 # list of steps a Mac does without.
 #
 # It has to be built ON an ARM machine. GitHub does that for us: see
-# .github/workflows/build-mac.yml. What works on a Mac, and what does not yet:
+# .github/workflows/build-mac.yml. That also makes the speech model for dictation
+# first (build_files/mac-speech-model.sh) and hands it over under the name
+# `speech-model`. What works on a Mac, and what does not yet:
 # docs/restart/mac.md.
 # ==============================================================================
 
 ARG FEDORA_VERSION
+
+# 1 builds the version with NVIDIA's driver, for a Mac with a card in a box.
+ARG NVIDIA=0
 
 # The keyboard-shortcut program. The same version as the PC images; the check
 # named above compares the two files.
@@ -38,6 +48,8 @@ FROM scratch AS ctx
 COPY build_files /build_files
 COPY system_files /system_files
 COPY mac_files /mac_files
+# Nothing of the handheld is used. A test that both recipes run reads one file.
+COPY handheld_files /handheld_files
 COPY ingest /ingest
 COPY tests /tests
 
@@ -48,12 +60,22 @@ RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     XREMAP_VERSION="${XREMAP_VERSION}" XREMAP_COMMIT="${XREMAP_COMMIT}" \
     /ctx/build_files/74-xremap-build.sh
 
+FROM quay.io/fedora/fedora:${FEDORA_VERSION} AS dictate-build
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    /ctx/build_files/73-mac-dictate-build.sh
+
+# Gamescope for Game Mode, with Aurora's changes for a Mac's screen.
+FROM quay.io/fedora/fedora:${FEDORA_VERSION} AS gamescope-build
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    --mount=type=cache,dst=/var/cache/libdnf5 \
+    /ctx/build_files/72-gamescope-build.sh
+
 # ------------------------------------------------------------------------------
 # The image
 # ------------------------------------------------------------------------------
-FROM quay.io/fedora/fedora-bootc:${FEDORA_VERSION}
-ARG IMAGE_NAME=aquarius-os-mac
-ARG IMAGE_VENDOR=stoneharborent
+# Fedora with the Mac hardware in it. A stage of its own, because NVIDIA's
+# driver has to be compiled against exactly the kernel that ends up in here.
+FROM quay.io/fedora/fedora-bootc:${FEDORA_VERSION} AS mac-base
 
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     --mount=type=cache,dst=/var/cache/libdnf5 \
@@ -64,6 +86,20 @@ RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     --mount=type=cache,dst=/var/cache/libdnf5 \
     /ctx/build_files/11-mac-hardware.sh
+
+# Only the stage that is asked for gets built, so the ordinary image never
+# compiles anything here. `Containerfile` explains this trick.
+FROM scratch AS mac-nvidia-0
+FROM mac-base AS mac-nvidia-1
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    --mount=type=cache,dst=/var/cache/libdnf5 \
+    /ctx/build_files/12-mac-nvidia-build.sh
+FROM mac-nvidia-${NVIDIA} AS mac-nvidia
+
+FROM mac-base
+ARG IMAGE_NAME=aquarius-os-mac
+ARG IMAGE_VENDOR=stoneharborent
+ARG NVIDIA
 
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     --mount=type=cache,dst=/var/cache/libdnf5 \
@@ -85,7 +121,22 @@ RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     /ctx/build_files/56-aquarius-icons.sh
 
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
-    IMAGE_NAME="${IMAGE_NAME}" IMAGE_VENDOR="${IMAGE_VENDOR}" \
+    --mount=type=bind,from=mac-nvidia,source=/,target=/ctx-nvidia \
+    --mount=type=cache,dst=/var/cache/libdnf5 \
+    NVIDIA="${NVIDIA}" \
+    /ctx/build_files/60-mac-nvidia.sh
+
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    --mount=type=cache,dst=/var/cache/libdnf5 \
+    /ctx/build_files/68-mac-gaming.sh
+
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    --mount=type=bind,from=gamescope-build,source=/,target=/ctx-gamescope \
+    --mount=type=cache,dst=/var/cache/libdnf5 \
+    /ctx/build_files/71-game-mode.sh
+
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    IMAGE_NAME="${IMAGE_NAME}" IMAGE_VENDOR="${IMAGE_VENDOR}" NVIDIA="${NVIDIA}" \
     /ctx/build_files/70-image-info.sh
 
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
@@ -138,6 +189,16 @@ RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     --mount=type=cache,dst=/var/cache/libdnf5 \
     /ctx/build_files/87-pro-media-colour.sh
+
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    --mount=type=cache,dst=/var/cache/libdnf5 \
+    /ctx/build_files/87-mac-prores.sh
+
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    --mount=type=bind,from=dictate-build,source=/out,target=/ctx-dictate \
+    --mount=type=bind,from=speech-model,source=/,target=/ctx-speech \
+    --mount=type=cache,dst=/var/cache/libdnf5 \
+    /ctx/build_files/87-mac-dictate.sh
 
 # After every step that checks those files, and before the ramdisk is built.
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \

@@ -1,0 +1,169 @@
+#!/usr/bin/python3
+"""Dictate into any window, using the Mac's own Neural Engine.
+
+    aquarius-dictate            start listening; again: stop and type the words
+    aquarius-dictate --cancel   stop listening and throw it away
+    aquarius-dictate --check    is everything here for dictation?
+
+Control-Command-D does the first one. English only. The sound never leaves this
+computer and is not saved.
+
+Guide: docs/restart/mac.md
+"""
+import argparse
+import fcntl
+import glob
+import json
+import os
+import pathlib
+import subprocess
+import sys
+import time
+
+LISTENER = os.environ.get("AQ_DICTATE_LISTENER", "/usr/libexec/aquarius/vane-dictate")
+TYPIST = os.environ.get("AQ_DICTATE_TYPIST", "/usr/libexec/aquarius/eitype")
+ENGINE = os.environ.get("AQ_DICTATE_ENGINE", "/dev/accel/accel*")
+SERVICE = "aquarius-dictate.service"
+NOT_RUNNING, NO_SPEECH = 3, 4
+RUNTIME = pathlib.Path(os.environ.get("XDG_RUNTIME_DIR") or "/tmp")
+
+
+def run(*command, wait=20, **more):
+    """Run a program. A missing or stuck one counts as a failure, not a crash."""
+    try:
+        return subprocess.run(command, capture_output=True, text=True, timeout=wait, check=False, **more)
+    except (OSError, subprocess.TimeoutExpired) as problem:
+        return subprocess.CompletedProcess(command, 127, "", str(problem))
+
+
+def tell(title, body="", seconds=4):
+    """One notification that changes, instead of a pile of them."""
+    note = RUNTIME / "aquarius-dictate.note"
+    command = ["notify-send", "--app-name=Dictation", "--icon=audio-input-microphone-symbolic",
+               "--transient", "--print-id", f"--expire-time={seconds * 1000}"]
+    try:
+        command.append(f"--replace-id={int(note.read_text())}")
+    except (OSError, ValueError):
+        pass
+    answer = run(*command, title, body, wait=5)
+    if answer.returncode == 0 and answer.stdout.strip().isdigit():
+        note.write_text(answer.stdout.strip())
+    print(title, body, sep="\n" if body else "")
+
+
+def phase():
+    """idle, recording, transcribing, error, or stopped when nothing answers."""
+    try:
+        return json.loads(run(LISTENER, "status", "--json", wait=5).stdout)["phase"]
+    except (ValueError, KeyError):
+        return "stopped"
+
+
+def wake():
+    """Start the service and wait until it answers."""
+    run("systemctl", "--user", "start", SERVICE)
+    for _ in range(50):
+        if phase() != "stopped":
+            return True
+        time.sleep(0.1)
+    return False
+
+
+def type_out(words):
+    """Type the words where the cursor is, or leave them on the clipboard."""
+    # Give the fingers time to leave Control and Command, or the first letters
+    # would be read as shortcuts.
+    time.sleep(0.4)
+    # The first time, GNOME asks for permission and waits for an answer.
+    if run(TYPIST, "-d", "2", "--", words, wait=180).returncode == 0:
+        return "typed"
+    # wl-copy stays behind to serve the clipboard, so it may not hold our pipes.
+    try:
+        copied = subprocess.run(["wl-copy"], input=words, text=True, timeout=5, check=False,
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        copied = False
+    return "copied" if copied else "lost"
+
+
+def listen():
+    if not glob.glob(ENGINE):
+        tell("Dictation can't start", "This Mac's Neural Engine isn't available.")
+        return 1
+    if phase() == "stopped" and not wake():
+        tell("Dictation can't start", "Its service doesn't answer. In Terminal: aquarius-dictate --check")
+        return 1
+    answer = run(LISTENER, "start")
+    if answer.returncode:
+        tell("Dictation can't start", answer.stderr.strip())
+        return 1
+    tell("Listening…", "Press Control-Command-D again when you are done.")
+    return 0
+
+
+def finish():
+    tell("Writing it down…", seconds=30)
+    answer = run(LISTENER, "stop", "--print", wait=180)
+    words = answer.stdout.strip()
+    if answer.returncode == NO_SPEECH or (answer.returncode == 0 and not words):
+        tell("No words heard", "Nothing was typed.")
+        return 0
+    if answer.returncode:
+        tell("Dictation didn't work", answer.stderr.strip())
+        return 1
+    result = type_out(words)
+    if result == "typed":
+        tell("Done", seconds=1)
+        return 0
+    if result == "copied":
+        tell("Your words are on the clipboard", "Typing them wasn't possible. Press Command-V to paste.", 10)
+        return 0
+    tell("Your words could not be typed", words, 30)
+    return 1
+
+
+def check():
+    """A yes or a no for each part. Doesn't listen."""
+    fine = True
+    for good, yes, no in (
+        (glob.glob(ENGINE), "the Neural Engine is here", "no Neural Engine found"),
+        (any(os.access(path, os.R_OK | os.W_OK) for path in glob.glob(ENGINE)),
+         "you may use it", "your account may not use it"),
+        (os.access(LISTENER, os.X_OK), "the listening program is here", "the listening program is missing"),
+        (os.access(TYPIST, os.X_OK), "the typing program is here", "the typing program is missing"),
+        (phase() != "stopped" or wake(), "its service answers", f"{SERVICE} doesn't answer"),
+    ):
+        print("  yes  " + yes if good else "  NO   " + no)
+        fine = fine and bool(good)
+    if not fine:
+        print(f"\nMore about it: journalctl --user -b -u {SERVICE} --no-pager")
+    return 0 if fine else 1
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--cancel", action="store_true", help=argparse.SUPPRESS)
+    parser.add_argument("--check", action="store_true", help=argparse.SUPPRESS)
+    choice = parser.parse_args()
+    if choice.check:
+        return check()
+    if choice.cancel:
+        if phase() == "recording":
+            run(LISTENER, "cancel")
+            tell("Dictation stopped", "Nothing was typed.")
+        return 0
+    # One at a time: an impatient extra press while words are being typed must
+    # not start a new recording.
+    with open(RUNTIME / "aquarius-dictate.lock", "w", encoding="utf-8") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return 0
+        now = phase()
+        if now == "transcribing":
+            return 0
+        return finish() if now == "recording" else listen()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

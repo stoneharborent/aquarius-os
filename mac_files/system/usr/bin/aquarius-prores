@@ -1,0 +1,144 @@
+#!/usr/bin/python3
+"""Make ProRes files with the Mac's own ProRes engine.
+
+    aquarius-prores FILE...            ProRes 422 HQ
+    aquarius-prores --type 422 FILE    proxy, lt, 422 or hq
+    aquarius-prores --processor FILE   don't use the engine
+    aquarius-prores --check            does the engine work on this Mac?
+
+The new file goes next to the original: "clip.mp4" becomes "clip ProRes HQ.mov".
+The original is only read, and a file that already exists is never replaced.
+If the engine can't do a clip, the processor does it, and this says so.
+
+Guide: docs/restart/mac.md
+"""
+import argparse
+import json
+import os
+import pathlib
+import subprocess
+import sys
+
+ENGINE = os.environ.get("AQ_PRORES_ENGINE", "/usr/libexec/aquarius-prores-ffmpeg")
+TYPES = {"proxy": (0, "Proxy"), "lt": (1, "LT"), "422": (2, "422"), "hq": (3, "HQ")}
+QUIET = ["-nostdin", "-hide_banner", "-loglevel", "error"]
+# How far the new file's length may be from the original's, in seconds.
+SLACK = 0.5
+
+
+def engine_works():
+    """Make one second of a test picture with the engine, and throw it away."""
+    command = [ENGINE, *QUIET, "-f", "lavfi", "-i", "testsrc2=size=1920x1080:rate=30", "-t", "1",
+               "-vf", "format=p216le", "-c:v", "prores_v4l2m2m", "-profile:v", "3", "-f", "null", "-"]
+    try:
+        return subprocess.run(command, capture_output=True, timeout=30, check=False).returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+
+
+def look(path):
+    """The picture's length in seconds, or None for a file without video."""
+    answer = subprocess.run(
+        ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
+         "stream=codec_name,duration:format=duration", "-of", "json", "--", str(path)],
+        capture_output=True, text=True, check=False)
+    if answer.returncode:
+        return None
+    found = json.loads(answer.stdout or "{}")
+    if not found.get("streams"):
+        return None
+    for place in (found["streams"][0], found.get("format", {})):
+        try:
+            return float(place["duration"])
+        except (KeyError, ValueError):
+            continue
+    return 0.0
+
+
+def convert(source, target, number, use_engine):
+    """One try. True when the new file is there and as long as the original."""
+    if use_engine:
+        program = ENGINE
+        video = ["-vf", "format=p216le", "-c:v", "prores_v4l2m2m"]
+    else:
+        program = "ffmpeg"
+        video = ["-c:v", "prores_ks", "-pix_fmt", "yuv422p10le", "-vendor", "apl0"]
+    # "file:" keeps a name with a colon in it from being read as an address.
+    command = [program, *QUIET, "-stats", "-y", "-i", f"file:{source}", "-map", "0:v:0", "-map", "0:a?",
+               "-map_metadata", "0", *video, "-profile:v", str(number), "-c:a", "pcm_s24le",
+               "-f", "mov", f"file:{target}"]
+    try:
+        if subprocess.run(command, check=False).returncode:
+            return False
+    except OSError as error:
+        print(f"  {error}", file=sys.stderr)
+        return False
+    before, after = look(source), look(target)
+    if after is None or abs(after - before) > SLACK:
+        print("  the new file is not as long as the original", file=sys.stderr)
+        return False
+    return True
+
+
+def one(source, kind, use_engine):
+    number, label = TYPES[kind]
+    target = source.with_name(f"{source.stem} ProRes {label}.mov")
+    print(source.name)
+    if not source.is_file() or look(source) is None:
+        print("  is not a video this can open", file=sys.stderr)
+        return False
+    if os.path.lexists(target):
+        print(f"  skipped: {target.name} is already there", file=sys.stderr)
+        return False
+    part = target.with_name(f".{target.name}.part")
+    try:
+        done = False
+        if use_engine:
+            done = convert(source, part, number, True)
+            if not done:
+                print("  the ProRes engine could not do this one, so the processor does it")
+        if not done and not convert(source, part, number, False):
+            print("  FAILED, and no new file was made", file=sys.stderr)
+            return False
+        os.link(part, target)  # unlike a rename, this never replaces a file
+        print(f"  made {target.name}")
+        return True
+    except OSError:
+        # Some USB sticks can't do the line above. Check again, then rename.
+        if os.path.lexists(target) or not part.exists():
+            print("  FAILED: the new file could not be put in place", file=sys.stderr)
+            return False
+        os.rename(part, target)
+        print(f"  made {target.name}")
+        return True
+    finally:
+        part.unlink(missing_ok=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Make ProRes files with the Mac's own ProRes engine.")
+    parser.add_argument("files", nargs="*", type=pathlib.Path, metavar="FILE")
+    parser.add_argument("--type", choices=TYPES, default="hq", help="which ProRes 422 to make (hq)")
+    parser.add_argument("--processor", action="store_true", help="don't use the engine")
+    parser.add_argument("--check", action="store_true", help="only say whether the engine works")
+    wanted = parser.parse_args()
+    if wanted.check:
+        works = engine_works()
+        print("The ProRes engine works on this Mac." if works
+              else "The ProRes engine does not work here. The processor still can.")
+        return 0 if works else 1
+    if not wanted.files:
+        parser.error("which video?")
+    use_engine = not wanted.processor
+    if use_engine and not engine_works():
+        print("The ProRes engine does not work here, so the processor does the work.")
+        use_engine = False
+    results = [one(path, wanted.type, use_engine) for path in wanted.files]
+    return 0 if all(results) else 1
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except KeyboardInterrupt:
+        sys.exit("Stopped. No new file was made for the video that was being done.")
