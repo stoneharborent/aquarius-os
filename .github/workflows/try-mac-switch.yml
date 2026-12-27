@@ -1,0 +1,70 @@
+name: Try the switching rehearsal
+on:
+  push:
+    branches: ['try/mac-switch']
+permissions:
+  contents: write
+concurrency:
+  group: try-mac-switch
+  cancel-in-progress: true
+jobs:
+  switch:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: stoneharborent/aquarius-shell
+          ref: feat/mac-miracle-look
+          path: shell
+      - run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+            /usr/local/.ghcup /usr/share/swift /usr/local/share/boost /opt/hostedtoolcache
+          df -h /
+      - id: qemu
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/qemu
+          key: qemu-11.0.1-${{ runner.os }}-${{ runner.arch }}-noble-2
+      - name: Build the virtual computer and a quick test image
+        env:
+          HAVE: ${{ steps.qemu.outputs.cache-hit }}
+        run: |
+          set -euo pipefail
+          sudo apt-get update -q
+          sudo apt-get install -y -q build-essential ninja-build pkg-config \
+            python3-venv flex bison libglib2.0-dev libpixman-1-dev libpng-dev \
+            qemu-efi-aarch64 btrfs-progs dosfstools gdisk device-tree-compiler grub-common
+          if [ "${HAVE}" != true ]; then
+            cd "${RUNNER_TEMP}"
+            curl -fsSLO https://download.qemu.org/qemu-11.0.1.tar.xz
+            echo "0d235f5820278d914a3155ec27af8e4258d697ea892895570807d69c0cb8cd64  qemu-11.0.1.tar.xz" | sha256sum -c -
+            tar -xf qemu-11.0.1.tar.xz; cd qemu-11.0.1
+            ./configure --prefix="${HOME}/qemu" --target-list=aarch64-softmmu \
+              --disable-docs --disable-werror --disable-gtk --disable-sdl \
+              --disable-vnc --disable-spice --disable-opengl --disable-virglrenderer
+            make -j"$(nproc)" > /dev/null; make install > /dev/null
+          fi
+          cd "${GITHUB_WORKSPACE}/shell"
+          . ./harness/mac-engine/quickshell-pin.env
+          sudo podman build -f harness/mac-engine/Containerfile --target installed \
+            --build-arg "QUICKSHELL_VERSION=${QUICKSHELL_VERSION}" --build-arg "QUICKSHELL_COMMIT=${QUICKSHELL_COMMIT}" \
+            -t localhost/quick . 2>&1 | tail -30
+          printf 'FROM localhost/quick\nRUN userdel -r tester; systemctl set-default graphical.target; rm -rf /var/tmp/shell\n' | sudo podman build -t localhost/new -
+          df -h /
+      - name: Rehearse
+        run: |
+          mkdir -p "${RUNNER_TEMP}/pictures"
+          sudo env "PATH=${HOME}/qemu/bin:${PATH}" ./tests/rehearse-mac-switch.sh ghcr.io/stoneharborent/aquarius-os-mac:45-testing localhost/new "${RUNNER_TEMP}/pictures"
+      - name: Show the pictures
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "${RUNNER_TEMP}/pictures"; sudo chown -R "$(id -u)" .
+          git init -q -b mac-switch-pictures
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A; git commit -q -m "Run ${GITHUB_RUN_ID}"
+          git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" mac-switch-pictures
