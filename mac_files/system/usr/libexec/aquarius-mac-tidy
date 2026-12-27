@@ -86,6 +86,10 @@ for job in "$@"; do
             find "${VIEW}/${what}" -type f -inum "+${SQUEEZED}" -print0 | xargs -0 -r btrfs filesystem defragment -czstd ;;
     esac
 done
+# All this takes room for btrfs's own lists, and it holds on to that afterwards.
+# Hand back the parts that are mostly empty. No harm done if it can't.
+echo "Handing back what the disk kept in reserve"
+btrfs balance start -musage=30 "${VIEW}" > /dev/null || echo "It needs all of that right now."
 INSIDE
 mkdir -p "$(dirname "${REACHED}")"
 echo "${NEWEST}" > "${REACHED}"

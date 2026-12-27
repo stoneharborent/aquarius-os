@@ -96,6 +96,7 @@ case "${step}" in
     t "nothing odd in the start options"    sh -c '! grep -q miracle_accent /proc/cmdline'
     sound
     me journalctl --user -b --no-pager -o cat -u miracleos-desktop.service | tail -n 15 | sed 's/^/REHEARSAL LOG  /'
+    t "the disk squeezes what is written"   sh -c 'grep "^[^ ]* /sysroot btrfs " /proc/mounts | grep "compress=zstd:1" | grep "subvol=/root"'
     # Going back comes after this, so it also shows that the version to go back to
     # is still whole.
     t "it makes room on the disk"           systemctl start aquarius-mac-tidy.service

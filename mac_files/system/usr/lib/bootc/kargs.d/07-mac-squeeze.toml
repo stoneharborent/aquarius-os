@@ -1,0 +1,4 @@
+# Squeeze what is written to the disk, as Fedora does. The ramdisk opens the disk
+# first, and what it says then counts for all of it, also for the home folders.
+# This adds to the "rootflags=subvol=root" that every Mac has; systemd joins the two.
+kargs = ["rootflags=compress=zstd:1"]
