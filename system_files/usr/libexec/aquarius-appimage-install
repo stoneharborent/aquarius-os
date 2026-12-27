@@ -506,12 +506,26 @@ install_desktop() {             # install_desktop <unpacked-dir> <short-name>
     say "  menu entry written to ${DESKTOP_DIR}/${name}.desktop"
 }
 
+# ------------------------------------------------------------------------------
+# for_this_processor — keep the downloads this computer can run
+# ------------------------------------------------------------------------------
+# One release can hold an app twice: for Intel and AMD, and for Apple's chips.
+# The second kind ends in -aarch64 or -arm64. ⚠️ The image build has the same
+# rule, aq_apps_for_this_processor in build_files/aq-lib.sh. Change both together.
+for_this_processor() {
+    if [ "$(uname -m)" = "aarch64" ]; then
+        grep -E -- '-(aarch64|arm64)\.AppImage[[:space:]]*$'
+    else
+        grep -vE -- '-(aarch64|arm64)\.AppImage[[:space:]]*$'
+    fi
+}
+
 # ==============================================================================
 # install_one — the whole thing, for one app
 # ==============================================================================
 install_one() {                 # install_one <id> <step-number> <steps-in-run>
     local id="$1" n="$2" run_total="$3"
-    local name work base version matches count file url_file expected actual
+    local name work base version matches count file url_file expected actual cpu
     local unpacked target finished=$((n - 1))
 
     read_catalog_entry "${id}" || {
@@ -550,9 +564,11 @@ install_one() {                 # install_one <id> <step-number> <steps-in-run>
     say "Checking the release exists…"
     if [ "${DRY_RUN}" -eq 1 ]; then
         say "(rehearsal: would fetch ${base}/${CAT_SUMS})"
-        printf '%s  ./%s-%s-x86_64.AppImage\n' \
-            "$(printf 'rehearsal' | sha256sum | cut -d' ' -f1)" "${name}" "${version}" \
-            > "${work}/${CAT_SUMS}"
+        # Two apps, as in a real release, so the rehearsal also has to choose.
+        for cpu in x86_64 arm64; do
+            printf '%s  ./%s-%s-%s.AppImage\n' \
+                "$(printf 'rehearsal' | sha256sum | cut -d' ' -f1)" "${name}" "${version}" "${cpu}"
+        done > "${work}/${CAT_SUMS}"
     elif ! fetch_sums "${base}/${CAT_SUMS}" "${work}/${CAT_SUMS}"; then
         say "ERROR — could not download the fingerprint file for ${CAT_NAME}."
         say "        Tried: ${base}/${CAT_SUMS}"
@@ -569,10 +585,10 @@ install_one() {                 # install_one <id> <step-number> <steps-in-run>
     # the file name is "everything after the fingerprint" and never "the second
     # word". The optional "*" is sha256sum's marker for a binary file.
     matches="$(grep -E "$(printf '%s' "${CAT_ASSET}" | sed 's/[.[\*^$]/\\&/g; s/\\\*/.*/g')[[:space:]]*\$" \
-        "${work}/${CAT_SUMS}" || true)"
+        "${work}/${CAT_SUMS}" | for_this_processor || true)"
     count="$(printf '%s' "${matches}" | grep -c . || true)"
     if [ "${count}" -ne 1 ]; then
-        say "ERROR — expected exactly one ${CAT_ASSET} in ${CAT_SOURCE} ${CAT_PIN}, found ${count}."
+        say "ERROR — expected exactly one ${CAT_ASSET} for $(uname -m) in ${CAT_SOURCE} ${CAT_PIN}, found ${count}."
         say "        That is a fault in AquariusOS, not something you did."
         progress "FAILED ${id} That release does not look the way AquariusOS expects."
         return 1

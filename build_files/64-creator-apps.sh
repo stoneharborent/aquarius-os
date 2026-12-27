@@ -172,13 +172,13 @@ bake_appimage() {
 
     # --- which file is the Linux app? ----------------------------------------
     # SHA256SUMS.txt looks like:  <64 hex characters>  ./SomeFile-x86_64.AppImage
-    # We want the one and only .AppImage line. Two would mean the release
-    # changed shape and a person needs to look at it.
+    # We want the one .AppImage made for this processor. Two of those would mean
+    # the release changed shape and a person needs to look at it.
     local matches count file sum
-    matches="$(grep -E '\.AppImage[[:space:]]*$' "$work/SHA256SUMS.txt" || true)"
+    matches="$(grep -E '\.AppImage[[:space:]]*$' "$work/SHA256SUMS.txt" | aq_apps_for_this_processor || true)"
     count="$(printf '%s' "$matches" | grep -c . || true)"
     if [ "$count" -ne 1 ]; then
-        die "Expected exactly one .AppImage in ${repo} ${tag}, found ${count}." \
+        die "Expected exactly one .AppImage for $(uname -m) in ${repo} ${tag}, found ${count}." \
             "" \
             "SHA256SUMS.txt said:" \
             "$(cat "$work/SHA256SUMS.txt")"
