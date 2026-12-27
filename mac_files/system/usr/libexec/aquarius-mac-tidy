@@ -1,0 +1,94 @@
+#!/usr/bin/bash
+# ==============================================================================
+# Make room on a Mac's disk
+# ==============================================================================
+# Two things fill the disk of a Mac with MiracleOS for nothing:
+#
+#   1. THE OLD FEDORA. aquarius-mac-convert puts MiracleOS beside the Fedora it
+#      runs on. Nothing can start that Fedora afterwards, but its files stay, and
+#      so does podman's copy of the MiracleOS it downloaded.
+#   2. FILES THAT AREN'T SQUEEZED. Fedora's files are squeezed on the disk, to
+#      about half. MiracleOS and Flatpak apps arrive through ostree. That reserves
+#      the room for each file first, and btrfs never squeezes what goes into
+#      reserved room, whatever /etc/fstab says. So this squeezes them afterwards.
+#
+#     sudo /usr/libexec/aquarius-mac-tidy          says what it will do, and asks
+#     sudo /usr/libexec/aquarius-mac-tidy --yes    doesn't ask
+#
+# WHAT GOES: Fedora's programs, logs and caches (its /usr, /opt and /var).
+# WHAT STAYS: every MiracleOS on the disk, so also the one to go back to, the
+# home folders, the start-up partitions, and Fedora's settings (its /etc, a few
+# MB). Those settings are also how this script knows what the disk was before.
+#
+# Stopping it halfway does no harm, and running it again finishes the job.
+# aquarius-mac-tidy.timer runs it after every start. Guide: docs/restart/mac.md
+# ==============================================================================
+set -euo pipefail
+
+stop() { echo "STOPPED: $*" >&2; exit 1; }
+free_gb() { df --output=avail -B1 /sysroot | awk 'NR == 2 { printf "%.1f", $1 / 1000000000 }'; }
+
+if [ "$(id -u)" -ne 0 ]; then stop "this needs sudo."; fi
+if [ ! -e /run/ostree-booted ] || [ ! -d /sysroot/ostree/deploy ]; then stop "this computer doesn't run MiracleOS. Nothing was changed."; fi
+
+OLD=()
+if [ -e /sysroot/etc/aurora/image-layout ]; then
+    for part in usr opt var; do
+        if [ -d "/sysroot/${part}" ]; then OLD+=("${part}"); fi
+    done
+fi
+
+# Where ostree keeps the systems, and where it keeps the apps. btrfs numbers its
+# files in the order they are made. So the highest number of the last time tells
+# which files are new, and each file is squeezed only once.
+STORES=()
+for store in ostree/repo/objects ostree/deploy/default/var/lib/flatpak/repo/objects; do
+    if [ -d "/sysroot/${store}" ]; then STORES+=("${store}"); fi
+done
+REACHED=/var/lib/aquarius/mac-tidy
+SQUEEZED="$(cat "${REACHED}" 2> /dev/null || echo 0)"
+NEWEST="$(cd /sysroot && find "${STORES[@]}" -type f -printf '%i\n' | sort -n | tail -n 1)"
+
+if [ "${#OLD[@]}" -eq 0 ] && [ "${NEWEST}" -le "${SQUEEZED}" ]; then
+    echo "This Mac is tidy already. $(free_gb) GB are free."
+    exit 0
+fi
+
+BEFORE="$(free_gb)"
+echo "${BEFORE} GB are free. This makes more room:"
+if [ "${#OLD[@]}" -gt 0 ]; then echo "  - It clears away the Fedora this Mac ran before MiracleOS, and what that downloaded."; fi
+if [ "${NEWEST}" -gt "${SQUEEZED}" ]; then echo "  - It squeezes MiracleOS and your apps. They work as before."; fi
+echo "Your files, your apps, MiracleOS and the version you can go back to all stay."
+if [ "${1:-}" != "--yes" ]; then
+    echo
+    read -r -p "Type yes and press Enter to go ahead: " answer
+    if [ "${answer,,}" != "yes" ]; then stop "you didn't say yes. Nothing was changed."; fi
+fi
+
+# /sysroot can't be written to. So this makes a view of the disk that can, and
+# that only this script sees. Nothing that is mounted on top of the disk is in it,
+# so clearing can't reach into the home folders or the start-up partitions.
+VIEW="$(mktemp -d /run/aquarius-mac-tidy.XXXXXX)"
+trap 'rmdir "${VIEW}"' EXIT
+export VIEW SQUEEZED NEWEST
+unshare --mount bash -euo pipefail -s "${OLD[@]/#/clear:}" "${STORES[@]/#/squeeze:}" << 'INSIDE'
+mount --bind /sysroot "${VIEW}"
+mount -o remount,bind,rw "${VIEW}"
+for job in "$@"; do
+    what="${job#*:}"
+    case "${job}" in
+        clear:*)
+            echo "Clearing Fedora's /${what}"
+            rm -rf -- "${VIEW:?}/${what:?}" ;;
+        squeeze:*)
+            if [ "${NEWEST}" -le "${SQUEEZED}" ]; then continue; fi
+            echo "Squeezing /${what}. This can take a few minutes."
+            find "${VIEW}/${what}" -type f -inum "+${SQUEEZED}" -print0 | xargs -0 -r btrfs filesystem defragment -czstd ;;
+    esac
+done
+INSIDE
+mkdir -p "$(dirname "${REACHED}")"
+echo "${NEWEST}" > "${REACHED}"
+sync
+
+echo "Done. $(free_gb) GB are free now. Before, it was ${BEFORE}."

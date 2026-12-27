@@ -22,6 +22,8 @@
 # WHAT IS KEPT: the account and its password, the home folder, saved Wi-Fi, the
 # computer's name, language, keyboard and time zone.
 # WHAT IS NOT: programs installed with dnf, and settings made elsewhere in /etc.
+# Fedora stays on the disk until MiracleOS runs. Ten minutes after its first
+# start, aquarius-mac-tidy clears Fedora's /usr, /opt and /var.
 #
 # THE DANGEROUS PART. The small start-up partition holds more than Fedora's
 # start menu: also the code and Apple firmware that let this Mac start Linux at
@@ -121,6 +123,9 @@ if [ -n "${HOME_LINE}" ]; then ok "the home folder will come along"; else bad "/
 
 if [ "${PROBLEMS}" -ne 0 ]; then stop "this Mac is not ready (the NO lines above). Nothing was changed."; fi
 if [ "${MODE}" = "--check" ]; then
+    echo
+    echo "Everything in Fedora outside the home folder is cleared later, also virtual machines"
+    echo "or databases in /var. If you have any of those, copy them to your home folder first."
     echo
     echo "This Mac is ready. Nothing was changed."
     exit 0
@@ -246,4 +251,5 @@ fi
 
 if [ "${PROBLEMS}" -ne 0 ]; then stop "the result is not right (the NO lines above). DO NOT RESTART, and ask for help."; fi
 echo
+echo "Ten minutes after MiracleOS starts, it clears the old Fedora away. Your files stay."
 echo "Done. Restart the Mac, and MiracleOS starts."

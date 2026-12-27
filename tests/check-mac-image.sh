@@ -192,10 +192,11 @@ aq_file_has /etc/sysconfig/update-aura '^AURA_UPDATE_DISABLED=1$' "nothing chang
 if [ "$(systemctl is-enabled bootc-fetch-apply-updates.timer 2> /dev/null || true)" = "masked" ]; then ok "it never updates and restarts by itself"; else bad "Fedora's updater would restart the Mac by itself"; fi
 if compgen -G '/usr/lib/efi/grub2/*/EFI/BOOT/grubaa64.efi' > /dev/null; then ok "GRUB is where U-Boot looks for it"; else bad "GRUB is not in EFI/BOOT"; fi
 if [ -z "$(ls -A /boot)" ]; then ok "/boot is empty, as an image needs it"; else bad "/boot is not empty: $(ls -A /boot | tr '\n' ' ')"; fi
-for unit in aquarius-boot-map aquarius-mac-flatpak-graphics; do
-    if systemd-analyze verify "/usr/lib/systemd/system/${unit}.service"; then ok "${unit}.service is well-formed"; else bad "${unit}.service is not well-formed"; fi
+for unit in aquarius-boot-map.service aquarius-mac-flatpak-graphics.service aquarius-mac-tidy.service aquarius-mac-tidy.timer; do
+    if systemd-analyze verify "/usr/lib/systemd/system/${unit}"; then ok "${unit} is well-formed"; else bad "${unit} is not well-formed"; fi
 done
 
 if [ -x /usr/libexec/aquarius-mac-convert ] && command -v setfiles findmnt bootc > /dev/null; then ok "the converter has what it needs"; else bad "the converter, or a tool it needs, is missing"; fi
+if [ -x /usr/libexec/aquarius-mac-tidy ] && command -v btrfs > /dev/null; then ok "clearing up after it, too"; else bad "aquarius-mac-tidy, or btrfs, is missing"; fi
 
 aq_finish "The finished Mac image"
