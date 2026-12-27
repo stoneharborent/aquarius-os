@@ -2,7 +2,7 @@
 # ==============================================================================
 # TRY: what fills the MacBook Neo's disk, and what can go?
 # ==============================================================================
-# Only for the branch try/neo-storage-2, not for merging. It makes the Neo's disk
+# Only for the branch try/neo-storage-3, not for merging. It makes the Neo's disk
 # again from the same downloads, in the order it happened there: Aurora's Fedora,
 # podman's download, the conversion, the switch to MiracleOS.
 #
