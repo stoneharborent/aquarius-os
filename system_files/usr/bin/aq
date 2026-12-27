@@ -51,6 +51,7 @@
 #     aq codecs               which pro video formats this machine can open/make
 #     aq red status|setup     pictures for RED .R3D clips in Files
 #     aq colour list|import   colour profiles for screens (also: aq color)
+#     aq accent '#19B5A5'     the accent color at startup, login and shutdown
 #
 # It is deliberately small. FEATURES 005 in the AquariusOS plan describes a
 # fuller `aq` — `aq status`, `aq snapshot` — and that is a later job. This is
@@ -304,6 +305,11 @@ USAGE
                         that screen, now and at every login. Same as Settings >
                         Color. 'aq colour reset [SCREEN]' undoes it.
                         'aq color' works too.
+
+    aq accent           Which accent color the startup, login and shutdown
+                        screens use.
+    aq accent '#FF8A3D' Use another one. 'aq accent reset' goes back to teal.
+                        This is what Settings runs when you pick a color there.
 
     aq --help           This message.
     aq --version        Which MiracleOS this is.
@@ -4216,6 +4222,40 @@ mode() {
 }
 
 # -----------------------------------------------------------------------------
+# aq accent — the accent color on the screens before and after the desktop
+# -----------------------------------------------------------------------------
+# The desktop's own accent is a setting in your home folder and is not touched
+# here. The work is done by /usr/libexec/miracleos-accent-root, which explains
+# where the color is kept and why. Nobody at the screen is asked for a password.
+AQ_ACCENT_ROOT="/usr/libexec/miracleos-accent-root"
+
+accent() {
+    local now=""
+    case "${1:-show}" in
+        show | status)
+            [ -r /etc/miracleos/accent ] && read -r now < /etc/miracleos/accent
+            echo "${now:-#19B5A5}"
+            return
+            ;;
+        -h | --help | help)
+            echo "aq accent              the color in use"
+            echo "aq accent '#FF8A3D'    use another one (keep the quotes)"
+            echo "aq accent reset        back to the standard teal"
+            return
+            ;;
+        reset) set -- reset ;;
+        *) set -- set "$1" ;;
+    esac
+    if [ "$(id -u)" = 0 ]; then
+        "${AQ_ACCENT_ROOT}" "$@"
+    elif ! pkexec "${AQ_ACCENT_ROOT}" "$@"; then
+        echo "aq: the accent color was not changed everywhere." >&2
+        echo "    From another computer, use: sudo aq accent ..." >&2
+        return 1
+    fi
+}
+
+# -----------------------------------------------------------------------------
 # aq snapshot — automatic snapshots of your files (Time Machine)
 # -----------------------------------------------------------------------------
 # The work is all in /usr/libexec/aquarius-snapshots, which is ALSO the program
@@ -4459,6 +4499,10 @@ case "${1:-}" in
     colour | color)
         shift
         exec /usr/libexec/aquarius-colour "$@"
+        ;;
+    accent)
+        shift
+        accent "$@"
         ;;
     keys)
         case "${2:-}" in

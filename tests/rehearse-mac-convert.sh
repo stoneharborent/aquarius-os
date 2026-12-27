@@ -113,7 +113,12 @@ echo "== A small test program for the first start"
 NEW="$(find "${MNT}/ostree/deploy/default/deploy" -mindepth 1 -maxdepth 1 -type d -name '*.0')"
 cat > "${NEW}/etc/aquarius-rehearsal.sh" << 'INSIDE'
 #!/usr/bin/bash
-t() { if "${@:2}" > /dev/null 2>&1; then echo "REHEARSAL OK   $1"; else echo "REHEARSAL FAIL $1"; fi; }
+t() {
+    if "${@:2}" > /run/rehearsal-said 2>&1; then echo "REHEARSAL OK   $1"; else
+        echo "REHEARSAL FAIL $1"
+        tail -n 5 /run/rehearsal-said | sed 's/^/REHEARSAL LOG    it said: /'
+    fi
+}
 t "it is MiracleOS"            grep -q '^NAME="MiracleOS"$' /etc/os-release
 t "it started as an image"      test -e /run/ostree-booted
 t "bootc knows what is running" bootc status
@@ -131,6 +136,27 @@ t "the login screen is running" systemctl is-active gdm.service
 # check looks at the same list on a real one, where all are good. So don't judge
 # signatures here.
 t "translated games have their driver" sh -c 'test -e /usr/share/guestos/aurora-fex-mesa/.aurora-mesa-commit && test -e /usr/share/guestos/aurora-fex-mesa/usr/lib64/ld-linux-x86-64.so.2'
+# The accent color, chosen below before the first start. This is the whole road:
+# start menu, kernel option, ramdisk, Plymouth's folder, login screen.
+R=/run/plymouth/themes/aquarius
+S=/usr/share/plymouth/themes/aquarius
+W=/usr/share/pixmaps/fedora_whitelogo_med.png
+t "the start menu passed the color on"      grep -qw 'miracleos.accent=F4743B' /proc/cmdline
+t "and left nothing of its own word"        sh -c '! grep -q miracle_accent /proc/cmdline'
+t "the ramdisk repainted the animation"     sh -c 'journalctl -b -o cat -u miracleos-accent-boot.service | grep -q "painted in #F4743B"'
+t "Plymouth took the repainted one"         grep -q 'Theme is /run/plymouth/themes//*aquarius/aquarius.plymouth' /run/plymouth-debug.log
+t "the shutdown animation is repainted"     sh -c "! cmp -s $R/shutdown-0001.png $S/shutdown-0001.png || ! cmp -s $R/hold.png $S/hold.png"
+t "the login screen's logo is repainted"    mountpoint -q "$W"
+t "the login screen may read it"            sh -c "ls -Z $W | grep -q usr_t"
+grep -a 'Theme ' /run/plymouth-debug.log | sort -u | sed 's/^/REHEARSAL LOG  /'
+findmnt -n /boot | sed 's/^/REHEARSAL LOG  /'
+journalctl -b --no-pager -o short-monotonic -u miracleos-accent-boot.service -u plymouth-start.service -u miracleos-accent.service | sed 's/^/REHEARSAL LOG  /'
+t "going back to teal works"                aq accent reset
+t "the start menu forgot the color"         sh -c '! grub2-editenv list | grep -q miracle_accent'
+t "the login screen's logo is teal again"   sh -c "! mountpoint -q $W"
+t "choosing a color works"                  aq accent '#4B8DF8'
+t "the start menu knows the new color"      sh -c 'grub2-editenv list | grep -qx miracle_accent=miracleos.accent=4B8DF8'
+t "it can be asked"                         sh -c '[ "$(aq accent)" = "#4B8DF8" ]'
 FAILED="$(systemctl --failed --no-legend --plain | awk '{ print $1 }')"
 t "no service failed"           test -z "${FAILED}"
 for unit in ${FAILED}; do journalctl -b --no-pager -o cat -u "${unit}" | tail -n 40 | sed "s/^/REHEARSAL LOG  ${unit}: /"; done
@@ -153,8 +179,14 @@ TTYPath=/dev/ttyAMA0
 UNIT
 mkdir -p "${NEW}/etc/systemd/system/graphical.target.wants"
 ln -s ../aquarius-rehearsal.service "${NEW}/etc/systemd/system/graphical.target.wants/"
+# An accent color, as if somebody had chosen it before this start.
+mkdir -p "${NEW}/etc/miracleos"
+echo '#F4743B' > "${NEW}/etc/miracleos/accent"
+grub-editenv "${MNT}/boot/grub2/grubenv" set miracle_accent=miracleos.accent=F4743B
 # Show the start on the virtual computer's text line instead of a screen.
-sed -i '/^options /{s/ quiet//;s/ rhgb//;s/ splash//;s/$/ earlycon=pl011,0x9000000 console=ttyAMA0 systemd.show_status=1 systemd.default_device_timeout_sec=300 systemd.journald.forward_to_console=1/}' "${MNT}"/boot/loader/entries/*.conf
+# Plymouth writes its log line by line ("stream"). With "file" it only writes it
+# when it stops, and by then it may not be allowed to.
+sed -i '/^options /{s/ quiet//;s/ rhgb//;s/ splash//;s/$/ earlycon=pl011,0x9000000 console=ttyAMA0 systemd.show_status=1 systemd.default_device_timeout_sec=300 systemd.journald.forward_to_console=1 plymouth.debug=stream:\/run\/plymouth-debug.log/}' "${MNT}"/boot/loader/entries/*.conf
 cat "${MNT}"/boot/loader/entries/*.conf
 umount -R "${MNT}"
 losetup -d "${LOOP}"

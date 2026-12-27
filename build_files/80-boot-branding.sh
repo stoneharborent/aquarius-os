@@ -660,6 +660,48 @@ fi
 aq_file_has "${KARGS_FILE}" 'kargs = \["quiet", "splash", "rhgb", "vt.global_cursor_default=0"\]' \
     "the boot options ask for a graphical splash and no blinking console cursor"
 
+# ------------------------------------------------------------------------------
+# The accent color, from the first picture on
+# ------------------------------------------------------------------------------
+# A person can choose the accent color, and one part of the mark is drawn in it.
+# How it reaches the startup animation, and why this way, is told in
+# docs/restart/accent.md. The pieces:
+#
+#   accent-paint                  repaints finished pictures (accent-paint.c)
+#   /usr/share/miracleos/accent   maps that say which dots are accent
+#   $miracle_accent               a word in the kernel options that GRUB, the
+#                                 start menu, replaces with what is in its own
+#                                 notes, or with nothing. It MUST NOT be the first
+#                                 option of all: GRUB forgets the rest of the line
+#                                 when an empty one comes first. A file that sorts
+#                                 after 05-aquarius-boot.toml sees to that.
+say "The accent color on the startup, login and shutdown screens"
+install -m 0755 /ctx-accent/accent-paint /usr/libexec/accent-paint
+chmod 0755 /usr/libexec/miracleos-accent-root /usr/libexec/miracleos-accent-theme \
+    /usr/lib/dracut/modules.d/95miracleos-accent/module-setup.sh
+cat > /usr/lib/bootc/kargs.d/06-miracleos-accent.toml << 'EOF'
+# MiracleOS: GRUB replaces this word with the accent color somebody chose, or
+# with nothing. See docs/restart/accent.md. Keep it after 05-aquarius-boot.toml.
+kargs = ["$miracle_accent"]
+EOF
+aq_file_has /usr/lib/bootc/kargs.d/06-miracleos-accent.toml '^kargs = \["\$miracle_accent"\]$' \
+    "the start menu has a place to put the accent color"
+if aq_have grub2-editenv; then
+    ok "grub2-editenv is here to write the start menu's notes"
+else
+    bad "there is no grub2-editenv, so the startup animation could never change color"
+fi
+if [ -L /usr/lib/systemd/system/graphical.target.wants/miracleos-accent.service ]; then
+    ok "miracleos-accent.service is switched on"
+else
+    bad "miracleos-accent.service is not switched on"
+fi
+if /ctx/tests/test-accent.sh /; then
+    ok "tests/test-accent.sh passed against the copies in this image"
+else
+    bad "tests/test-accent.sh FAILED against the copies in this image"
+fi
+
 echo "Every kernel-option file this image ships:"
 ls -l /usr/lib/bootc/kargs.d/
 for f in /usr/lib/bootc/kargs.d/*.toml; do
@@ -1203,7 +1245,7 @@ echo
 # plymouth is normally pulled in on its own when it is installed, but naming it
 # turns "it silently was not there" into a loud failure at build time rather than
 # a Fedora splash on a real machine.
-for part in ostree bootc plymouth; do
+for part in ostree bootc plymouth miracleos-accent; do
     if grep -qx "${part}" "${AQ_DRACUT_MODULES}"; then
         ok "the '${part}' ramdisk part is available to dracut"
         AQ_DRACUT_ARGS+=(--add "${part}")
@@ -1220,6 +1262,10 @@ for part in ostree bootc plymouth; do
                 echo "                So the boot splash could not be put into the" >&2
                 echo "                ramdisk at all. Is the plymouth package" >&2
                 echo "                installed? Step 2 installs it." >&2
+                ;;
+            miracleos-accent)
+                echo "                It repaints the startup animation in the accent" >&2
+                echo "                color. It comes from system_files, step 5." >&2
                 ;;
         esac
         echo "                The parts it DOES know about are listed above." >&2
@@ -1278,7 +1324,7 @@ fi
 # A Mac needs three more: the drivers for its own disk and keyboard, and the two
 # parts that fetch Apple's firmware from the start-up partition. Without the
 # first the disk is never found; without the others there is no Wi-Fi.
-AQ_WANT_PARTS=(plymouth ostree bootc)
+AQ_WANT_PARTS=(plymouth ostree bootc miracleos-accent)
 if aq_on_arm; then
     AQ_WANT_PARTS+=(kernel-modules-aurora aurora-firmware aurora-peripherals)
 fi
@@ -1328,6 +1374,25 @@ aq_in_ramdisk "plymouth/themes/${THEME_NAME}/shutdown-0001.png" \
 aq_in_ramdisk "plymouth/themes/${THEME_NAME}/box.png" \
     "the disk-password box" \
     "a machine with an encrypted disk would appear to hang at a blank screen"
+
+# The accent color's files. Without any of these the startup animation is simply
+# teal for everybody, whatever they chose, and nothing says why.
+lsinitrd "${AQ_INITRAMFS}" 2> /dev/null > /tmp/aq-initrd-all.txt || true
+for aq_piece in usr/libexec/accent-paint usr/libexec/miracleos-accent-theme \
+    miracleos/accent/plymouth/hold.png usr/bin/sed usr/bin/cp usr/bin/mkdir usr/bin/mv usr/bin/rm \
+    sysinit.target.wants/miracleos-accent-boot.service; do
+    if grep -qF "${aq_piece}" /tmp/aq-initrd-all.txt; then
+        ok "in the ramdisk, for the accent color: ${aq_piece}"
+    else
+        bad "${aq_piece} is NOT inside the ramdisk — the startup animation would ignore the accent color"
+    fi
+done
+if grep -q 'libpng16\.so' /tmp/aq-initrd-all.txt; then
+    ok "in the ramdisk: libpng, which the painter needs"
+else
+    bad "libpng is not in the ramdisk, so the painter could not start"
+fi
+rm -f /tmp/aq-initrd-all.txt
 
 # ⚠️ AND THE PLUG-IN ITSELF. This is the one that would be easiest to miss: the
 # theme can be in the ramdisk in full, and if the plug-in that PLAYS it was not

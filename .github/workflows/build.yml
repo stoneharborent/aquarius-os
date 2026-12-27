@@ -577,6 +577,13 @@ jobs:
         run: python3 tests/test-x20-audio-loader.py
       - name: Check the login screen waits the right amount for the boot animation
         run: ./tests/test-boot-hold.sh
+      # The real programs, in a pretend computer: a chosen color, the standard
+      # one, nonsense, and a broken picture. See docs/restart/accent.md.
+      - name: Check that the accent color reaches the startup and login screens
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends gcc libpng-dev grub-common python3-pil
+          PATH="/usr/bin:${PATH}" ./tests/test-accent.sh
       # Pro media and colour (2026-12-18): the RED .R3D picture maker's lookup
       # order (REDline, then a proxy, then give up) with fake REDline and
       # ffmpeg, and `aq colour` against a fake colour service. Logic only.
