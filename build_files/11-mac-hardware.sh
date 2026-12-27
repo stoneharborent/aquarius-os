@@ -147,16 +147,29 @@ AQ_MAC_PACKAGES=(
 # power-profiles-daemon is the other power switch, see tuned-ppd above.
 AQ_MAC_NOT_WANTED=(aurora-platform aurora-release aurora-logos aurora-firstboot aurora-gnome-topbar power-profiles-daemon)
 
+# The packages of the kernel, which are one build. MAC_KERNEL (Containerfile.mac)
+# holds them at a version; without it the newest comes in. Each is asked for once:
+# two kernels may be installed side by side, so asking for both would bring both.
+AQ_KERNEL_SET=(kernel-aurora kernel-aurora-core kernel-aurora-modules-extra aurora-userpages)
+AQ_ASK_FOR=()
+for pkg in "${AQ_MAC_PACKAGES[@]}"; do
+    if [ -n "${MAC_KERNEL:-}" ] && [[ " ${AQ_KERNEL_SET[*]} " == *" ${pkg} "* ]]; then
+        pkg="${pkg}-${MAC_KERNEL}"
+    fi
+    AQ_ASK_FOR+=("${pkg}")
+done
+
 say "The kernel, drivers and start-up programs for Apple's chips"
 aq_dnf install --allowerasing \
     --exclude="$(IFS=,; echo "${AQ_MAC_NOT_WANTED[*]}")" \
-    "${AQ_MAC_PACKAGES[@]}"
+    "${AQ_ASK_FOR[@]}"
 
 # Aurora also rebuilds some of Fedora's packages with fixes for Macs. Some were
-# in the base image already, so bring exactly those over to Aurora's version.
+# in the base image already, so bring exactly those over to Aurora's version. The
+# kernel is Aurora's already, and may be held at an older version on purpose.
 say "Moving the packages Aurora has fixed over to its versions"
 "${AQ_DNF}" -q repoquery --repo=aurora --queryformat '%{name}\n' | sort -u > /tmp/aq-aurora-names.txt
-rpm -qa --queryformat '%{NAME}\n' | sort -u > /tmp/aq-have-names.txt
+rpm -qa --queryformat '%{NAME}\n' | grep -vxF "$(printf '%s\n' "${AQ_KERNEL_SET[@]}")" | sort -u > /tmp/aq-have-names.txt
 mapfile -t AQ_SHARED < <(comm -12 /tmp/aq-aurora-names.txt /tmp/aq-have-names.txt)
 echo "  ${#AQ_SHARED[@]} installed packages also exist at Aurora"
 if [ "${#AQ_SHARED[@]}" -lt 20 ]; then
@@ -178,6 +191,12 @@ done
 # 4. The kernel is complete
 # ------------------------------------------------------------------------------
 say "The kernel"
+AQ_KERNEL_BUILD="$(rpm -q --queryformat '%{VERSION}-%{RELEASE}\n' "${AQ_KERNEL_SET[@]}" | sort -u)"
+if [ "${AQ_KERNEL_BUILD}" = "${MAC_KERNEL:-${AQ_KERNEL_BUILD}}" ] && [ "$(wc -l <<< "${AQ_KERNEL_BUILD}")" -eq 1 ]; then
+    ok "all of it is ${AQ_KERNEL_BUILD}"
+else
+    bad "the kernel should be ${MAC_KERNEL:-one version}, and is:" "${AQ_KERNEL_BUILD}"
+fi
 AQ_KERNEL="$(aq_kernel_version)"
 KDIR="/usr/lib/modules/${AQ_KERNEL}"
 echo "  ${AQ_KERNEL}"
