@@ -96,7 +96,7 @@ class Colord:
     @staticmethod
     def _explain(message):
         if "ServiceUnknown" in message or "not provided by any .service" in message:
-            return ("The colour service (colord) is not available. On AquariusOS it starts by "
+            return ("The colour service (colord) is not available. On MiracleOS it starts by "
                     "itself; try logging out and back in, and if it persists, report it.")
         return f"The colour service said: {message}"
 

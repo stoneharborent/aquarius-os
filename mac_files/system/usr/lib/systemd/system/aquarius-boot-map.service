@@ -4,7 +4,7 @@
 # Switched on by a link shipped in /usr, like every AquariusOS service; the
 # reason is written at aq_unit_is_on_from_usr in build_files/aq-lib.sh.
 [Unit]
-Description=Check that this Mac's start-up file suits this AquariusOS
+Description=Check that this Mac's start-up file suits this MiracleOS
 Documentation=https://github.com/stoneharborent/aquarius-os/blob/main/docs/restart/mac.md
 ConditionPathExists=/proc/device-tree/compatible
 After=local-fs.target

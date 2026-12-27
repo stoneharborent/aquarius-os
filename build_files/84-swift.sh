@@ -262,7 +262,7 @@ fi
 # `swift package init` writes a main file that prints "Hello, world!" already,
 # but a greeting we wrote ourselves proves the compiler read OUR source rather
 # than something left in a cache.
-GREETING="Hello from AquariusOS Swift"
+GREETING="Hello from MiracleOS Swift"
 #
 # ⚠️ DO NOT "TIDY" THIS BY WRITING Sources/main.swift AND DELETING THE REST.
 # Where SwiftPM puts the starter file, and what it is allowed to contain, have
@@ -333,7 +333,7 @@ else
     echo "  that the COMPILER works, with a single file and no package manager."
     echo
     echo "  ⚠️ WHAT THAT MEANS FOR ANYBODY READING THIS LOG: 'swift build' and"
-    echo "     'swift run' on a real AquariusOS machine are UNTESTED by this"
+    echo "     'swift run' on a real MiracleOS machine are UNTESTED by this"
     echo "     build. They are the first two things to try on the bench —"
     echo "     docs/restart/swift.md has the five steps."
     echo

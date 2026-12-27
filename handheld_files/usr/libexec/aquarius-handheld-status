@@ -125,7 +125,7 @@ case "${AQ_BOARD}" in
         ;;
     RC73YA)
         echo "  → This is an ROG Xbox Ally (Z2 A), NOT the X."
-        echo "    AquariusOS targets the X only. Most of it should still work, but"
+        echo "    MiracleOS targets the X only. Most of it should still work, but"
         echo "    nothing here has been tested on this board. See docs/restart/handheld.md."
         ;;
     RC71L | RC72LA)

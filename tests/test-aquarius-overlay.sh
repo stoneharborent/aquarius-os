@@ -119,7 +119,7 @@ run_prepare() {
 # ------------------------------------------------------------------------------
 expect_starts_builtin() {   # expect_starts_builtin <what this test is about>
     if [ "$AQ_INSTALL_ROOT" = "${BAKED_ROOT}/${APP_ID}" ]; then
-        pass "$1 — starts the copy built into AquariusOS"
+        pass "$1 — starts the copy built into MiracleOS"
     else
         fail "$1 — expected the built-in copy, got '${AQ_INSTALL_ROOT}'"
     fi

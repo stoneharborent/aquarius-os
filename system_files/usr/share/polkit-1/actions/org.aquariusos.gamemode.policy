@@ -9,7 +9,7 @@
   PLAIN ENGLISH
 
   This file tells polkit — the part of Linux that decides who may do what —
-  that AquariusOS has one new privileged job, and what to ask before doing it.
+  that MiracleOS has one new privileged job, and what to ask before doing it.
 
   The job is: tell the login screen which session to start next
   (/var/lib/AccountsService/users/<account>) and, for one switch, to log that
@@ -23,7 +23,7 @@
   ⚠️ THE ANSWER BELOW IS "YES, WITH NO PASSWORD" (`yes`), WHICH IS UNUSUAL ON
   THIS COMPUTER, SO HERE IS THE WHOLE REASONING.
 
-  Every other privileged job AquariusOS adds asks for an administrator password
+  Every other privileged job MiracleOS adds asks for an administrator password
   (auth_admin_keep). This one cannot, for a simple physical reason: the switch
   is meant to be pressed from the sofa with a game controller in your hands,
   and there is no way to type a password into a box with a controller. A
@@ -59,7 +59,7 @@
 -->
 <policyconfig>
 
-  <vendor>AquariusOS</vendor>
+  <vendor>MiracleOS</vendor>
   <vendor_url>https://github.com/stoneharborent</vendor_url>
 
   <action id="org.aquariusos.gamemode.select">

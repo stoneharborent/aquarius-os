@@ -57,7 +57,7 @@
 # exactly that — see build_files/63-resolve-runtime-bake.sh.
 # ==============================================================================
 
-name: Build AquariusOS
+name: Build MiracleOS
 
 on:
   push:
@@ -752,7 +752,7 @@ jobs:
       # Before the build, because it takes two seconds. The same test runs again
       # INSIDE the finished image, against the copy that will actually run on
       # Royce's machine, and that run is the one that counts.
-      - name: Check Aquarius Installer sorts, installs and removes correctly
+      - name: Check Miracle Installer sorts, installs and removes correctly
         run: |
           ./tests/test-installer-sorter.py
           python3 tests/test-installer-windows.py
@@ -826,7 +826,7 @@ jobs:
           /usr/bin/python3 tests/test-extract-zip.py
           /usr/bin/python3 tests/test-extract-zip-notification.py
 
-      - name: Check double-clicking a download opens Aquarius Installer
+      - name: Check double-clicking a download opens Miracle Installer
         run: |
           set -uo pipefail
           sudo apt-get install -y shared-mime-info desktop-file-utils
@@ -885,7 +885,7 @@ jobs:
             application/vnd.microsoft.portable-executable; do
             answer="$(default_app "${type}")"
             if [ "${answer}" = "aquarius-installer.desktop" ]; then
-              echo "  OK   ${type} opens with Aquarius Installer"
+              echo "  OK   ${type} opens with Miracle Installer"
             else
               echo "  FAIL ${type} opens with '${answer:-nothing}'"
               fails=1
@@ -938,7 +938,7 @@ jobs:
             fi
           done
           if [ "${fails}" -ne 0 ]; then
-            echo "::error::Aquarius Installer would not open the files it is meant to."
+            echo "::error::Miracle Installer would not open the files it is meant to."
             exit 1
           fi
 
@@ -1306,7 +1306,7 @@ jobs:
           fi
 
           if [ "${fails}" -ne 0 ]; then
-            echo "::error::The AquariusOS mark is not the redrawn one everywhere. Scroll up for the FAIL lines."
+            echo "::error::The MiracleOS mark is not the redrawn one everywhere. Scroll up for the FAIL lines."
             exit 1
           fi
           echo "All mark checks passed."
@@ -1469,7 +1469,7 @@ jobs:
       # Everything below runs INSIDE the finished image, reading it the way a
       # booted machine would. `podman run --pull=never` guarantees it is looking
       # at the thing that was just built and not at something downloaded.
-      - name: Check it says AquariusOS
+      - name: Check it says MiracleOS
         run: |
           set -euo pipefail
           cat > /tmp/verify-identity.sh <<'SCRIPT'
@@ -1487,9 +1487,9 @@ jobs:
           ls -l /etc/os-release
 
           echo "== checks =="
-          check "NAME is AquariusOS"            '^NAME="AquariusOS"$'            /etc/os-release
-          check "PRETTY_NAME is AquariusOS"     '^PRETTY_NAME="AquariusOS"$'     /etc/os-release
-          check "/usr/lib/os-release agrees"    '^NAME="AquariusOS"$'            /usr/lib/os-release
+          check "NAME is MiracleOS"            '^NAME="MiracleOS"$'            /etc/os-release
+          check "PRETTY_NAME is MiracleOS"     '^PRETTY_NAME="MiracleOS"$'     /etc/os-release
+          check "/usr/lib/os-release agrees"    '^NAME="MiracleOS"$'            /usr/lib/os-release
           check "LOGO is ours"                  '^LOGO=aquarius-logo$'           /etc/os-release
           # The colour a terminal paints the logo in. `aquariusBlue` at its Ice
           # value #2C8FC4 = 44,143,196. Checked because it is set by a variable
@@ -1537,13 +1537,13 @@ jobs:
           fi
 
           if [ -s /usr/share/icons/hicolor/scalable/apps/aquarius-logo.svg ]; then
-            ok "the AquariusOS icon is installed"
+            ok "the MiracleOS icon is installed"
           else
             bad "aquarius-logo.svg is missing — os-release names it and it is not there"
           fi
 
           if [ "$fails" -ne 0 ]; then
-            echo "::error::This image does not identify as AquariusOS."
+            echo "::error::This image does not identify as MiracleOS."
             exit 1
           fi
           echo "All identity checks passed."
@@ -2114,7 +2114,7 @@ jobs:
             --entrypoint /usr/bin/bash \
             "localhost/${IMAGE_NAME}:${DEFAULT_TAG}" < /tmp/verify-firmware.sh
 
-      - name: Check the desktop comes up as Ice-light AquariusOS
+      - name: Check the desktop comes up as Ice-light MiracleOS
         run: |
           set -euo pipefail
           cat > /tmp/verify-look.sh <<'SCRIPT'
@@ -2149,7 +2149,7 @@ jobs:
           if [ -s "${SCHEMAS}/gschemas.compiled" ]; then
             ok "the settings index exists"
           else
-            bad "${SCHEMAS}/gschemas.compiled is missing — every AquariusOS default would be ignored"
+            bad "${SCHEMAS}/gschemas.compiled is missing — every MiracleOS default would be ignored"
           fi
 
           # ---------------------------------------------------------------
@@ -2273,7 +2273,7 @@ jobs:
           done
 
           if [ "$fails" -ne 0 ]; then
-            echo "::error::The AquariusOS look is not correctly applied in this image."
+            echo "::error::The MiracleOS look is not correctly applied in this image."
             exit 1
           fi
           echo "All appearance checks passed."
@@ -2330,7 +2330,7 @@ jobs:
           fi
 
           if [ "$fails" -ne 0 ]; then
-            echo "::error::This image is not wearing the AquariusOS logos."
+            echo "::error::This image is not wearing the MiracleOS logos."
             exit 1
           fi
           echo "All branding checks passed."
@@ -2366,7 +2366,7 @@ jobs:
       #    publisher must say AquariusOS / Stone Harbor. These are what a Mac or
       #    Windows machine shows when the stick is plugged in, and what the
       #    installer's boot menu is built from.
-      - name: Check the installer artwork is ours and the ISO names itself AquariusOS
+      - name: Check the installer artwork is ours and the ISO names itself MiracleOS
         run: |
           set -euo pipefail
 
@@ -2381,11 +2381,11 @@ jobs:
               fails=1
             fi
           }
-          need volume_id AQUARIUSOS
-          need application_id AquariusOS
+          need volume_id MIRACLEOS
+          need application_id MiracleOS
           need publisher "Stone Harbor Entertainment"
           if [ "${fails}" -ne 0 ]; then
-            echo "::error::The installer ISO would not name itself AquariusOS. See disk_config/iso.toml."
+            echo "::error::The installer ISO would not name itself MiracleOS. See disk_config/iso.toml."
             exit 1
           fi
 
@@ -3006,7 +3006,7 @@ jobs:
       # This run also does more than the pre-build one: the finished image has
       # rpm2cpio and cpio, so the .rpm half of Route A is exercised for real
       # rather than skipped.
-      - name: Check Aquarius Installer in the finished image
+      - name: Check Miracle Installer in the finished image
         run: |
           set -euo pipefail
           podman run --rm --pull=never \
@@ -3059,7 +3059,7 @@ jobs:
       # container nothing more than the right to be nice to itself — and it
       # keeps the KWin fallback in aquarius_headless.py working for anybody who
       # runs these by hand on a machine that has it.
-      - name: Open Aquarius Installer in the finished image
+      - name: Open Miracle Installer in the finished image
         run: |
           set -euo pipefail
           podman run --rm --pull=never \
@@ -3185,7 +3185,7 @@ jobs:
               # about fifteen minutes, and the setup window shows Blackmagic s
               # graphics position on its first page before anybody commits.
               if grep -q "^Icon=aquarius-install-resolve$" "${ENTRY}" 2>/dev/null; then
-                echo "  OK   DaVinci Resolve is in the app grid, wearing the AquariusOS mark"
+                echo "  OK   DaVinci Resolve is in the app grid, wearing the MiracleOS mark"
               else
                 echo "  FAIL ${ENTRY} is missing or does not wear our own icon"
                 rc=1
@@ -3289,7 +3289,7 @@ jobs:
       # back and really removes it. The build step ran this too; running it
       # again here proves the SHIPPED program still does it, which a build step
       # cannot (it runs before the image is packaged).
-      - name: Check Aquarius Installer rehearses every route in the finished image
+      - name: Check Miracle Installer rehearses every route in the finished image
         run: |
           set -euo pipefail
           podman run --rm --pull=never \
@@ -3298,7 +3298,7 @@ jobs:
               set -e
               /usr/libexec/aquarius-installer --dry-run
             '
-      - name: Check the boot screen says AquariusOS
+      - name: Check the boot screen says MiracleOS
         run: |
           set -euo pipefail
           # Three fingerprints taken from the repository and handed to the
@@ -3490,9 +3490,9 @@ jobs:
           # is what actually decides, the second is what a person goes looking
           # for and what a non-image boot path would use.
           check "PRETTY_NAME is what the menu entries are named from" \
-                '^PRETTY_NAME="AquariusOS"$' /etc/os-release
-          check "GRUB_DISTRIBUTOR is AquariusOS" \
-                '^GRUB_DISTRIBUTOR="AquariusOS"$' /etc/default/grub
+                '^PRETTY_NAME="MiracleOS"$' /etc/os-release
+          check "GRUB_DISTRIBUTOR is MiracleOS" \
+                '^GRUB_DISTRIBUTOR="MiracleOS"$' /etc/default/grub
           # Evidence, for the log, that the tooling which writes the boot-menu
           # entries really does read PRETTY_NAME to title them. Same technique
           # as the About-page step above: look for the string inside the
@@ -3513,9 +3513,9 @@ jobs:
           done
           echo "--- /etc/motd (should be empty) ---"; cat /etc/motd 2>/dev/null || echo "(missing)"
           echo "---"
-          check "the console banner says AquariusOS" '^AquariusOS$' /etc/issue
-          check "the network banner says AquariusOS" '^AquariusOS$' /etc/issue.net
-          check "the old-style release line is ours" '^AquariusOS release ' /etc/fedora-release
+          check "the console banner says MiracleOS" '^MiracleOS$' /etc/issue
+          check "the network banner says MiracleOS" '^MiracleOS$' /etc/issue.net
+          check "the old-style release line is ours" '^MiracleOS release ' /etc/fedora-release
           if [ -f /etc/motd ] && [ ! -s /etc/motd ]; then ok "/etc/motd is empty (deliberate)"
           elif [ ! -e /etc/motd ]; then ok "/etc/motd does not exist (fine)"
           else bad "/etc/motd has content — it would print on every ssh login: $(cat /etc/motd)"; fi
@@ -3596,7 +3596,7 @@ jobs:
             # for with dracut's `install_optional_items`, which cannot fail — so
             # this is the only thing standing between a missing font and a boot
             # screen whose headings are quietly set in something else.
-            echo "-- the AquariusOS fonts inside the ramdisk --"
+            echo "-- the MiracleOS fonts inside the ramdisk --"
             lsinitrd "${IMG}" 2>/dev/null | grep -iE 'fonts/(sora|rsms-inter|jetbrains)' \
               > /tmp/initrd-fonts.txt || true
             cat /tmp/initrd-fonts.txt || true
@@ -3878,7 +3878,7 @@ jobs:
           fi
           for other in sddm greetd lightdm; do
             if rpm -q "${other}" > /dev/null 2>&1; then
-              bad "${other} is installed. AquariusOS has one login screen; two fight over the display."
+              bad "${other} is installed. MiracleOS has one login screen; two fight over the display."
             else
               ok "${other} is not in the image"
             fi
@@ -4107,7 +4107,7 @@ jobs:
 
           echo "-- our GNOME defaults --"
           for f in /usr/share/glib-2.0/schemas/zz1-aquarius-*.gschema.override; do
-            nofedora "an AquariusOS default" "${f}"
+            nofedora "a MiracleOS default" "${f}"
           done
 
           # The theme folder the machine actually boots with. Text files only
@@ -4181,7 +4181,7 @@ jobs:
             echo "::error::This image still carries a name it should not. See the FAIL lines above."
             exit 1
           fi
-          echo "No stray names. Every visible surface says AquariusOS."
+          echo "No stray names. Every visible surface says MiracleOS."
           SCRIPT
           podman run --rm --pull=never -i \
             --entrypoint /usr/bin/bash \
@@ -4662,10 +4662,10 @@ jobs:
           fi
 
           if [ "$fails" -ne 0 ]; then
-            echo "::error::Aquarius Keys is not correctly assembled in this image."
+            echo "::error::Miracle Keys is not correctly assembled in this image."
             exit 1
           fi
-          echo "All Aquarius Keys checks passed."
+          echo "All Miracle Keys checks passed."
           SCRIPT
           podman run --rm --pull=never -i \
             --entrypoint /usr/bin/bash \
@@ -5228,7 +5228,7 @@ jobs:
           # card now, and saying "Included" about an app that is not there is
           # the worst of both arrangements.
           if grep -q '"aquarius-editor.desktop"' "${CHOOSER}"; then
-            bad "the chooser still lists Aquarius Editor as Included with AquariusOS — it is a download now"
+            bad "the chooser still lists Aquarius Editor as Included with MiracleOS — it is a download now"
           else
             ok "the chooser no longer claims Aquarius Editor is already installed"
           fi
@@ -5663,7 +5663,7 @@ jobs:
           # The whole change would be a regression if "Aquarius Apps" stopped
           # working on its own.
           if "${CHOOSER}" --dry-run > /tmp/chooser.txt 2>&1; then
-            ok "'Aquarius Apps' still reads its list exactly as it did before"
+            ok "'Miracle Apps' still reads its list exactly as it did before"
           else
             bad "the --embedded-flow change broke the ordinary chooser:"
             sed 's/^/       /' /tmp/chooser.txt
@@ -5848,7 +5848,7 @@ jobs:
           if python3 -c 'import sys; sys.path.insert(0, "/usr/lib/aquarius/python"); import aquarius_ui; print("       StepRow, LogPane and the rest imported")' 2>/tmp/ui.txt; then
             ok "aquarius_ui imports cleanly"
           else
-            bad "aquarius_ui cannot be imported — every AquariusOS window would fail to open"; cat /tmp/ui.txt
+            bad "aquarius_ui cannot be imported — every MiracleOS window would fail to open"; cat /tmp/ui.txt
           fi
 
           echo "== the installer, uninstaller and updater windows =="
@@ -5894,7 +5894,7 @@ jobs:
             if grep -qF "$want" /usr/lib/aquarius/python/aquarius_ui.py; then
               ok "the shared window pieces still have $want"
             else
-              bad "aquarius_ui.py has lost '$want' — every AquariusOS window is built on it"
+              bad "aquarius_ui.py has lost '$want' — every MiracleOS window is built on it"
             fi
           done
           # ⚠️ ROYCE'S RULE, 2026-09-04: nothing a person READS may name another
@@ -6828,7 +6828,7 @@ jobs:
             ok "Steam is not offered as a download (it is already installed)"
           fi
           grep -q '"steam.desktop"' /usr/libexec/aquarius-creator-apps \
-            && ok "the chooser lists Steam under Included with AquariusOS" \
+            && ok "the chooser lists Steam under Included with MiracleOS" \
             || bad "the chooser does not know Steam is included"
 
           echo "== and the whole of Wine did not come along for the ride =="
@@ -6967,7 +6967,7 @@ jobs:
             && ok "steamos-session-select (the script Steam calls) is there" \
             || bad "/usr/bin/steamos-session-select is missing — Switch to Desktop would do nothing"
           grep -q 'aquarius-session-root' /usr/libexec/os-session-select \
-            && ok "our os-session-select is ours (it uses the AquariusOS root helper)" \
+            && ok "our os-session-select is ours (it uses the MiracleOS root helper)" \
             || bad "/usr/libexec/os-session-select is not our file — a package overwrote it"
           # ⚠️ THE ROOT HELPER MUST BIND ITSELF TO WHOEVER ASKED.
           # The permission rule says yes with no password to any administrator
@@ -7722,7 +7722,7 @@ jobs:
           grep -q 'HintSystem = true' /tmp/adry.txt \
             && ok "the agent states it mounts drives INSIDE the computer too (2026-10-19)" \
             || bad "the agent no longer states that inside drives are mounted"
-          for phrase in 'never-touch list' 'disk AquariusOS is installed on' \
+          for phrase in 'never-touch list' 'disk MiracleOS is installed on' \
                         'EFI System Partition' 'Windows Recovery' 'already listed in /etc/fstab' \
                         'encrypted' 'installer stick'; do
             grep -q "${phrase}" /tmp/adry.txt \
@@ -7942,7 +7942,7 @@ jobs:
           echo "" >> "${GITHUB_STEP_SUMMARY}"
           echo "Published to \`${IMAGE_REGISTRY}/${IMAGE_NAME}\`" >> "${GITHUB_STEP_SUMMARY}"
           echo "" >> "${GITHUB_STEP_SUMMARY}"
-          echo "To put it on a machine already running AquariusOS:" >> "${GITHUB_STEP_SUMMARY}"
+          echo "To put it on a machine already running MiracleOS:" >> "${GITHUB_STEP_SUMMARY}"
           echo '```' >> "${GITHUB_STEP_SUMMARY}"
           echo "sudo bootc switch ${IMAGE_REGISTRY}/${IMAGE_NAME}:latest" >> "${GITHUB_STEP_SUMMARY}"
           echo '```' >> "${GITHUB_STEP_SUMMARY}"

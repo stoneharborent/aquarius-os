@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Version=1.0
-Name=Aquarius Installer
+Name=Miracle Installer
 GenericName=App Installer
 Comment=Install anything you have downloaded, and remove or update what you have
 Exec=/usr/libexec/aquarius-installer %F

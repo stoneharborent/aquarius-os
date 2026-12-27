@@ -333,7 +333,7 @@ def cache_one(clip):
                 shutil.copyfile(big, small)
             with open(small, "rb") as f:
                 data = png_text_chunks(f.read(), [("Thumb::URI", uri), ("Thumb::MTime", mtime),
-                                                  ("Software", "AquariusOS R3D thumbnailer")])
+                                                  ("Software", "MiracleOS R3D thumbnailer")])
             dest_dir = os.path.join(root, folder)
             os.makedirs(dest_dir, mode=0o700, exist_ok=True)
             tmp = os.path.join(dest_dir, f".{name}.aq-part")

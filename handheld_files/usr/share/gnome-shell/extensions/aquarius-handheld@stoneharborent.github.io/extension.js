@@ -92,7 +92,7 @@ const RINGS_ICON = 'weather-clear-night-symbolic';
 // PRESETS and EFFECTS in /usr/libexec/aquarius-ally-rings.
 const RING_CHOICES = [
     ['white', 'White'],
-    ['blue', 'AquariusOS blue'],
+    ['blue', 'MiracleOS blue'],
     ['steam', 'Steam blue'],
     ['xbox', 'Xbox green'],
     ['x20', 'X20 gold'],
@@ -200,7 +200,7 @@ class RingsToggle extends QuickSettings.QuickMenuToggle {
             proc = Gio.Subprocess.new([AQ_COMMAND, 'handheld', 'rings', choice],
                 Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_PIPE);
         } catch (error) {
-            complainRings(`AquariusOS could not start ${AQ_COMMAND}. ${error.message}`);
+            complainRings(`MiracleOS could not start ${AQ_COMMAND}. ${error.message}`);
             return;
         }
         proc.communicate_utf8_async(null, this._cancellable, (source, result) => {

@@ -67,7 +67,7 @@ GRUB_DEFAULTS="/etc/default/grub"
 AQ_MARK_PNG="/usr/share/aquarius/branding/aquarius-logo.png"          # 256x256, the mark alone
 AQ_WIDE_PNG="/usr/share/aquarius/branding/aquarius-about-logo-white.png"  # 279x80, mark + word, white ink
 
-PRETTY_NAME="AquariusOS"
+PRETTY_NAME="MiracleOS"
 
 # ==============================================================================
 # 1. THE BOOT ANIMATION
@@ -110,7 +110,7 @@ for f in "${AQ_THEME_FILE}" "${AQ_SCRIPT_FILE}"; do
         echo "AQUARIUS ERROR: $f is missing." >&2
         echo "                Step 5 copies it in from" >&2
         echo "                system_files/usr/share/plymouth/themes/aquarius/." >&2
-        echo "                Without it there is no AquariusOS boot animation." >&2
+        echo "                Without it there is no MiracleOS boot animation." >&2
         exit 1
     fi
 done
@@ -458,7 +458,7 @@ ls -1 /usr/share/plymouth/themes/
 #
 # `install_optional_items` means "put these in if they exist" — it can never
 # fail the build, which is why the check afterwards is the thing that guards it.
-say "Asking for the AquariusOS fonts in the boot ramdisk"
+say "Asking for the MiracleOS fonts in the boot ramdisk"
 install -d -m 0755 /usr/lib/dracut/dracut.conf.d
 cat > /usr/lib/dracut/dracut.conf.d/99-aquarius-plymouth.conf << 'EOF'
 # AquariusOS: carry our own faces into the boot ramdisk, so the headings and
@@ -689,14 +689,14 @@ say "The text banners"
 # \S shortcut (which expands to PRETTY_NAME) means what this file says is
 # obvious to anyone reading it.
 cat > /etc/issue << 'EOF'
-AquariusOS
+MiracleOS
 Kernel \r on \m
 
 EOF
 chmod 0644 /etc/issue
 
 cat > /etc/issue.net << 'EOF'
-AquariusOS
+MiracleOS
 EOF
 chmod 0644 /etc/issue.net
 
@@ -767,8 +767,8 @@ echo "--- /etc/system-release-cpe (deliberately still Fedora) ---"
 cat /etc/system-release-cpe 2> /dev/null || echo "(not present)"
 echo "---"
 
-aq_file_has /etc/issue '^AquariusOS$' "the console login banner says AquariusOS"
-aq_file_has /etc/issue.net '^AquariusOS$' "the network login banner says AquariusOS"
+aq_file_has /etc/issue '^MiracleOS$' "the console login banner says MiracleOS"
+aq_file_has /etc/issue.net '^MiracleOS$' "the network login banner says MiracleOS"
 aq_file_has /etc/fedora-release "^${PRETTY_NAME} release ${AQ_FEDORA_VERSION}$" \
     "the old-style release line says ${PRETTY_NAME}"
 if [ -s /etc/motd ]; then
@@ -1347,7 +1347,7 @@ fi
 # Asked for further up, in the dracut settings file. `install_optional_items`
 # cannot fail, so this is the only thing standing between a missing font and a
 # boot screen whose headings are set in something else entirely.
-say "Are the AquariusOS fonts inside the ramdisk?"
+say "Are the MiracleOS fonts inside the ramdisk?"
 lsinitrd "${AQ_INITRAMFS}" 2> /dev/null | grep -iE 'fonts/(sora|rsms-inter|jetbrains)' \
     > /tmp/aq-initrd-fonts.txt || true
 echo "Font files inside the ramdisk:"

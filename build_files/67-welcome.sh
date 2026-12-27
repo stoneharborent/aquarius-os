@@ -233,7 +233,7 @@ aq_file_has "${AQ}" '^    welcome\)$' \
     "'aq welcome' is a command aq understands"
 aq_file_has "${AQ}" '^AQ_WELCOME="/usr/libexec/aquarius-welcome"$' \
     "and it knows where the window is"
-aq_file_has "${AQ}" '^    aq welcome          Show the AquariusOS welcome again' \
+aq_file_has "${AQ}" '^    aq welcome          Show the MiracleOS welcome again' \
     "it is in 'aq --help', because a command nobody can discover is a command nobody uses"
 if "${AQ}" welcome --help > /tmp/aq-welcome-help.txt 2>&1; then
     ok "'aq welcome --help' works"
@@ -241,7 +241,7 @@ else
     bad "'aq welcome --help' does not work"
 fi
 sed 's/^/       /' /tmp/aq-welcome-help.txt
-aq_file_has /tmp/aq-welcome-help.txt 'aquarius-welcome — the AquariusOS welcome' \
+aq_file_has /tmp/aq-welcome-help.txt 'aquarius-welcome — the MiracleOS welcome' \
     "and it is the window's own help that comes back, not a second copy of it"
 rm -f /tmp/aq-welcome-help.txt
 
@@ -267,8 +267,8 @@ done
 
 # The app entry is hidden from the grid on purpose: a "Welcome" tile sitting in
 # somebody's apps forever is clutter, and `aq welcome` is the way back to it.
-aq_file_has "${APP_ENTRY}" '^Name=Aquarius Welcome$' \
-    "the app entry is called Aquarius Welcome"
+aq_file_has "${APP_ENTRY}" '^Name=Miracle Welcome$' \
+    "the app entry is called Miracle Welcome"
 aq_file_has "${APP_ENTRY}" "^Exec=${WELCOME}\$" \
     "and it opens the welcome"
 aq_file_has "${APP_ENTRY}" '^NoDisplay=true$' \
@@ -316,7 +316,7 @@ fi
 # The welcome must not promise a second desktop that is no longer here. Comment
 # lines are skipped: they record the history, which is allowed to name Plasma.
 if grep -qi 'plasma\|one arrow key away' < <(grep -v '^[[:space:]]*#' /usr/libexec/aquarius-welcome); then
-    bad "the welcome still talks about KDE Plasma or a desktop choice — AquariusOS is GNOME only since 2026-10-19"
+    bad "the welcome still talks about KDE Plasma or a desktop choice — MiracleOS is GNOME only since 2026-10-19"
 else
     ok "the welcome says nothing about a second desktop"
 fi
@@ -338,7 +338,7 @@ fi
 # would be a regression if "Aquarius Apps" stopped working.
 say "The chooser is still an app you can open whenever you like"
 if [ -x "${CHOOSER}" ] && [ -r /usr/share/applications/aquarius-creator-apps.desktop ]; then
-    ok "Aquarius Apps is still in the app grid and still runnable"
+    ok "Miracle Apps is still in the app grid and still runnable"
 else
     bad "the chooser or its app-grid entry has gone missing"
 fi
@@ -349,7 +349,7 @@ fi
 say "Recording what this layer added"
 install -d -m 0755 /usr/share/aquarius
 {
-    echo "# How the AquariusOS welcome turned out on this image."
+    echo "# How the MiracleOS welcome turned out on this image."
     echo "# Written by build_files/67-welcome.sh. Read by CI and by docs."
     echo "status=present"
     echo "steps=3"

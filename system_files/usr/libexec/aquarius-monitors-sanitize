@@ -368,7 +368,7 @@ def write_atomically(root, destination):
     Into a temporary name in the same folder, then rename — a rename is a single
     indivisible step, so the login screen either reads the old file or the new
     one and never a torn one. This matters more here than almost anywhere else
-    in AquariusOS: a half-written display arrangement is the black screen again.
+    in MiracleOS: a half-written display arrangement is the black screen again.
     """
     folder = os.path.dirname(os.path.abspath(destination)) or "."
     handle = None

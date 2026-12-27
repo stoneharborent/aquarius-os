@@ -74,7 +74,7 @@ GNOME_EXT_DIR="/usr/share/gnome-shell/extensions/${GNOME_EXT_UUID}"
 AQ_EXT_UUID="aquarius-keys@stoneharborent.github.io"
 AQ_EXT_DIR="/usr/share/gnome-shell/extensions/${AQ_EXT_UUID}"
 
-say "Aquarius Keys — installing the two remapper programs"
+say "Miracle Keys — installing the two remapper programs"
 
 # ==============================================================================
 # 1. The two compiled programs
@@ -808,4 +808,4 @@ else
     ok "no KDE settings page left behind"
 fi
 
-aq_finish "Aquarius Keys"
+aq_finish "Miracle Keys"

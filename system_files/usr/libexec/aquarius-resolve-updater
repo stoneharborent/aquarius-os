@@ -240,7 +240,7 @@ class UpdaterWindow(Adw.ApplicationWindow):
     def _build_choose_page(self):
         mark, title, blurb = aquarius_ui.hero(
             "Update DaVinci Resolve",
-            "AquariusOS opens Blackmagic's download page for the version of "
+            "MiracleOS opens Blackmagic's download page for the version of "
             "Resolve you already have, waits for the file, and installs it over "
             "the top. Your projects, database and settings are not touched.",
         )
@@ -259,7 +259,7 @@ class UpdaterWindow(Adw.ApplicationWindow):
                     "else may do for you — see the note below.",
                 ),
                 (
-                    "AquariusOS takes over",
+                    "MiracleOS takes over",
                     "It notices your download arriving and installs it into the "
                     "same environment Resolve already runs in.",
                 ),
@@ -302,14 +302,14 @@ class UpdaterWindow(Adw.ApplicationWindow):
         why_manual = aquarius_ui.expander_note(
             "Why do I still have to fill in their form?",
             "Blackmagic's licence lets them hand out DaVinci Resolve and nobody "
-            "else — not AquariusOS, not any Linux, not any app store. So the "
+            "else — not MiracleOS, not any Linux, not any app store. So the "
             "download always comes from them, through the page that asks for a "
             "name and an email address.\n\n"
             "There are scripts on the internet that fill that form in for you. "
-            "AquariusOS does not do that, on purpose: it would bake your "
+            "MiracleOS does not do that, on purpose: it would bake your "
             "registration details into an operating system, it would break the "
             "day Blackmagic change the page, and it is a grey area against their "
-            "terms. What AquariusOS removes instead is everything either side — "
+            "terms. What MiracleOS removes instead is everything either side — "
             "knowing an update exists, opening the right page, catching the file, "
             "installing it into the right place, and checking the result.",
         )
@@ -362,7 +362,7 @@ class UpdaterWindow(Adw.ApplicationWindow):
             self._set_icon(self.have_icon, ok=True)
         else:
             self.have_row.set_subtitle(
-                "DaVinci Resolve is installed, but AquariusOS did not write down "
+                "DaVinci Resolve is installed, but MiracleOS did not write down "
                 "which version — the file it was installed from was not named the "
                 "way Blackmagic name theirs. Updating anyway is safe, and it "
                 "records the version this time."
@@ -492,7 +492,7 @@ class UpdaterWindow(Adw.ApplicationWindow):
         """The last page.
 
         ⚠️ NOT an Adw.StatusPage, and it must never become one: that widget
-        cannot be given the Aquarius mark, which is how three AquariusOS windows
+        cannot be given the Aquarius mark, which is how three MiracleOS windows
         ended up with a last page that was blank at the top on 2026-09-04. Every
         page here is built from aquarius_ui.hero().
         """
@@ -853,7 +853,7 @@ def main(argv):
     if not os.access(CLI, os.X_OK):
         print(
             "aquarius-resolve-updater: %s is missing from this system.\n"
-            "That is a fault in AquariusOS, not in anything you did." % CLI,
+            "That is a fault in MiracleOS, not in anything you did." % CLI,
             file=sys.stderr,
         )
         return 1

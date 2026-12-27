@@ -212,14 +212,14 @@ launch_problem() {     # launch_problem <folder> → nothing, or "headline\ndeta
 
     if [ ! -d "$dir" ]; then
         printf '%s\n' "${APP_NAME} is not installed on this system."
-        printf '%s\n' "AquariusOS expected to find it at:
+        printf '%s\n' "MiracleOS expected to find it at:
 
     ${dir}
 
-That folder does not exist. This should be impossible on a normal AquariusOS
+That folder does not exist. This should be impossible on a normal MiracleOS
 install — the app is built into the operating system itself. The likely causes
 are an interrupted system update, or a system that was rolled back to an older
-version of AquariusOS from before the app existed.
+version of MiracleOS from before the app existed.
 
 Try updating the system (Software, or 'sudo bootc upgrade' in a terminal),
 restart, and try again."
@@ -236,7 +236,7 @@ restart, and try again."
     # door. An hour went into looking for a file that had never gone anywhere.
     if [ ! -x "$dir" ] || [ ! -r "$dir" ]; then
         printf '%s\n' "${APP_NAME} is installed, but this account is not allowed to open it."
-        printf '%s\n' "AquariusOS cannot look inside:
+        printf '%s\n' "MiracleOS cannot look inside:
 
     ${dir}
 
@@ -253,7 +253,7 @@ report it with the line above."
 
     if [ ! -e "${dir}/AppRun" ]; then
         printf '%s\n' "${APP_NAME} is installed, but the file that starts it is not there."
-        printf '%s\n' "AquariusOS expected:
+        printf '%s\n' "MiracleOS expected:
 
     ${dir}/AppRun
 
@@ -267,7 +267,7 @@ This is a fault in the operating system image, not in anything you did."
 
     if [ ! -x "${dir}/AppRun" ]; then
         printf '%s\n' "${APP_NAME} is installed, but this account is not allowed to run it."
-        printf '%s\n' "The file AquariusOS uses to start it:
+        printf '%s\n' "The file MiracleOS uses to start it:
 
     ${dir}/AppRun
 
@@ -321,7 +321,7 @@ if [ -n "$PROBLEM" ] && [ "$APPDIR" != "$BAKED_DIR" ]; then
     LAUNCH_NOTES="${LAUNCH_NOTES}
 update overlay: CHANGED — the downloaded update at ${APPDIR}
   did not pass the launcher's own checks after all, so the copy built into
-  AquariusOS is being started instead and the line above no longer applies.
+  MiracleOS is being started instead and the line above no longer applies.
   The check said: $(printf '%s' "$PROBLEM" | head -n 1)"
     APPDIR="$BAKED_DIR"
     PROBLEM="$(launch_problem "$APPDIR")"
@@ -348,7 +348,7 @@ fi
     # WHICH COPY IS THIS? First question of any bench debugging session from now
     # on, so it is answered in the header rather than buried further down.
     if [ "$APPDIR" = "$BAKED_DIR" ]; then
-        echo "  copy    : the one built into AquariusOS"
+        echo "  copy    : the one built into MiracleOS"
     else
         echo "  copy    : a downloaded update in your home folder"
         echo "  built-in: ${BAKED_DIR}  (not started this time)"

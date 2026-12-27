@@ -262,7 +262,7 @@ def check(path):
                        path="/org/freedesktop/UDisks2/block_devices/" + device[5:]):
             break
     else:
-        ok("no partition of the disk AquariusOS is installed on is ever mounted")
+        ok("no partition of the disk MiracleOS is installed on is ever mounted")
     agent.critical_disks = lambda: {"nvme0n1"}
     if refused("an NVMe partition of the system disk",
                drive(GLib, device="/dev/nvme0n1p4"),
@@ -312,10 +312,13 @@ def check(path):
         ok("anything udisks2 itself says to ignore is ignored")
 
     # 12. The installer stick.
-    if refused("the AquariusOS installer stick",
-               drive(GLib, device="/dev/sdd1", label="AQUARIUSOS", fstype="iso9660",
-                     inside=False)):
-        ok("the AquariusOS installer stick is never mounted")
+    if refused("the MiracleOS installer stick",
+               drive(GLib, device="/dev/sdd1", label="MIRACLEOS", fstype="iso9660",
+                     inside=False)) \
+            and refused("an installer stick made before the rename",
+                        drive(GLib, device="/dev/sdd1", label="AQUARIUSOS", fstype="iso9660",
+                              inside=False)):
+        ok("the MiracleOS installer stick is never mounted")
 
     # 13. The rehearsal.
     buffer = io.StringIO()
@@ -323,7 +326,7 @@ def check(path):
         agent.dry_run()
     said = buffer.getvalue()
     for phrase in ("never-touch list", "EFI System Partition", "Windows Recovery",
-                   "Microsoft Reserved", "disk AquariusOS is installed on",
+                   "Microsoft Reserved", "disk MiracleOS is installed on",
                    "already listed in /etc/fstab", "encrypted", "READ-ONLY",
                    "installer stick", "49-aquarius-udisks.rules", "no password"):
         if phrase not in said:

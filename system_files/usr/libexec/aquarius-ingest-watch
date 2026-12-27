@@ -287,7 +287,7 @@ def cmd_run() -> int:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="aquarius-ingest-watch",
-        description="The AquariusOS ingest watch folder. Normally driven by 'aq ingest watch'.",
+        description="The MiracleOS ingest watch folder. Normally driven by 'aq ingest watch'.",
     )
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--enable", nargs="?", const="", metavar="FOLDER",

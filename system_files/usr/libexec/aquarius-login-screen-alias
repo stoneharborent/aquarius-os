@@ -150,7 +150,7 @@ elif [ -z "${AQ_POINTS_AT}" ] || [ ! -e "${AQ_POINTS_AT}" ]; then
     say "chosen on this machine long ago, kept across every update, and no longer in the image."
 else
     say "${AQ_ALIAS} points at ${AQ_POINTS_AT},"
-    say "which is a different login screen from the one AquariusOS ships."
+    say "which is a different login screen from the one MiracleOS ships."
 fi
 
 if [ "${CHECK_ONLY}" = "1" ]; then

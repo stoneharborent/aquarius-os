@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  AquariusOS — put "The Pour" in GNOME's wallpaper picker
+  MiracleOS — put "The Pour" in GNOME's wallpaper picker
   =============================================================================
   WHAT THIS FILE IS FOR, IN PLAIN ENGLISH
 
@@ -23,7 +23,7 @@
   THE PIECES
 
   <filename>       the LIGHT picture. GNOME shows this while the desktop is in
-                   its light appearance, which on AquariusOS is the default —
+                   its light appearance, which on MiracleOS is the default —
                    the Ice colourway.
   <filename-dark>  the DARK picture, shown when somebody switches to dark. This
                    pairing is what makes one entry in the picker follow the

@@ -295,8 +295,9 @@ NEVER_TOUCH_PARTITION_TYPES = {
 #   bit 63  do not automount
 HIDDEN_PARTITION_FLAGS = (1 << 0) | (1 << 62) | (1 << 63)
 
-# The AquariusOS installer stick. disk_config/iso.toml names it AQUARIUSOS.
-INSTALLER_LABEL = "AQUARIUSOS"
+# The MiracleOS installer stick. disk_config/iso.toml names it MIRACLEOS. Sticks
+# made before the rename of 2026-12-26 are called AQUARIUSOS, and still count.
+INSTALLER_LABELS = ("MIRACLEOS", "AQUARIUSOS")
 INSTALLER_TYPES = ("iso9660", "udf")
 
 # The partition type that marks the EFI System Partition, kept under its own
@@ -368,7 +369,7 @@ def dry_run():
     print("")
     print("The never-touch list — it never mounts, for any drive:")
     print("  * anything already mounted")
-    print("  * the disk AquariusOS is installed on (any partition of it),")
+    print("  * the disk MiracleOS is installed on (any partition of it),")
     print("    found from these mounts: %s" % ", ".join(CRITICAL_MOUNTS))
     print("  * anything already listed in /etc/fstab (the machine mounts those)")
     print("  * anything udisks2 says to ignore (HintIgnore = true)")
@@ -380,8 +381,8 @@ def dry_run():
     for reason in seen:
         print("      %s" % reason)
     print("  * a partition marked hidden, platform-required or do-not-automount")
-    print("  * the AquariusOS installer stick (%s, label %s)"
-          % (" or ".join(INSTALLER_TYPES), INSTALLER_LABEL))
+    print("  * the MiracleOS installer stick (%s, label %s)"
+          % (" or ".join(INSTALLER_TYPES), " or ".join(INSTALLER_LABELS)))
     print("  * an encrypted drive (LUKS, BitLocker): left locked; unlock it in")
     print("    Files with its own passphrase — the only password left, because")
     print("    the data really is encrypted")
@@ -580,7 +581,7 @@ class AutoMounter:
 
         # The disk AquariusOS lives on. Any partition of it.
         if _whole_disk(device) in self.protected:
-            return "it is on the disk AquariusOS is installed on"
+            return "it is on the disk MiracleOS is installed on"
 
         # Already in /etc/fstab: the machine mounts it itself (this is where a
         # drive the retired "ask once" feature remembered ends up).
@@ -605,8 +606,8 @@ class AutoMounter:
         # The AquariusOS installer stick.
         fstype = self.id_type(object_path).lower()
         label = str(self._get_prop(object_path, BLOCK_IFACE, "IdLabel") or "")
-        if fstype in INSTALLER_TYPES and label.upper().startswith(INSTALLER_LABEL):
-            return "it is the AquariusOS installer stick"
+        if fstype in INSTALLER_TYPES and label.upper().startswith(INSTALLER_LABELS):
+            return "it is the MiracleOS installer stick"
 
         return ""
 

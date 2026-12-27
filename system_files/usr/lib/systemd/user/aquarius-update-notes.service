@@ -23,7 +23,7 @@
 # ==============================================================================
 
 [Unit]
-Description=Tell me when an AquariusOS update is ready, and what is new in it
+Description=Tell me when a MiracleOS update is ready, and what is new in it
 Documentation=https://github.com/stoneharborent/aquarius-os/blob/main/docs/restart/updater.md
 
 [Service]

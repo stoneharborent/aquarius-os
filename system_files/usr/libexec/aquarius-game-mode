@@ -135,7 +135,7 @@ case "${1:-}" in
 esac
 
 if [ ! -x "${AQ_SELECT}" ]; then
-    say "ERROR: ${AQ_SELECT} is missing from this copy of AquariusOS."
+    say "ERROR: ${AQ_SELECT} is missing from this copy of MiracleOS."
     say "That is a fault in the operating system, not in what you did."
     exit 1
 fi

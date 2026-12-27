@@ -262,7 +262,7 @@ else
     say "Replacing this image's kernel with the one the modules were built for"
     echo "This is normal and expected. Fedora and Universal Blue rebuild on"
     echo "different schedules, so for a day or two after a Fedora kernel update"
-    echo "the two drift apart. AquariusOS follows Universal Blue, because a"
+    echo "the two drift apart. MiracleOS follows Universal Blue, because a"
     echo "slightly older kernel with a working graphics driver, webcam and"
     echo "controllers beats a newer one without them."
     echo
@@ -363,10 +363,10 @@ rpm -qa --queryformat '  %{NAME}-%{VERSION}-%{RELEASE}.%{ARCH}\n' 'kernel*' | so
 # it back inside the finished image, so a later step quietly moving the kernel
 # cannot go unnoticed.
 {
-    echo "# Which kernel AquariusOS ships, and why this one."
+    echo "# Which kernel MiracleOS ships, and why this one."
     echo "# Written by build_files/58-kernel-pin.sh. Read back by 90-cleanup.sh and by CI."
     echo "#"
-    echo "# AquariusOS pins its kernel to the one Universal Blue's ready-made,"
+    echo "# MiracleOS pins its kernel to the one Universal Blue's ready-made,"
     echo "# already-signed kernel modules were built against, because those modules"
     echo "# are the NVIDIA driver, the OBS virtual camera and the Xbox controller"
     echo "# drivers, and a kernel module only loads on the exact kernel it was built"

@@ -233,7 +233,7 @@ def main():
             time.sleep(RETRY_DELAY_S)
         ok = write_all(vendor, VENDOR_COMMANDS) and ok
 
-    say("controller set to gamepad mode with the AquariusOS button layout." if ok
+    say("controller set to gamepad mode with the MiracleOS button layout." if ok
         else "finished with errors (see above).")
     # Never fail the unit: a controller that is not set up is no reason to hold anything up.
     return 0

@@ -121,7 +121,7 @@ keymap:
         # A name without a dot in it matches the last part of an app's id, so
         # "Ptyxis" matches org.gnome.Ptyxis. A name WITH a dot has to match
         # exactly. Anything between slashes is a search pattern.
-        - Ptyxis           # Fedora's terminal — the one AquariusOS ships
+        - Ptyxis           # Fedora's terminal — the one MiracleOS ships
         - Console          # GNOME Console
         - kgx              # what GNOME Console calls itself on some systems
         - Alacritty

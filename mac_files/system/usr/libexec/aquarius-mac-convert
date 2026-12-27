@@ -98,7 +98,7 @@ fi
 abi_of() { if [ -e "$1/dtb-abi" ]; then tr -d '[:space:]' < "$1/dtb-abi"; else echo 1; fi; }
 HAVE_ABI="$(abi_of "${TARGET}/usr/lib/modules/${AQ_TEST_KERNEL:-$(uname -r)}")"
 WANT_ABI="$(abi_of "$(dirname "$(ls /usr/lib/modules/*/vmlinuz)")")"
-if [ "${WANT_ABI}" -le "${HAVE_ABI}" ]; then ok "the start-up file suits this AquariusOS (${HAVE_ABI}, needs ${WANT_ABI})"; else bad "the start-up file is too old (${HAVE_ABI}, needs ${WANT_ABI}). Update Fedora and restart first"; fi
+if [ "${WANT_ABI}" -le "${HAVE_ABI}" ]; then ok "the start-up file suits this MiracleOS (${HAVE_ABI}, needs ${WANT_ABI})"; else bad "the start-up file is too old (${HAVE_ABI}, needs ${WANT_ABI}). Update Fedora and restart first"; fi
 
 FREE_GB="$(($(df --output=avail -B1 "${TARGET}" | tail -n 1) / 1000000000))"
 if [ "${FREE_GB}" -ge "${NEED_GB}" ]; then ok "${FREE_GB} GB free"; else bad "only ${FREE_GB} GB free, and it needs ${NEED_GB}"; fi
@@ -133,7 +133,7 @@ fi
 esp_list() { (cd "${ESP}" && find . -type f -not -path './EFI/*' -not -path './loader/*' -print0 | sort -z | xargs -0 -r sha256sum); }
 
 echo
-echo "== Copying AquariusOS onto the disk. This takes several minutes."
+echo "== Copying MiracleOS onto the disk. This takes several minutes."
 BEFORE="$(esp_list)"
 BOOT_UUID="$(mount_of "${TARGET}/boot" UUID)"
 
@@ -246,4 +246,4 @@ fi
 
 if [ "${PROBLEMS}" -ne 0 ]; then stop "the result is not right (the NO lines above). DO NOT RESTART, and ask for help."; fi
 echo
-echo "Done. Restart the Mac, and AquariusOS starts."
+echo "Done. Restart the Mac, and MiracleOS starts."

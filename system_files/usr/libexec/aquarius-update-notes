@@ -343,8 +343,8 @@ def friendly_version(notes, dep=None, fallback=""):
     if notes and notes.get("version-pretty"):
         return notes["version-pretty"]
     if dep and dep.get("version"):
-        return "AquariusOS %s" % dep["version"]
-    return fallback or "AquariusOS (version unknown)"
+        return "MiracleOS %s" % dep["version"]
+    return fallback or "MiracleOS (version unknown)"
 
 
 def change_line(item):
@@ -455,11 +455,11 @@ def headline(model):
     """(title, blurb) — the same words in the window and in the terminal."""
     if model["kind"]:
         return ("Update ready — here's what's new",
-                "A new version of AquariusOS is downloaded and waits for a restart. "
+                "A new version of MiracleOS is downloaded and waits for a restart. "
                 "Nothing changes until you restart, and your files are never touched.")
     if not model["status-readable"]:
         return ("What's in this version",
-                "AquariusOS could not ask whether an update is waiting, so this "
+                "MiracleOS could not ask whether an update is waiting, so this "
                 "shows the version you are using now.")
     return ("You're up to date — here's what's in this version",
             "No update is waiting. These are the most recent changes in the "
@@ -472,7 +472,7 @@ def changes_heading(model):
     if how is None:
         return "Recent changes in this version"
     if how == SAME:
-        return "No AquariusOS changes — this update refreshes the programs underneath"
+        return "No MiracleOS changes — this update refreshes the programs underneath"
     if how == NO_NOTES:
         return "The new version has no change notes"
     if how == UNKNOWN_BASE:
@@ -589,16 +589,16 @@ def notify(dry=False):
         return 0
     if "--action" in (help_text + help_err):
         code, clicked, _ = _run(
-            ["timeout", "3600", "notify-send", "--app-name=AquariusOS", "--icon=aquarius-logo",
+            ["timeout", "3600", "notify-send", "--app-name=MiracleOS", "--icon=aquarius-logo",
              "--wait", "--action=open=See what's new", "Update ready — see what's new", body],
             timeout=3700,
         )
         if clicked.strip() == "open":
             os.execv(SELF, [SELF])
     else:
-        _run(["notify-send", "--app-name=AquariusOS", "--icon=aquarius-logo",
+        _run(["notify-send", "--app-name=MiracleOS", "--icon=aquarius-logo",
               "Update ready — see what's new",
-              body + " Open \"What's New in AquariusOS\" in your apps."], timeout=30)
+              body + " Open \"What's New in MiracleOS\" in your apps."], timeout=30)
     return 0
 
 
@@ -622,7 +622,7 @@ def gui():
     class NotesWindow(Adw.ApplicationWindow):
         def __init__(self, app):
             super().__init__(application=app)
-            self.set_title("What's New in AquariusOS")
+            self.set_title("What's New in MiracleOS")
             self.set_default_size(620, 720)
 
             self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE,

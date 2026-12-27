@@ -320,7 +320,7 @@ aq_status() {
     routers="$(aq_routers)"
     if [ -z "${routers}" ]; then
         echo "  None. This computer has no USB4 / Thunderbolt controller, so there is"
-        echo "  nothing for the AquariusOS USB4 rescue to do. Ordinary USB sockets are"
+        echo "  nothing for the MiracleOS USB4 rescue to do. Ordinary USB sockets are"
         echo "  a different thing entirely and are not affected."
         echo
         return 0

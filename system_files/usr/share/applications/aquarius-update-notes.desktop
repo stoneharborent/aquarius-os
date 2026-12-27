@@ -1,9 +1,9 @@
 [Desktop Entry]
 Type=Application
 Version=1.0
-Name=What's New in AquariusOS
+Name=What's New in MiracleOS
 GenericName=Release Notes
-Comment=See what changed in AquariusOS, and in an update before you restart into it
+Comment=See what changed in MiracleOS, and in an update before you restart into it
 Exec=/usr/libexec/aquarius-update-notes
 TryExec=/usr/libexec/aquarius-update-notes
 Icon=aquarius-settings

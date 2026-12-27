@@ -31,6 +31,6 @@
 #
 # Plain-language guide: docs/restart/game-mode.md
 # =============================================================================
-echo "AquariusOS updates itself in one piece, from the desktop — not from Steam."
+echo "MiracleOS updates itself in one piece, from the desktop — not from Steam."
 echo "Use 'aq update', or the Aquarius logo menu > Check for Update."
 exit 7

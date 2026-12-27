@@ -320,7 +320,7 @@ AQ_AUTO_KILL='/^[[:space:]]*AutomaticLoginEnable[[:space:]]*=/d; /^[[:space:]]*A
 aq_switch_login() {
     local action="$1" account="${2:-}"
 
-    [ -f "${AQ_GDM_CONF}" ] || die "${AQ_GDM_CONF} is not there — this computer's login screen is not the one AquariusOS ships."
+    [ -f "${AQ_GDM_CONF}" ] || die "${AQ_GDM_CONF} is not there — this computer's login screen is not the one MiracleOS ships."
 
     case "${action}" in
         on)
@@ -381,7 +381,7 @@ aq_switch_login() {
 aq_auto_login() {
     local action="$1" account="${2:-}"
 
-    [ -f "${AQ_GDM_CONF}" ] || die "${AQ_GDM_CONF} is not there — this computer's login screen is not the one AquariusOS ships."
+    [ -f "${AQ_GDM_CONF}" ] || die "${AQ_GDM_CONF} is not there — this computer's login screen is not the one MiracleOS ships."
 
     case "${action}" in
         on)
@@ -451,7 +451,7 @@ aq_boot_flag() {
     mkdir -p "$(dirname "${AQ_FLAG_FILE}")" || die "could not make $(dirname "${AQ_FLAG_FILE}")."
 
     {
-        echo "# AquariusOS — what this computer does when you switch it on."
+        echo "# MiracleOS — what this computer does when you switch it on."
         echo "#"
         echo "#   mode=desktop   show the login screen (the normal thing, and the default)"
         echo "#   mode=game      start straight into Game Mode, like a console"

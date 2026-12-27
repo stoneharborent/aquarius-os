@@ -115,7 +115,7 @@ APPIMAGE_INSTALLER="/usr/libexec/aquarius-appimage-install"
 die() {
     echo ""
     echo "=============================================================="
-    echo "AquariusOS creator layer FAILED"
+    echo "MiracleOS creator layer FAILED"
     echo "--------------------------------------------------------------"
     printf '%s\n' "$@"
     echo "=============================================================="
@@ -242,7 +242,7 @@ bake_appimage() {
             "" \
             "Its fingerprint was correct, so the file is not damaged. That leaves" \
             "two likely causes: it is not really an AppImage, or it was built for" \
-            "a different kind of processor (AquariusOS is x86_64 only)."
+            "a different kind of processor (MiracleOS is x86_64 only)."
     fi
     [ -d "$work/squashfs-root" ] || die "${name}: --appimage-extract produced no squashfs-root."
     [ -x "$work/squashfs-root/AppRun" ] || die "${name}: no runnable AppRun inside the AppImage."
@@ -350,7 +350,7 @@ bake_appimage() {
         # shellcheck disable=SC2016  # ${GDK_BACKEND:-x11} must reach the file
         #                               unexpanded — that is the entire point.
         sed -i \
-            's|^export GDK_BACKEND=x11.*|export GDK_BACKEND="${GDK_BACKEND:-x11}" # AquariusOS: a default, not an order|' \
+            's|^export GDK_BACKEND=x11.*|export GDK_BACKEND="${GDK_BACKEND:-x11}" # MiracleOS: a default, not an order|' \
             "$gtk_hook"
         say "  GDK_BACKEND is now overridable by the launcher"
     fi
@@ -545,7 +545,7 @@ if [ -e "${APP_ROOT}/aquarius-editor" ]; then
     die "${APP_ROOT}/aquarius-editor exists, and it must not." \
         "" \
         "Aquarius Editor stopped being baked into the image on 2026-09-04. It is" \
-        "4.1 GB unpacked, and baking it in made every AquariusOS download four" \
+        "4.1 GB unpacked, and baking it in made every MiracleOS download four" \
         "gigabytes bigger for everybody. It is offered in the app chooser now," \
         "ticked by default, and installed into each person's own home folder." \
         "" \
@@ -1292,7 +1292,7 @@ fi
 say "Recording what this layer installed"
 install -d -m 0755 /usr/share/aquarius
 {
-    echo "# The AquariusOS creator layer, as built."
+    echo "# The MiracleOS creator layer, as built."
     echo "# Written by build_files/64-creator-apps.sh."
     echo ""
     echo "[baked into the image]"

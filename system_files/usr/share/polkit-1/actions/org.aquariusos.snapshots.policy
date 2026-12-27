@@ -23,13 +23,13 @@
   say what it is for, instead of polkit's generic "run a program as root".
 
   An ordinary administrator's password, remembered for a few minutes
-  (auth_admin_keep), the same as every other privileged job AquariusOS adds —
+  (auth_admin_keep), the same as every other privileged job MiracleOS adds —
   except Game Mode's switch, which explains its own exception.
   ===========================================================================
 -->
 <policyconfig>
 
-  <vendor>AquariusOS</vendor>
+  <vendor>MiracleOS</vendor>
   <vendor_url>https://github.com/stoneharborent</vendor_url>
 
   <action id="org.aquariusos.snapshots.manage">

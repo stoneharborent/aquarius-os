@@ -59,7 +59,7 @@ def fixture(name):
 
 
 def notes(commit, changes, built="2026-12-10T12:00:00Z", commit_date=""):
-    return {"schema": 1, "available": bool(changes), "version-pretty": "AquariusOS 45 (%s)" % built[:10],
+    return {"schema": 1, "available": bool(changes), "version-pretty": "MiracleOS 45 (%s)" % built[:10],
             "commit": commit, "commit-date": commit_date, "built": built,
             "changes": [{"commit": c, "date": d, "subject": s, "pr": p} for c, d, s, p in changes]}
 
@@ -210,15 +210,15 @@ class WhichProgramsChanged(unittest.TestCase):
 class TheWords(unittest.TestCase):
     def test_print_staged(self):
         import io
-        model = {"status-readable": True, "kind": N["STAGED"], "current": "AquariusOS 45 (20261210)",
-                 "new": "AquariusOS 45 (20261218)", "booted_notes": None, "new_notes": NEW,
+        model = {"status-readable": True, "kind": N["STAGED"], "current": "MiracleOS 45 (20261210)",
+                 "new": "MiracleOS 45 (20261218)", "booted_notes": None, "new_notes": NEW,
                  "changes": NEW["changes"][:2], "how": N["SINCE_COMMIT"],
                  "diff": N["parse_pkg_diff"](0, fixture("rpm-ostree-db-diff.fixture")), "log": []}
         out = io.StringIO()
         N["print_model"](model, out)
         text = out.getvalue()
         self.assertIn("Update ready", text)
-        self.assertIn("New version:  AquariusOS 45 (20261218)", text)
+        self.assertIn("New version:  MiracleOS 45 (20261218)", text)
         self.assertIn("What's New window", text)
         self.assertIn("#50", text)
         self.assertIn("Linux kernel: 6.17.1 → 6.17.4", text)

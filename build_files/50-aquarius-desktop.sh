@@ -120,7 +120,7 @@ CONTROL_CENTER="/usr/bin/gnome-control-center"
 # finished system, so this is a straight copy from the root of that folder to
 # the root of the image. Adding a file to the OS means putting it in the right
 # place under system_files/ — there is no list to update.
-say "Copying the AquariusOS files into the image"
+say "Copying the MiracleOS files into the image"
 cp -avf /ctx/system_files/. /
 
 # ==============================================================================
@@ -211,7 +211,7 @@ install -D -m 0644 "${ABOUT_LOGO_SRC_DARK}" "${ABOUT_LOGO_DEST_DARK}"
 
 if cmp -s "${ABOUT_LOGO_SRC_LIGHT}" "${ABOUT_LOGO_DEST_LIGHT}" \
     && cmp -s "${ABOUT_LOGO_SRC_DARK}" "${ABOUT_LOGO_DEST_DARK}"; then
-    ok "the About page now shows the AquariusOS logo, light and dark"
+    ok "the About page now shows the MiracleOS logo, light and dark"
 else
     bad "the About-page logos did not copy correctly"
     ls -l "${ABOUT_LOGO_DEST_LIGHT}" "${ABOUT_LOGO_DEST_DARK}" || true
@@ -1001,7 +1001,7 @@ fi
 #
 #   1. check the files name real settings with valid values
 #   2. rebuild the settings index, or every one of them is ignored
-say "The AquariusOS GNOME defaults"
+say "The MiracleOS GNOME defaults"
 
 echo "Override files in ${SCHEMA_DIR}:"
 ls -l "${SCHEMA_DIR}"/zz1-aquarius-*.gschema.override
@@ -1068,7 +1068,7 @@ rm -f "${AQ_SCHEMA_TEST}/gschemas.compiled"
 
 cp "${SCHEMA_DIR}"/zz1-aquarius-*.gschema.override "${AQ_SCHEMA_TEST}/"
 if ! glib-compile-schemas --strict "${AQ_SCHEMA_TEST}"; then
-    echo "AQUARIUS ERROR: one of the AquariusOS override files is wrong." >&2
+    echo "AQUARIUS ERROR: one of the MiracleOS override files is wrong." >&2
     echo "                Read the message above — it names the file, the setting" >&2
     echo "                and the problem. The usual cause is a misspelled setting" >&2
     echo "                name, or one this version of GNOME has renamed." >&2
@@ -1083,7 +1083,7 @@ glib-compile-schemas "${SCHEMA_DIR}"
 if [ -s "${SCHEMA_DIR}/gschemas.compiled" ]; then
     ok "the settings index was rebuilt"
 else
-    bad "${SCHEMA_DIR}/gschemas.compiled was not written — every AquariusOS default would be ignored"
+    bad "${SCHEMA_DIR}/gschemas.compiled was not written — every MiracleOS default would be ignored"
 fi
 
 # The real proof: ask GNOME what the settings ARE now, in this image. This is
@@ -1544,7 +1544,7 @@ aq_file_has /usr/bin/aq 'aq ingest offload' \
 # ==============================================================================
 # 8. Odds and ends
 # ==============================================================================
-say "The AquariusOS icon"
+say "The MiracleOS icon"
 if [ -s "${LOGO_SVG}" ]; then
     ok "$(basename "${LOGO_SVG}") is installed"
 else
@@ -1600,4 +1600,4 @@ else
 fi
 rm -f /tmp/aq-world-writable.txt
 
-aq_finish "The AquariusOS desktop layer"
+aq_finish "The MiracleOS desktop layer"

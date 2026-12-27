@@ -2,7 +2,7 @@
 # starts it the first time the shortcut is used. The microphone is only open
 # while you dictate, and the speech model leaves memory after five quiet minutes.
 [Unit]
-Description=AquariusOS dictation
+Description=MiracleOS dictation
 Documentation=file:///usr/share/aquarius/speech/moonshine-base/WHERE-FROM.txt
 PartOf=graphical-session.target
 After=graphical-session.target pipewire.service

@@ -77,7 +77,7 @@ export const M = {
   accent: '#00BFFF',    // aquariusBlue — the water
   indigo: '#9B82FF',    // the far end of the A's gradient
   gold: '#E6B947',      // the near end of the wave's gradient
-  ink: '#DCE9F4',       // the word "AquariusOS"
+  ink: '#DCE9F4',       // the word "MiracleOS"
 };
 
 // ------------------------------------------------------------------------------
@@ -128,7 +128,7 @@ const ease = (t) => (t < 0 ? 0 : t > 1 ? 1 : (t < 0.5 ? 2 * t * t : 1 - Math.pow
 // 9.5 units tall, at Sora's Bold weight, with the letters pulled very slightly
 // together (-0.2 units, written here as a fraction of the letter height because
 // that is what the outline helper wants).
-const WORDMARK = outlineText('AquariusOS', {
+const WORDMARK = outlineText('MiracleOS', {
   em: 9.5,
   baseline: 78,
   cx: 32,

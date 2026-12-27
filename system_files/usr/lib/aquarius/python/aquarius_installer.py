@@ -95,7 +95,7 @@ ROUTE_WINDOWS = "windows"      # guided setup in Bottles; never a local install 
 ROUTE_REFUSE = "refuse"          # we will not, and we say why
 
 # What the OS calls itself in anything a person reads.
-OS_NAME = "AquariusOS"
+OS_NAME = "MiracleOS"
 
 
 # =============================================================================
@@ -1725,8 +1725,8 @@ WINDOWS_NEXT = (
     "Continue in Bottles: choose a bottle (a separate Windows environment) and "
     "follow the program's setup. First time here? Choose Open Bottles, finish "
     "its first-run downloads, create an Application bottle, then open this "
-    "download in Aquarius Installer again. Launch and remove Windows apps in "
-    "Bottles. Aquarius Installer cannot tell whether their setup finished."
+    "download in Miracle Installer again. Launch and remove Windows apps in "
+    "Bottles. Miracle Installer cannot tell whether their setup finished."
 )
 
 
@@ -1763,8 +1763,8 @@ def open_windows_setup(verdict, progress):
     if refuse_root():
         return failed(ROOT_REFUSAL)
     if not (os.environ.get("WAYLAND_DISPLAY") or os.environ.get("DISPLAY")):
-        return failed("Windows setup needs a desktop. Sign into AquariusOS and "
-                      "open the download with Aquarius Installer there.")
+        return failed("Windows setup needs a desktop. Sign into MiracleOS and "
+                      "open the download with Miracle Installer there.")
     if not shutil.which("flatpak"):
         return failed("Flatpak is missing, so Windows support cannot be prepared.")
     # Recheck the selected download: it may have been moved since sorting.
@@ -1797,7 +1797,7 @@ def open_windows_setup(verdict, progress):
                 return Result(False, "Bottles setup was cancelled. The Windows download was not opened.")
             if code == 127:
                 return failed("The desktop could not ask for permission to install Bottles. "
-                              "Sign into AquariusOS and try again.")
+                              "Sign into MiracleOS and try again.")
             if code:
                 return failed("Bottles could not be installed. Check the connection and Details, then try again.")
             scope = bottles_scope()
@@ -2551,7 +2551,7 @@ def update_plan():
 # SEARCH — one bar, three labelled groups, in this order
 # =============================================================================
 def catalog_entries():
-    """What AquariusOS suggests: the ONE catalogue, read the one way.
+    """What MiracleOS suggests: the ONE catalogue, read the one way.
 
     ⚠️ NEVER A SECOND LIST. The first-login chooser and this search bar are two
     faces of the same catalogue; a copy of it in here would be the thing

@@ -92,7 +92,7 @@ WHITE_BALANCE = (1.0, 0.72, 0.62)
 
 PRESETS = {
     "white": "ffffff",
-    "blue": "8ab4ff",     # AquariusOS Starlight, branding/design-system/tokens
+    "blue": "8ab4ff",     # MiracleOS Starlight, branding/design-system/tokens
     "steam": "1a9fff",    # Steam's own interface blue; matched by eye to the logo, bench 2026-10-05
     "xbox": "40ff20",     # Xbox green, brightened for LEDs; chosen on the bench 2026-10-05
     "x20": "fff000",      # the ROG Xbox Ally X20 anniversary edition's gold rings, bench 2026-10-05

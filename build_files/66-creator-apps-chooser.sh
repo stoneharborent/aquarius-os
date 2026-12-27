@@ -255,8 +255,8 @@ else
     bad "$(basename "${APP_ENTRY}") is not a well-formed menu entry"
 fi
 
-aq_file_has "${APP_ENTRY}" '^Name=Aquarius Apps$' \
-    "the app grid entry is called Aquarius Apps"
+aq_file_has "${APP_ENTRY}" '^Name=Miracle Apps$' \
+    "the app grid entry is called Miracle Apps"
 aq_file_has "${APP_ENTRY}" "^Exec=${CHOOSER}\$" \
     "and it opens the chooser"
 
@@ -601,7 +601,7 @@ rm -f "${REF_OUT}"
 say "Recording what this layer added"
 install -d -m 0755 /usr/share/aquarius
 {
-    echo "# How the AquariusOS creator apps chooser turned out on this image."
+    echo "# How the MiracleOS creator apps chooser turned out on this image."
     echo "# Written by build_files/66-creator-apps-chooser.sh. Read by CI and by docs."
     echo "status=present"
     echo "apps_offered=${AQ_OFFERED:-unknown}"

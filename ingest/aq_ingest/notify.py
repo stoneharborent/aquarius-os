@@ -66,7 +66,7 @@ from . import runner
 from .progress import Snapshot
 
 #: What the notification says it is. Shown by KDE next to the message.
-APP_NAME = "AquariusOS"
+APP_NAME = "MiracleOS"
 
 #: Icon name, from the AquariusOS logo we ship at
 #: /usr/share/icons/hicolor/scalable/apps/aquarius-logo.svg
@@ -521,7 +521,7 @@ class Notifier:
         so the desktop can look up an icon and group by application — and aq-ingest has no
         ``.desktop`` file of its own (it is reached from the Files right-click menu, not
         from the app grid). Naming one that does not exist would be a small lie that buys
-        nothing: ``--app-name AquariusOS`` already groups every message from this tool
+        nothing: ``--app-name MiracleOS`` already groups every message from this tool
         together, and ``--icon`` already supplies the icon.
         """
         argv = [

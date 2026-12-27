@@ -633,7 +633,7 @@ else
     bad "${AQ_D2D_SCHEMA} is missing — our dock defaults would have nothing to attach to"
 fi
 if [ -e "/usr/share/gnome-shell/extensions/dash-to-dock@micxgx.gmail.com/schemas/gschemas.compiled" ]; then
-    bad "the dock keeps a private settings copy — it would override every AquariusOS dock default"
+    bad "the dock keeps a private settings copy — it would override every MiracleOS dock default"
 else
     ok "the dock has no private settings copy (correct — ours win)"
 fi
@@ -715,7 +715,7 @@ fi
 say "GNOME is the only desktop, and GDM the only login screen"
 for aq_forbidden in plasma-workspace plasma-desktop kwin sddm lightdm greetd; do
     if rpm -q "${aq_forbidden}" > /dev/null 2>&1; then
-        bad "${aq_forbidden} is installed — AquariusOS is GNOME only since 2026-10-19, with GDM as its one login screen. Pulled in by: $(rpm -q --whatrequires "${aq_forbidden}" 2> /dev/null | tr '\n' ' ')"
+        bad "${aq_forbidden} is installed — MiracleOS is GNOME only since 2026-10-19, with GDM as its one login screen. Pulled in by: $(rpm -q --whatrequires "${aq_forbidden}" 2> /dev/null | tr '\n' ' ')"
     else
         ok "${aq_forbidden} is not in the image"
     fi

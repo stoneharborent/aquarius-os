@@ -127,8 +127,8 @@ aq_file_has /tmp/aq-automount-dry.txt 'HintSystem = true' \
     "the agent's rehearsal states that drives INSIDE the computer are mounted too"
 aq_file_has /tmp/aq-automount-dry.txt 'never-touch list' \
     "the agent's rehearsal states its never-touch list"
-aq_file_has /tmp/aq-automount-dry.txt 'disk AquariusOS is installed on' \
-    "  …which leaves alone the disk AquariusOS is installed on"
+aq_file_has /tmp/aq-automount-dry.txt 'disk MiracleOS is installed on' \
+    "  …which leaves alone the disk MiracleOS is installed on"
 aq_file_has /tmp/aq-automount-dry.txt '/sysroot' \
     "  …found from /sysroot too (on bootc, / is not a disk)"
 aq_file_has /tmp/aq-automount-dry.txt 'EFI System Partition' \
@@ -144,7 +144,7 @@ aq_file_has /tmp/aq-automount-dry.txt 'hidden' \
 aq_file_has /tmp/aq-automount-dry.txt 'already listed in /etc/fstab' \
     "  …and anything already in /etc/fstab (where the old 'ask once' drives live)"
 aq_file_has /tmp/aq-automount-dry.txt 'installer stick' \
-    "  …and the AquariusOS installer stick"
+    "  …and the MiracleOS installer stick"
 aq_file_has /tmp/aq-automount-dry.txt 'encrypted' \
     "  …and encrypted drives, which stay locked"
 aq_file_has /tmp/aq-automount-dry.txt 'READ-ONLY' \

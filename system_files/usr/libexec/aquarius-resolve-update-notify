@@ -127,7 +127,7 @@ if [ "${LAST}" = "${LATEST}" ]; then
 fi
 
 SUMMARY="${EDITION_NAME} ${LATEST} is available"
-BODY="You have ${INSTALLED:-an older version}. AquariusOS can fetch and install it — you fill in Blackmagic's form, it does the rest."
+BODY="You have ${INSTALLED:-an older version}. MiracleOS can fetch and install it — you fill in Blackmagic's form, it does the rest."
 
 if [ "${DRY_RUN}" = "1" ]; then
     echo "Would send one notification:"
@@ -168,7 +168,7 @@ printf '%s\n' "${LATEST}" > "${ANNOUNCED}" 2> /dev/null || true
 # DaVinci Resolve" entry in the apps is still exactly where it always is.
 if notify-send --help 2>&1 | grep -q -- '--action'; then
     CLICKED="$(timeout 3600 notify-send \
-        --app-name="AquariusOS" \
+        --app-name="MiracleOS" \
         --icon=aquarius-logo \
         --wait \
         --action=update="Update Resolve" \
@@ -178,7 +178,7 @@ if notify-send --help 2>&1 | grep -q -- '--action'; then
     fi
 else
     notify-send \
-        --app-name="AquariusOS" \
+        --app-name="MiracleOS" \
         --icon=aquarius-logo \
         "${SUMMARY}" \
         "${BODY} Open \"Update DaVinci Resolve\" in your apps." \

@@ -1,6 +1,6 @@
 [Icon Theme]
 Name=Aquarius-Midnight
-Comment=AquariusOS app icons — Midnight, the dark set
+Comment=MiracleOS app icons — Midnight, the dark set
 Inherits=Adwaita,hicolor
 Directories=scalable/apps,16x16/apps,24x24/apps,32x32/apps,48x48/apps,64x64/apps,128x128/apps,256x256/apps,512x512/apps
 

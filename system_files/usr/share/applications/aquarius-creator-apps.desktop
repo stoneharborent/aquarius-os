@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Version=1.0
-Name=Aquarius Apps
+Name=Miracle Apps
 GenericName=Creator App Chooser
 Comment=Choose which creator apps you want, and install or remove them
 Exec=/usr/libexec/aquarius-creator-apps

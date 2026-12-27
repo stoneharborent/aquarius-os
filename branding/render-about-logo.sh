@@ -95,7 +95,7 @@ HEIGHT=80
 # The wordmark. Sora is the AquariusOS display font (branding/tokens.md), and
 # the font file itself ships in this repo, so the text below is drawn in exactly
 # the same letterforms the OS uses everywhere else.
-WORDMARK="AquariusOS"
+WORDMARK="MiracleOS"
 
 for f in "$MARK_ICE" "$MARK_MIDNIGHT" "$FONT_TTF"; do
   if [ ! -f "$f" ]; then

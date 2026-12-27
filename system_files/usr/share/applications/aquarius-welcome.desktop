@@ -1,9 +1,9 @@
 [Desktop Entry]
 Type=Application
 Version=1.0
-Name=Aquarius Welcome
+Name=Miracle Welcome
 GenericName=First-run tour
-Comment=The AquariusOS welcome: keyboard style, your creator apps, and a few tips
+Comment=The MiracleOS welcome: keyboard style, your creator apps, and a few tips
 Exec=/usr/libexec/aquarius-welcome
 TryExec=/usr/libexec/aquarius-welcome
 Icon=aquarius-welcome

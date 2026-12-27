@@ -142,7 +142,7 @@ with open(json_path, "w") as handle:
     json.dump(notes, handle, indent=2)
     handle.write("\n")
 
-lines = ["# What's new in %s" % (notes["version-pretty"] or "this AquariusOS"), ""]
+lines = ["# What's new in %s" % (notes["version-pretty"] or "this MiracleOS"), ""]
 if notes["commit"]:
     lines.append("Built %s from commit %s (branch %s)." % (
         notes["built"][:10], notes["commit"][:12], notes["branch"] or "unknown"))
@@ -169,7 +169,7 @@ else
     sed 's/^/       /' /tmp/aq-notes.txt
 fi
 rm -f /tmp/aq-notes.txt
-aq_file_has "${NOTES_JSON}" '"version-pretty": "AquariusOS' \
+aq_file_has "${NOTES_JSON}" '"version-pretty": "MiracleOS' \
     "the notes name this image's version (copied from image-info.json)"
 aq_file_has "${NOTES_MD}" "^# What's new in" "the readable copy (release-notes.md) is there"
 if [ -n "${AQ_RELEASE_NOTES:-}" ]; then
@@ -235,8 +235,8 @@ rm -f /tmp/aq-wn-dry.txt
 # ------------------------------------------------------------------------------
 # 3. The menu entry
 # ------------------------------------------------------------------------------
-say "The 'What's New in AquariusOS' menu entry"
-aq_file_has "${DESKTOP}" "^Name=What's New in AquariusOS$" "the app grid shows 'What's New in AquariusOS'"
+say "The 'What's New in MiracleOS' menu entry"
+aq_file_has "${DESKTOP}" "^Name=What's New in MiracleOS$" "the app grid shows 'What's New in MiracleOS'"
 aq_file_has "${DESKTOP}" '^Exec=/usr/libexec/aquarius-update-notes$' "it opens the What's New window"
 if aq_have desktop-file-validate; then
     if desktop-file-validate "${DESKTOP}" 2> /tmp/aq-dfv.txt; then

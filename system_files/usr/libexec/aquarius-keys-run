@@ -86,7 +86,7 @@ if [ -r "${AQ_CONF}" ]; then
             ;;
     esac
 else
-    say "no ${AQ_CONF} yet — using Mac mode, which is the AquariusOS default."
+    say "no ${AQ_CONF} yet — using Mac mode, which is the MiracleOS default."
 fi
 
 AQ_PROFILE="${AQ_PROFILE_DIR}/${AQ_MODE}.yaml"
@@ -558,7 +558,7 @@ else
         case "${aq_btn_now}" in
             "close,minimize,maximize:" | ":minimize,maximize,close")
                 if gsettings reset org.gnome.desktop.wm.preferences button-layout 2> /dev/null; then
-                    say "put GNOME's window buttons back to the AquariusOS default (on the right)."
+                    say "put GNOME's window buttons back to the MiracleOS default (on the right)."
                     aq_buttons_did_something=1
                 else
                     say "WARNING: could not reset GNOME's window-button layout; it is still '${aq_btn_now}'."

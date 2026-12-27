@@ -274,7 +274,7 @@ case "${1:-}" in
             fi
         done
         if [ -r "${AQ_SCALE_FILE}" ]; then
-            echo "  ${AQ_SCALE_FILE}  -> $(cat "${AQ_SCALE_FILE}")   (the AquariusOS greeter — part sizes fine)"
+            echo "  ${AQ_SCALE_FILE}  -> $(cat "${AQ_SCALE_FILE}")   (the MiracleOS greeter — part sizes fine)"
         else
             echo "  ${AQ_SCALE_FILE}  (not written yet)"
         fi
@@ -555,7 +555,7 @@ else
 fi
 printf '%s\n' "${AQ_SCALE}" > "${AQ_SCALE_FILE}"
 chmod 0644 "${AQ_SCALE_FILE}"
-note "wrote ${AQ_SCALE_FILE} (${AQ_SCALE}x, for the AquariusOS greeter)"
+note "wrote ${AQ_SCALE_FILE} (${AQ_SCALE}x, for the MiracleOS greeter)"
 
 # -----------------------------------------------------------------------------
 # 5. SELinux

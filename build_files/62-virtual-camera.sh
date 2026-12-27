@@ -104,7 +104,7 @@ stamp() {           # stamp <status> <line> ...
     local status="$1"
     shift
     {
-        echo "# How the AquariusOS virtual camera turned out on this image."
+        echo "# How the MiracleOS virtual camera turned out on this image."
         echo "# Written by build_files/62-virtual-camera.sh. Read by CI and by docs."
         echo "status=${status}"
         printf 'note=%s\n' "$*"
@@ -284,8 +284,8 @@ say "The virtual camera's settings"
 aq_file_has "${MODULES_LOAD}" '^v4l2loopback$' "the module is loaded at boot"
 aq_file_has "${MODPROBE_CONF}" '^options v4l2loopback ' "the module has its settings"
 aq_file_has "${MODPROBE_CONF}" 'exclusive_caps=1' "exclusive_caps=1 (or browsers show a black camera)"
-aq_file_has "${MODPROBE_CONF}" 'card_label="AquariusOS Virtual Camera"' \
-    "it introduces itself as the AquariusOS Virtual Camera"
+aq_file_has "${MODPROBE_CONF}" 'card_label="MiracleOS Virtual Camera"' \
+    "it introduces itself as the MiracleOS Virtual Camera"
 
 stamp installed "v4l2loopback for kernel ${AQ_KVER}, from Universal Blue's signed module box." \
     "OBS's Start Virtual Camera button works, and the device is /dev/video9."

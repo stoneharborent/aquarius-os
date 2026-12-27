@@ -261,7 +261,7 @@ class AquariusEditorReady(GObject.GObject, Nautilus.MenuProvider):
             subprocess.Popen(
                 [
                     "notify-send",
-                    "--app-name=AquariusOS",
+                    "--app-name=MiracleOS",
                     f"{what} could not start",
                     f"{INGEST_COMMAND} could not be run: {error}",
                 ],

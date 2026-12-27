@@ -62,7 +62,7 @@ sys.path.insert(0, "/usr/lib/aquarius/python")
 import aquarius_installer as core  # noqa: E402
 
 APP_ID = "org.aquariusos.Installer"
-TITLE = "Aquarius Installer"
+TITLE = "Miracle Installer"
 
 # The chooser next door, which is the first-login face of the same catalogue.
 CHOOSER = "/usr/libexec/aquarius-creator-apps"
@@ -633,7 +633,7 @@ def run_window(open_files):
                 group_add(self.file_group,
                           fact("File", os.path.basename(verdict.path)))
                 self.file_note.set_label(
-                    "AquariusOS has not checked this Windows file's signature. "
+                    "MiracleOS has not checked this Windows file's signature. "
                     "Continue only if you trust its source. " + core.WINDOWS_NEXT
                     if verdict.route == core.ROUTE_WINDOWS else signature_note(verdict.signature))
             self.stack.set_visible_child_name("file")
