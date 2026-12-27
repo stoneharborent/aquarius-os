@@ -319,7 +319,7 @@ that the Mac updates like any other AquariusOS computer.
 | your account and password | programs you installed with `dnf` |
 | your home folder and everything in it | settings you changed in `/etc` |
 | saved Wi-Fi networks | paired Bluetooth devices |
-| computer name, language, keyboard, time zone | Fedora itself |
+| computer name, language, keyboard, time zone | Fedora itself, and what you keep in its `/var` or `/opt`, such as virtual machines |
 
 macOS is on another part of the disk and is not touched.
 
@@ -373,6 +373,47 @@ folder and the Wi-Fi settings.
 It cannot test Apple's hardware. It also uses a sister command
 (`bootc install to-filesystem`) for the copy, because the real one
 (`to-existing-root`) only works on a computer that is running the old system.
+
+## Room on the disk
+
+MiracleOS makes room by itself. Ten minutes after each start, `aquarius-mac-tidy`
+looks whether there is something to do:
+
+| What it does | How often | Room it makes |
+|---|---|---|
+| clears away the Fedora this Mac ran before, and what that downloaded | once | 10 GB |
+| squeezes MiracleOS, the version you can go back to, and your apps | once for each new version and app | 6 GB, and more for your apps |
+| hands back what the disk kept in reserve for its own lists | whenever it did one of the other two | up to a few GB |
+
+Measured on a copy of the MacBook Neo's disk, which went from 74 GB free to 91 GB.
+Your files, your apps and the version you can go back to stay. To do it now, or to
+see that there is nothing left to do:
+
+```
+sudo /usr/libexec/aquarius-mac-tidy
+```
+
+### Giving up the way back
+
+The version you can go back to takes about 1 GB, because the two share most of
+their files. So this is rarely worth it. Afterwards `sudo bootc rollback` has nothing
+to go back to, until the next update. Only do this when the version you run has
+worked well for some days.
+
+1. Look at the list. The version you run has a dot in front, and should be number 0,
+   the first one. The one to give up is number 1.
+
+   ```
+   sudo ostree admin status
+   ```
+
+2. Give it up. If the first line says it wasn't pinned, that is fine:
+
+   ```
+   sudo ostree admin pin --unpin 1
+   sudo ostree admin undeploy 1
+   sudo bootc internals cleanup
+   ```
 
 ## What has to happen before anybody installs this
 
@@ -499,6 +540,12 @@ systemctl status aurora-fex-mesa --no-pager
   `71-game-mode.sh`, with a few Mac branches, and `72-gamescope-build.sh`
   compiles its Gamescope.
 - `mac_files/` holds files that only the Mac image gets.
+- `aquarius-mac-tidy` makes room on the disk. ostree reserves the room for each file
+  before it writes it, and btrfs never squeezes what goes into reserved room. So
+  systems and Flatpak apps are squeezed afterwards. All other files are squeezed as
+  they are written, because of the start option in
+  `/usr/lib/bootc/kargs.d/07-mac-squeeze.toml`. `compress=` in `/etc/fstab` comes too
+  late: the ramdisk opens the disk first, and what it says counts for all of it.
 - `.github/workflows/build-mac.yml` builds, checks and rehearses. From
   `fedora-45` only, it then publishes to `:45-testing` and nothing else.
 - bootc before 1.17.0 erased the Mac's start-up files during this kind of
