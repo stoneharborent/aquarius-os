@@ -117,10 +117,17 @@ TTYPath=/dev/ttyAMA0
 UNIT
 mkdir -p "${DEPLOYED}/etc/systemd/system/graphical.target.wants"
 ln -s ../aquarius-rehearsal.service "${DEPLOYED}/etc/systemd/system/graphical.target.wants/"
-# Written in place, so that the file keeps its security label.
-login="$(sed '/^AutomaticLogin/d; /^\[daemon\]/a AutomaticLoginEnable=True\nAutomaticLogin=tester' "${DEPLOYED}/etc/gdm/custom.conf")"
-grep -q '^AutomaticLogin=tester' <<< "${login}"
-echo "${login}" > "${DEPLOYED}/etc/gdm/custom.conf"
+# Nobody is there to type a password. AquariusOS takes an automatic login away at
+# every start (aquarius-login-mode), so this puts it back, just before GDM reads it.
+cat > "${DEPLOYED}/etc/systemd/system/rehearsal-login.service" << 'UNIT'
+[Unit]
+After=aquarius-login-mode.service
+Before=display-manager.service
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/sed -i -e '/^AutomaticLogin/d' -e '/^\[daemon\]/a AutomaticLoginEnable=True\nAutomaticLogin=tester' /etc/gdm/custom.conf
+UNIT
+ln -s ../rehearsal-login.service "${DEPLOYED}/etc/systemd/system/graphical.target.wants/"
 # Everything is imitated here, the graphics too. GNOME gives up after a minute and a half.
 mkdir -p "${DEPLOYED}/etc/systemd/user.conf.d"
 printf '[Manager]\nDefaultTimeoutStartSec=20min\n' > "${DEPLOYED}/etc/systemd/user.conf.d/slow.conf"
