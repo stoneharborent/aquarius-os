@@ -90,7 +90,9 @@ aq_kernel_package() {
     if aq_on_arm; then echo kernel-aurora-core; else echo kernel-core; fi
 }
 aq_kernel_version() {
-    rpm -q --queryformat '%{VERSION}-%{RELEASE}.%{ARCH}' "$(aq_kernel_package)"
+    # Read from the package's list of files. The folder does not have to carry the
+    # package's version: Aurora's 7.4.0-aurora22.1.fc45 is in 7.4.0-aurora22.
+    rpm -ql "$(aq_kernel_package)" | sed -n 's|^\(/usr\)\?/lib/modules/\([^/]*\)/vmlinuz$|\2|p'
 }
 
 # ------------------------------------------------------------------------------
