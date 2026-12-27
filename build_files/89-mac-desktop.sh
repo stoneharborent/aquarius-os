@@ -26,7 +26,7 @@ rpm -qa | LC_ALL=C sort > /tmp/before.txt
 # The first start and Settings offer every language, so the image has to speak them.
 aq_dnf install --setopt=install_weak_deps=False \
     qt6-qtbase qt6-qtbase-gui qt6-qtdeclarative qt6-qtwayland qt6-qtsvg jemalloc \
-    glibc-all-langpacks
+    glibc-all-langpacks brightnessctl
 rpm -qa | LC_ALL=C sort > /tmp/after.txt
 if [ -z "$(LC_ALL=C comm -23 /tmp/before.txt /tmp/after.txt)" ]; then
     ok "no other package changed"
