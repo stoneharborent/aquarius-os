@@ -2,12 +2,14 @@
 # ==============================================================================
 # TRY: what fills the MacBook Neo's disk, and what can go?
 # ==============================================================================
-# Only for the branch try/neo-storage-5, not for merging. It makes the Neo's disk
+# Only for the branch try/neo-storage-6, not for merging. It makes the Neo's disk
 # again from the same downloads, in the order it happened there: Aurora's Fedora,
 # podman's download, the conversion, the switch to MiracleOS.
 #
 #     sudo try/neo-storage.sh files      clear it in a virtual computer. Is every
 #                                        file the same as before?
+#     sudo try/neo-storage.sh touchid    in a virtual computer: switch the way a person
+#                                        does. Does Touch ID's service start then?
 #     sudo try/neo-storage.sh look       no virtual computer: which files does
 #                                        ostree complain about, and what label do
 #                                        Touch ID's helpers have?
@@ -174,8 +176,7 @@ UNIT
     printf '[Manager]\nDefaultTimeoutStartSec=20min\n' > "${DEPLOYED}/etc/systemd/user.conf.d/slow.conf"
     chmod -R a+rX "${DEPLOYED}/etc/systemd/user.conf.d"
     show_start
-    say "Every file, before the cleanup"
-    write_down before
+    if [ "$1" != touchid ]; then say "Every file, before the cleanup"; write_down before; fi
     close_disk
     losetup -d "${LOOP}"
     LOOP=""
@@ -198,6 +199,7 @@ UNIT
         exit 1
     fi
 
+    if [ "$1" = touchid ]; then touchid_labels; return; fi
     say "Every file, after the cleanup"
     LOOP="$(losetup --find --show --partscan "${DISK}")"
     udevadm settle
@@ -227,6 +229,25 @@ UNIT
     if grep -aq 'REHEARSAL FAIL' "${WORK}"/console-*.txt; then exit 1; fi
     if [ "${bad}" -ne 0 ]; then echo "FAIL: something is not the same" >&2; exit 1; fi
     echo "Every file is the same as before."
+}
+
+touchid_labels() {
+    say "Touch ID's helpers on the disk, read from here"
+    LOOP="$(losetup --find --show --partscan "${DISK}")"
+    udevadm settle
+    mount -o subvol=root "${LOOP}p3" "${MNT}"
+    mkdir -p "${WORK}/picture"
+    local deployed
+    for deployed in "${MNT}"/ostree/deploy/default/deploy/*.0; do
+        echo "${deployed##*/}: $(grep ^PRETTY_NAME "${deployed}/usr/lib/os-release")"
+        getfattr -n security.selinux --absolute-names "${deployed}"/usr/libexec/aurora-{touchid-rearm,sep-load} 2>&1 | grep selinux || true
+        if mount -t erofs -o loop,ro "${deployed}/.ostree.cfs" "${WORK}/picture"; then
+            (cd "${WORK}/picture" && getfattr -d -m - usr/libexec/aurora-{touchid-rearm,sep-load} 2>&1 | cut -c1-200) || true
+            umount "${WORK}/picture"
+        fi
+    done
+    if grep -aq 'aurora-touchid-boot.service loaded failed' "${WORK}"/console-*.txt; then echo "Touch ID's service still fails"; exit 1; fi
+    echo "Touch ID's service didn't fail."
 }
 
 look() {

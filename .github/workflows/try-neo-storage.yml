@@ -1,18 +1,18 @@
 name: Try the Neo's storage
 on:
   push:
-    branches: ['try/neo-storage-5']
+    branches: ['try/neo-storage-6']
 permissions:
   contents: read
 concurrency:
-  group: try-neo-storage-5
+  group: try-neo-storage-6
   cancel-in-progress: true
 jobs:
   start:
     strategy:
       fail-fast: false
       matrix:
-        what: [files, look]
+        what: [touchid]
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 300
     steps:
