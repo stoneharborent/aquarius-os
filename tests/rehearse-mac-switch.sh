@@ -119,13 +119,16 @@ mkdir -p "${DEPLOYED}/etc/systemd/system/graphical.target.wants"
 ln -s ../aquarius-rehearsal.service "${DEPLOYED}/etc/systemd/system/graphical.target.wants/"
 # Nobody is there to type a password. AquariusOS takes an automatic login away at
 # every start (aquarius-login-mode), so this puts it back, just before GDM reads it.
+cat > "${VAR}/rehearsal/login.sh" << 'INSIDE'
+sed -i -e '/^AutomaticLogin/d' -e '/^\[daemon\]/a AutomaticLoginEnable=True\nAutomaticLogin=tester' /etc/gdm/custom.conf
+INSIDE
 cat > "${DEPLOYED}/etc/systemd/system/rehearsal-login.service" << 'UNIT'
 [Unit]
 After=aquarius-login-mode.service
 Before=display-manager.service
 [Service]
 Type=oneshot
-ExecStart=/usr/bin/sed -i -e '/^AutomaticLogin/d' -e '/^\[daemon\]/a AutomaticLoginEnable=True\nAutomaticLogin=tester' /etc/gdm/custom.conf
+ExecStart=/usr/bin/bash /var/rehearsal/login.sh
 UNIT
 ln -s ../rehearsal-login.service "${DEPLOYED}/etc/systemd/system/graphical.target.wants/"
 # Everything is imitated here, the graphics too. GNOME gives up after a minute and a half.
