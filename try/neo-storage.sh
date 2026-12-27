@@ -2,13 +2,13 @@
 # ==============================================================================
 # TRY: what fills the MacBook Neo's disk, and what can go?
 # ==============================================================================
-# Only for the branch try/neo-storage-3, not for merging. It makes the Neo's disk
+# Only for the branch try/neo-storage-4, not for merging. It makes the Neo's disk
 # again from the same downloads, in the order it happened there: Aurora's Fedora,
 # podman's download, the conversion, the switch to MiracleOS.
 #
-#     sudo try/neo-storage.sh measure    how much does each part take?
-#     sudo try/neo-storage.sh start      clear it in a virtual computer. Does
-#                                        everything still start, and go back?
+#     sudo try/neo-storage.sh files      clear it in a virtual computer. Is every
+#                                        file still the same afterwards?
+#     sudo try/neo-storage.sh touchid    why does Touch ID's service fail there?
 # ==============================================================================
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -109,25 +109,6 @@ fetch_miracle() {
     inside bootc internals ostree-ext container image pull /target/ostree/repo ostree-unverified-image:oci:/new | tail -n 2
 }
 
-measure() {
-    local objects="${MNT}/ostree/repo/objects"
-    say "The Neo switches to MiracleOS"
-    fetch_miracle
-    room "+ MiracleOS (THE NEO TODAY, without its apps)"
-    takes "both systems, all their layers" "${objects}"
-
-    # The same commands as in aquarius-mac-tidy.
-    say "Everything squeezed afterwards"
-    time (find "${objects}" -type f -inum +0 -print0 | xargs -0 -r btrfs filesystem defragment -czstd)
-    room "both systems squeezed"
-    takes "both systems, all their layers" "${objects}"
-
-    say "The old Fedora and podman's copy cleared"
-    umount -R "${STORE}"
-    time rm -rf "${MNT:?}/usr" "${MNT:?}/opt" "${MNT:?}/var"
-    room "what stays"
-}
-
 start() {
     say "The Neo switches to MiracleOS"
     fetch_miracle
@@ -137,14 +118,15 @@ start() {
     DEPLOYED="$(find "${MNT}/ostree/deploy/default/deploy" -mindepth 1 -maxdepth 1 -type d -name '*.0')"
     VAR="${MNT}/ostree/deploy/default/var"
     mkdir -p "${VAR}/rehearsal"
-    cp -R "${WORK}/new" mac_files/system/usr/libexec/aquarius-mac-tidy try/inside.sh "${VAR}/rehearsal/"
+    cp -R "${WORK}/new" mac_files/system/usr/libexec/aquarius-mac-tidy "try/$1.sh" "${VAR}/rehearsal/"
 
+    mv "${VAR}/rehearsal/$1.sh" "${VAR}/rehearsal/run.sh"
     cat > "${DEPLOYED}/etc/systemd/system/aquarius-rehearsal.service" << 'UNIT'
 [Unit]
 After=multi-user.target gdm.service NetworkManager.service
 [Service]
 Type=oneshot
-ExecStart=/usr/bin/bash /var/rehearsal/inside.sh
+ExecStart=/usr/bin/bash /var/rehearsal/run.sh
 StandardOutput=tty
 StandardError=tty
 TTYPath=/dev/ttyAMA0
@@ -200,6 +182,8 @@ UNIT
     local system
     system="$(find "${MNT}/ostree/deploy/default/deploy" -mindepth 1 -maxdepth 1 -type d -name '*.0' | head -n 1)"
     mount --bind "${MNT}" "${system}/sysroot"
+    mount -t proc proc "${system}/proc"
+    mount --rbind /dev "${system}/dev"
     chroot "${system}" ostree fsck --quiet --repo=/sysroot/ostree/repo
     btrfs scrub start -B "${MNT}"
     if grep -aq 'REHEARSAL FAIL' "${WORK}"/console-*.txt; then exit 1; fi
@@ -207,4 +191,4 @@ UNIT
 }
 
 fedora_disk
-"$1"
+start "$1"

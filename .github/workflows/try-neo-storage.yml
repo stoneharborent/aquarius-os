@@ -1,14 +1,18 @@
 name: Try the Neo's storage
 on:
   push:
-    branches: ['try/neo-storage-3']
+    branches: ['try/neo-storage-4']
 permissions:
   contents: read
 concurrency:
-  group: try-neo-storage-3
+  group: try-neo-storage-4
   cancel-in-progress: true
 jobs:
   start:
+    strategy:
+      fail-fast: false
+      matrix:
+        what: [files, touchid]
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 300
     steps:
@@ -44,4 +48,4 @@ jobs:
             make -j"$(nproc)" > /dev/null; make install > /dev/null
           fi
       - name: Rehearse
-        run: sudo env "PATH=${HOME}/qemu/bin:${PATH}" ./try/neo-storage.sh start
+        run: sudo env "PATH=${HOME}/qemu/bin:${PATH}" ./try/neo-storage.sh ${{ matrix.what }}
