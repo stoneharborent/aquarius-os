@@ -3,9 +3,9 @@
 Started 2026-12-23. This is about Macs with Apple's own chips (M1 and later, and
 the MacBook Neo). Older Intel Macs are ordinary PCs to AquariusOS.
 
-> **Not ready to install.** The Mac image is built and checked by GitHub, and
-> has started in a virtual computer, but never on a real Mac. The test version
-> is for the bench MacBook Neo only.
+> **For testing only.** The Mac image has run on one real Mac since 25 December
+> 2026, the bench MacBook Neo: Wi-Fi, sound, trackpad and lid all work there. An
+> update has never been tried on it yet.
 
 ## The short version
 
@@ -259,6 +259,53 @@ by itself, without looking at the start-up file. To update:
    ```
 
 3. Restart, unless it says **DO NOT RESTART YET**.
+
+## The MiracleOS desktop, a second choice at the login screen
+
+The Mac image has two desktops. The gear at the login screen, under the password,
+offers **GNOME** and **MiracleOS**. GNOME stays the one that starts until somebody
+picks the other.
+
+- MiracleOS is our own desktop, from the repository
+  [aquarius-shell](https://github.com/stoneharborent/aquarius-shell). GNOME's
+  engine still runs underneath, and draws nothing itself.
+- The two keep their settings apart. MiracleOS starts with what you set in GNOME,
+  and what you change in MiracleOS stays there.
+- If our desktop falls, it starts again by itself. After five falls in a minute it
+  asks whether to try again or to log out, and then you can pick GNOME.
+- Which version is in the image: `AQUARIUS_SHELL_COMMIT` at the top of
+  `Containerfile.mac`. What goes where: `session/miracleos/install.sh` over there.
+
+### The test version
+
+Until it is ready, it is published under a tag of its own, `:miracle-testing`, from
+the branch `feat/f45-mac-miracle-desktop`. A Mac only gets it when somebody
+switches to it by hand:
+
+1. Keep today's version, so that you can always go back to it:
+
+   ```
+   sudo ostree admin pin 0
+   ```
+
+2. Switch. It downloads about 10 GB and restarts nothing:
+
+   ```
+   sudo bootc switch ghcr.io/stoneharborent/aquarius-os-mac:miracle-testing
+   ```
+
+3. Check the start-up file, as with every update, and restart unless it says
+   **DO NOT RESTART YET**:
+
+   ```
+   sudo /usr/libexec/aquarius-boot-map
+   ```
+
+To go back, `sudo bootc rollback` and restart. That brings back the whole system as
+it was. Files in your home folder stay as they are now.
+
+`tests/rehearse-mac-switch.sh` does all of this on a pretend disk before anything is
+published, both ways.
 
 ## From Aurora's Fedora to AquariusOS
 
