@@ -52,7 +52,7 @@ soon() {            # soon SECONDS COMMAND...  until it works
     local until=$((SECONDS + $1)); shift
     until "$@"; do if [ "${SECONDS}" -gt "${until}" ]; then return 1; fi; sleep 5; done
 }
-me() { runuser -u tester -- env XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus "$@"; }
+me() { runuser -u tester -- env XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus WAYLAND_DISPLAY=wayland-0 "$@"; }
 picture() { echo "REHEARSAL PICTURE $1"; sleep 20; }
 status() { me miracleos-desktop status | grep -q '"project"'; }
 sound() {
@@ -71,7 +71,7 @@ step="$(cat step 2> /dev/null || echo 1)"
 echo $((step + 1)) > step
 echo "REHEARSAL STEP ${step}: $(grep ^PRETTY_NAME /etc/os-release), kernel $(uname -r)"
 case "${step}" in
-1)  running > old
+1)  running > was
     t "GNOME starts, as today"              soon 900 me systemctl --user is-active org.gnome.Shell@user.service
     sleep 60; picture 1-before
     sound
@@ -85,8 +85,8 @@ case "${step}" in
     systemctl stop accounts-daemon
     printf '[User]\nSession=miracleos\nSystemAccount=false\n' > /var/lib/AccountsService/users/tester
     systemctl reboot ;;
-2)  running > new
-    t "it is another system"                sh -c '! cmp -s old new'
+2)  running > now
+    t "it is another system"                sh -c '! cmp -s was now'
     t "MiracleOS starts"                    soon 1200 me systemctl --user is-active miracleos-desktop.service
     t "the desktop answers"                 soon 600 status
     t "on top of GNOME's engine"            me systemctl --user is-active org.gnome.Shell@aquarius.service
@@ -98,7 +98,7 @@ case "${step}" in
     t "it goes back"                        bootc rollback
     systemctl reboot ;;
 3)  running > back
-    t "it is the system from before"        cmp old back
+    t "it is the system from before"        cmp was back
     t "it lets the person in, with GNOME"   soon 900 me systemctl --user is-active org.gnome.Shell@user.service
     sleep 60; picture 3-back
     sound
@@ -119,6 +119,8 @@ TTYPath=/dev/ttyAMA0
 UNIT
 mkdir -p "${DEPLOYED}/etc/systemd/system/graphical.target.wants"
 ln -s ../aquarius-rehearsal.service "${DEPLOYED}/etc/systemd/system/graphical.target.wants/"
+# The login prompt on that line would hang up on everybody who writes to it.
+ln -s /dev/null "${DEPLOYED}/etc/systemd/system/serial-getty@ttyAMA0.service"
 # Nobody is there to type a password. AquariusOS takes an automatic login away at
 # every start (aquarius-login-mode), so this puts it back, just before GDM reads it.
 cat > "${VAR}/rehearsal/login.sh" << 'INSIDE'
@@ -179,6 +181,7 @@ PY
 }
 photographer &
 CAMERA=$!
+export BOOT_TIMEOUT=5400           # the first start takes most of an hour
 for start in 1 2 3; do
     echo "-- start ${start}, $(date -u +%H:%M)"
     start_vm "${WORK}/console-${start}.txt"

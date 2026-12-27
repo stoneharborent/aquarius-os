@@ -149,7 +149,7 @@ jobs:
     needs: speech-model
     name: Build and check (Mac)
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 270
+    timeout-minutes: 330
     # Where this branch may publish. Empty means nowhere.
     env:
       PUBLISH_TAG: ${{ github.ref == 'refs/heads/fedora-45' && '45-testing' || github.ref == 'refs/heads/feat/f45-mac-miracle-desktop' && 'miracle-testing' || '' }}
@@ -292,7 +292,7 @@ jobs:
 
       # From what the Macs run today to this image, and back again.
       - name: Rehearse switching to this image, and going back
-        timeout-minutes: 90
+        timeout-minutes: 150
         run: |
           set -euo pipefail
           sudo env "PATH=${HOME}/qemu/bin:${PATH}" ./tests/rehearse-mac-switch.sh \
