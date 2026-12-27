@@ -24,6 +24,9 @@ say "Cleaning up"
 # Throw away the downloaded packages and the catalogue.
 aq_dnf clean all || true
 
+# Left by 11-mac-hardware.sh when a Mac is built from an older day of Aurora's.
+rm -rf /usr/share/aquarius-aurora-snapshot /etc/dnf/repos.override.d/99-aquarius-snapshot.repo
+
 # ------------------------------------------------------------------------------
 # Exactly one kernel
 # ------------------------------------------------------------------------------
