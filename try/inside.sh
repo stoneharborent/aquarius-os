@@ -75,6 +75,9 @@ case "${step}" in
     miracle
     sound
     room "next start"
+    SECONDS=0
+    bash aquarius-mac-tidy --yes 2>&1 | log
+    echo "took ${SECONDS} seconds" | log
     t "it goes back"                        bootc rollback
     systemctl reboot ;;
 4)  running > back

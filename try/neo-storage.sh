@@ -2,7 +2,7 @@
 # ==============================================================================
 # TRY: what fills the MacBook Neo's disk, and what can go?
 # ==============================================================================
-# Only for the branch try/neo-storage, not for merging. It makes the Neo's disk
+# Only for the branch try/neo-storage-2, not for merging. It makes the Neo's disk
 # again from the same downloads, in the order it happened there: Aurora's Fedora,
 # podman's download, the conversion, the switch to MiracleOS.
 #
@@ -106,42 +106,21 @@ inside() { podman run --rm --privileged --security-opt label=type:unconfined_t -
 # Puts MiracleOS among the systems on the disk, as `bootc switch` does.
 fetch_miracle() {
     if [ ! -e "${WORK}/new" ]; then skopeo copy --quiet --preserve-digests "docker://${MIRACLE}" "oci:${WORK}/new"; fi
-    inside bootc internals ostree-ext container image pull /target/ostree/repo ostree-unverified-image:oci:/new | tail -n 2 | tee "${WORK}/said"
-    COMMIT="$(awk '/^Wrote:/ { print $NF }' "${WORK}/said")"
+    inside bootc internals ostree-ext container image pull /target/ostree/repo ostree-unverified-image:oci:/new | tail -n 2
 }
 
 measure() {
-    local repo="${MNT}/ostree/repo"
-    takes "Fedora" "${MNT}/usr" "${MNT}/etc" "${MNT}/var/cache" "${MNT}/var/log"
-    takes "podman's copy" "${MNT}${STORE}/storage"
-    takes "AquariusOS, all its layers" "${repo}/objects"
-    takes "AquariusOS, what is really used" "${MNT}"/ostree/deploy/default/deploy/*.0
-
+    local objects="${MNT}/ostree/repo/objects"
     say "The Neo switches to MiracleOS"
     fetch_miracle
     room "+ MiracleOS (THE NEO TODAY, without its apps)"
-    takes "both systems, all their layers" "${repo}/objects"
-    inside ostree checkout --repo=/target/ostree/repo -H "${COMMIT}" /target/ostree/look
-    takes "MiracleOS, what is really used" "${MNT}/ostree/look"
-    takes "both, what is really used" "${MNT}/ostree/look" "${MNT}"/ostree/deploy/default/deploy/*.0
+    takes "both systems, all their layers" "${objects}"
 
-    say "What MiracleOS is made of (unpacked)"
-    du -x --si -d 4 "${MNT}/ostree/look/usr" 2> /dev/null | sort -rh | head -n 45 | sed "s|${MNT}/ostree/look||"
-    inside bash -c 'rpm -qa --root=/target/ostree/look --queryformat "%{SIZE} %{NAME}\n" | sort -rn | head -n 45' | awk '{ printf "%7.0f MB  %s\n", $1 / 1e6, $2 }'
-    rm -rf "${MNT:?}/ostree/look"
-
-    say "If the next version arrives with the folder marked"
-    inside bootc internals ostree-ext container image remove --repo /target/ostree/repo oci:/new | tail -n 2
-    inside ostree prune --repo=/target/ostree/repo --refs-only | tail -n 3
-    room "without MiracleOS again"
-    btrfs property set "${repo}/tmp" compression zstd
-    fetch_miracle
-    room "+ MiracleOS, squeezed as it arrives"
-
+    # The same commands as in aquarius-mac-tidy.
     say "Everything squeezed afterwards"
-    time btrfs filesystem defragment -r -czstd "${repo}/objects"
-    room "all systems squeezed"
-    takes "both systems, all their layers" "${repo}/objects"
+    time (find "${objects}" -type f -inum +0 -print0 | xargs -0 -r btrfs filesystem defragment -czstd)
+    room "both systems squeezed"
+    takes "both systems, all their layers" "${objects}"
 
     say "The old Fedora and podman's copy cleared"
     umount -R "${STORE}"

@@ -1,11 +1,11 @@
 name: Try the Neo's storage
 on:
   push:
-    branches: ['try/neo-storage']
+    branches: ['try/neo-storage-2']
 permissions:
   contents: read
 concurrency:
-  group: try-neo-storage
+  group: try-neo-storage-2
   cancel-in-progress: true
 jobs:
   measure:
