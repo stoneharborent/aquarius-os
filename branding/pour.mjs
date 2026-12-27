@@ -8,31 +8,30 @@
 //
 // Two stories, and this file draws both:
 //
-//   THE POUR (starting up).  AquariusOS is named after Aquarius, the
-//     water-bearer. So the "A" is POURED. A thin stream falls from above the
-//     screen into the point at the top of the A; both legs then run downward
-//     from that point like water in two channels; the wave that crosses the A
-//     spills out from left to right; and the word "AquariusOS" fades in
-//     underneath. Two and a bit seconds, and then it stops and holds still
-//     until the login screen takes over.
+//   THE ARRIVAL (starting up).  The MiracleOS mark is a star in two halves, one
+//     ice and one in the accent color. It comes from an Akan proverb, "God, there
+//     is something in the heavens; please let it be delivered into my hands."
+//     So something appears: a point of light in the middle of the dark. The two
+//     halves shoot out of it, the ice one to the left and the accent one to the
+//     right, and they open into the star. The word "MiracleOS" fades in
+//     underneath. Two and a bit seconds, and then it stops and holds still until
+//     the login screen takes over.
 //
-//   THE WIND (shutting down).  The opposite. The word fades out first, then the
-//     wind takes the mark apart — the left leg wears away from its foot upward,
-//     the right leg from the point downward, the wave last — and each stroke
-//     breaks into drops that stream off to the right and fade. Just under two
-//     seconds, and then the screen is dark.
+//   THE RETURN (shutting down).  The opposite. The word fades out first, then the
+//     star collapses back into the point of light it came from, faster and faster,
+//     and is gone. Just under two seconds, and then the screen is dark.
 //
 // ------------------------------------------------------------------------------
 // HOW A "FRAME" WORKS
 // ------------------------------------------------------------------------------
 // A moving picture is a stack of still pictures shown quickly one after
 // another. Each still picture is a FRAME. Ours run at 30 frames per second, so
-// the 2.2-second pour is 66 frames and the 1.9-second wind is 57.
+// the 2.2-second arrival is 66 frames and the 1.9-second return is 57.
 //
 // The two functions below — `bootFrame` and `shutFrame` — each take a moment in
 // time, written as a number from 0 (the very start) to 1 (the very end), and
 // hand back the drawing for that one moment. Ask for 66 moments spread evenly
-// between 0 and 1 and you have the pour.
+// between 0 and 1 and you have the arrival.
 //
 // Nothing here draws to the screen and nothing here writes a file. These are
 // drawings in a text format called SVG. Turning them into the picture files the
@@ -42,7 +41,7 @@
 // ------------------------------------------------------------------------------
 // WHY THE WORD IS A SHAPE AND NOT TEXT
 // ------------------------------------------------------------------------------
-// "AquariusOS" is set in Sora. If it were left as text, whatever program draws
+// "MiracleOS" is set in Sora. If it were left as text, whatever program draws
 // these pictures would have to have Sora installed, and the day it does not the
 // word silently comes out in some other typeface.
 //
@@ -67,36 +66,42 @@ import { join } from 'node:path';
 import { outlineText } from './icons/outline.mjs';
 
 // ------------------------------------------------------------------------------
-// The colours — Midnight, from branding/tokens.md
+// The colours — the ground is black and the word is Midnight, from branding/tokens.md;
+// the two halves are the mark's own, from branding/logo-midnight.svg
 // ------------------------------------------------------------------------------
 // The boot screen is a dark screen, so it uses the Midnight half of the palette,
 // the same one the desktop shows in dark mode. Never pick one of these by eye:
 // copy it out of tokens.md.
 export const M = {
-  bg: '#0B1220',        // the ground the boot screen is painted on
-  accent: '#00BFFF',    // aquariusBlue — the water
-  indigo: '#9B82FF',    // the far end of the A's gradient
-  gold: '#E6B947',      // the near end of the wave's gradient
+  bg: '#000000',        // the ground the boot screen is painted on: pure black,
+                        // like the screen before it (see tokens.md)
+  ice: ['#F4FBFE', '#8FC0D6'],     // the left half, top to bottom
+  accent: ['#69D9CA', '#04897C'],  // the right half, top to bottom: the accent
+                                   // colour (#19B5A5), lighter and deeper
   ink: '#DCE9F4',       // the word "MiracleOS"
 };
 
 // ------------------------------------------------------------------------------
 // The shapes, and how long each part of the animation lasts
 // ------------------------------------------------------------------------------
-// These are the SAME numbers as branding/logo-midnight.svg — the mark as it is
-// drawn everywhere else — with one difference: the A is written as two separate
-// strokes that both START at the point on top, so that both legs can be drawn
-// downward at the same time, like water running down two channels. Drawn as one
-// continuous line it would have to fill from one foot, up, and down again.
-const STROKE = 'stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"';
-const LEG_L = 'M32 12L14 54';     // the point, down to the left foot
-const LEG_R = 'M32 12L50 54';     // the point, down to the right foot
-const LEG_LENGTH = 45.7;          // how long one leg is: √(18² + 42²)
-const WAVE = 'M20 40q6-6 12 0t12 0';
-const WAVE_LENGTH = 27.2;
+// These are the SAME numbers as branding/logo-midnight.svg, the mark as it is
+// drawn everywhere else, on a grid of 100. Half a star is a ray up, an arm out to
+// the side and a ray down, with two hollow curves between them.
+const CX = 50;          // the middle, left to right
+const GAP = 3.4;        // the space between the halves
+const ARM = 50;         // how far down the arms sit
+const RAY = 46;         // how far a ray goes up, and down, from there
+const REACH = 35;       // how far an arm reaches
+const HOLLOW = .2;      // how hollow the curves are
+const FLAT = 2.6;       // how tall half of the shooting line is
+const SHOT = 50;        // how far a half shoots before it settles back to REACH
+
+// The mark is drawn on a grid of 100, and the frame is 64 wide. This shrinks the
+// mark and sets it down where the word underneath expects it.
+const PLACE = 'translate(4 7) scale(.56)';
 
 // How many frames each animation is, and how fast they are played back. 2.2
-// seconds of pour and 1.9 seconds of wind, both at 30 pictures a second.
+// seconds of arrival and 1.9 seconds of return, both at 30 pictures a second.
 export const FPS = 30;
 export const BOOT_FRAMES = 66;    // 2.2 s
 export const WIND_FRAMES = 57;    // 1.9 s
@@ -147,127 +152,76 @@ const word = (opacity) =>
 // `id` has to be different in every frame. Two drawings on one page that both
 // call their gradient "a" would end up sharing one gradient, and we do put many
 // frames on one page while checking them.
-const defs = (id, streamTop) => `<defs>
-    <linearGradient id="a${id}" x1="14" y1="54" x2="50" y2="12" gradientUnits="userSpaceOnUse"><stop stop-color="${M.accent}"/><stop offset="1" stop-color="${M.indigo}"/></linearGradient>
-    <linearGradient id="w${id}" x1="20" y1="40" x2="44" y2="40" gradientUnits="userSpaceOnUse"><stop stop-color="${M.gold}"/><stop offset="1" stop-color="${M.accent}"/></linearGradient>
-    <linearGradient id="s${id}" x1="32" y1="${streamTop}" x2="32" y2="12" gradientUnits="userSpaceOnUse"><stop stop-color="${M.indigo}" stop-opacity="0"/><stop offset=".6" stop-color="${M.indigo}"/><stop offset="1" stop-color="${M.accent}"/></linearGradient>
-    <filter id="g${id}" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="3"/></filter>
+const defs = (id) => `<defs>
+    <linearGradient id="a${id}" x1="30" y1="8" x2="66" y2="94" gradientUnits="userSpaceOnUse"><stop stop-color="${M.ice[0]}"/><stop offset="1" stop-color="${M.ice[1]}"/></linearGradient>
+    <linearGradient id="b${id}" x1="42" y1="20" x2="60" y2="82" gradientUnits="userSpaceOnUse"><stop stop-color="${M.accent[0]}"/><stop offset="1" stop-color="${M.accent[1]}"/></linearGradient>
+    <filter id="g${id}" x="-60" y="-40" width="220" height="180" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="5"/></filter>
   </defs>`;
+
+// One half. `side` is -1 for the left one and 1 for the right one. `tall` is how
+// far the rays go up and down from the arms, `reach` how far the arm goes out.
+// Those two are all the animation moves: a line of light is only a very wide and
+// very flat star, so the one becomes the other without a cut. The space between
+// the halves grows with them, so that they come out of one single point.
+const half = (side, tall, reach, paint) => {
+  const gap = GAP * clamp(reach / REACH);
+  const x = (v) => (CX + side * (gap / 2 + v)).toFixed(2);
+  const y = (v) => (ARM + v).toFixed(2);
+  const a = reach * HOLLOW;
+  const b = tall * HOLLOW;
+  return `<path d="M${x(0)} ${y(-tall)}C${x(a)} ${y(-2 * b)} ${x(2 * a)} ${y(-b)} ${x(reach)} ${y(0)}`
+    + `C${x(2 * a)} ${y(b)} ${x(a)} ${y(2 * b)} ${x(0)} ${y(tall)}Z" fill="${paint}"/>`;
+};
+
+const star = (id, tall, reach) => (reach < 0.2 ? ''
+  : half(-1, tall, reach, `url(#a${id})`) + half(1, tall, reach, `url(#b${id})`));
+
+const mix = (from, to, k) => from + (to - from) * k;
 
 const open = (size) =>
   `<svg width="${size}" height="${Math.round(size * 1.35)}" viewBox="0 -16 64 102" xmlns="http://www.w3.org/2000/svg" style="overflow:visible">`;
 
-// ==============================================================================
-// THE POUR — one frame of it
-// ==============================================================================
-// `t` is the moment, 0 at the start and 1 at the end. What happens when:
-//
-//   0.00 – 0.15   the stream falls from above the screen into the point
-//   0.15 – 0.60   both legs run downward from the point
-//   0.45 – 0.65   the stream thins away, its job done
-//   0.55 – 0.80   the wave spills out from left to right
-//   0.70 – 1.00   the word fades in underneath
-//
-// Those overlap on purpose. A sequence where each part waits politely for the
-// last one to finish reads as a list of events; one where they overlap reads as
-// a single movement.
+const picture = (size, id, glow, drawn, wordNow) => `${open(size)}
+  ${defs(id)}
+  <g transform="${PLACE}">
+  <g filter="url(#g${id})" opacity="${glow.toFixed(2)}">${drawn}</g>
+  ${drawn}
+  </g>
+  ${wordNow}
+</svg>`;
+
+// ------------------------------------------------------------------------------
+// The arrival: one moment of starting up
+// ------------------------------------------------------------------------------
+// The halves shoot out in the first quarter: very fast at first, braking hard, and
+// a little too far. While they come back to their place the rays open.
 export function bootFrame(size = FRAME_W, t = 1, { showWord = true } = {}) {
   const id = 'b' + Math.round(t * 1000) + '-' + size;
-
-  const stream = clamp(t / 0.15);           // how far down the stream has fallen
-  const streamGone = clamp((t - 0.45) / 0.2); // and how far through thinning away it is
-  const legs = ease(clamp((t - 0.15) / 0.45));
-  const wave = ease(clamp((t - 0.55) / 0.25));
-  const wordIn = clamp((t - 0.7) / 0.3);
-
-  // The stream starts 14 units above the top of the mark and ends at the point.
-  const streamTop = -14;
-  const streamY = streamTop + (12 - streamTop) * stream;
-
-  // A single drop, running just ahead of the stream, so the water reads as
-  // falling rather than as a line growing.
-  const drop = stream > 0.2 && streamGone < 1
-    ? `<circle cx="32" cy="${(streamY - 6).toFixed(1)}" r="1.6" fill="${M.accent}"/>`
-    : '';
-
-  return `${open(size)}
-  ${defs(id, streamTop)}
-  <g filter="url(#g${id})" opacity="${(0.3 * legs).toFixed(2)}"><path d="${LEG_L}" stroke="${M.accent}" ${STROKE}/><path d="${LEG_R}" stroke="${M.accent}" ${STROKE}/><path d="${WAVE}" stroke="${M.gold}" ${STROKE} opacity="${wave}"/></g>
-  <path d="M32 ${streamTop}L32 ${streamY.toFixed(1)}" stroke="url(#s${id})" stroke-width="${(3.2 * (1 - streamGone) + 0.01).toFixed(2)}" stroke-linecap="round" fill="none" opacity="${(1 - streamGone).toFixed(2)}"/>
-  ${drop}
-  <path d="${LEG_L}" stroke="url(#a${id})" ${STROKE} stroke-dasharray="${LEG_LENGTH} ${LEG_LENGTH * 2}" stroke-dashoffset="${(LEG_LENGTH * (1 - legs)).toFixed(2)}"/>
-  <path d="${LEG_R}" stroke="url(#a${id})" ${STROKE} stroke-dasharray="${LEG_LENGTH} ${LEG_LENGTH * 2}" stroke-dashoffset="${(LEG_LENGTH * (1 - legs)).toFixed(2)}"/>
-  ${legs > 0.02 ? `<circle cx="32" cy="12" r="2.5" fill="${M.indigo}"/>` : ''}
-  <path d="${WAVE}" stroke="url(#w${id})" ${STROKE} stroke-dasharray="${WAVE_LENGTH} ${WAVE_LENGTH * 2}" stroke-dashoffset="${(WAVE_LENGTH * (1 - wave)).toFixed(2)}"/>
-  ${showWord ? word(wordIn) : ''}
-</svg>`;
+  const shooting = 1 - Math.pow(1 - clamp((t - 0.03) / 0.24), 4);
+  const settling = ease(clamp((t - 0.17) / 0.36));
+  const opening = 1 - Math.pow(1 - clamp((t - 0.13) / 0.46), 3);
+  const drawn = star(id, mix(FLAT, RAY, opening), mix(SHOT * shooting, REACH, settling));
+  const glow = mix(0.75, 0.22, opening);
+  return picture(size, id, glow, drawn, showWord ? word(clamp((t - 0.7) / 0.3)) : '');
 }
 
-// ==============================================================================
-// THE WIND — one frame of it
-// ==============================================================================
-// The wind comes from the left. What happens when:
-//
-//   0.00 – 0.25   the word fades out
-//   0.10 – 0.60   the left leg wears away, from its foot up toward the point
-//   0.25 – 0.75   the right leg wears away, from the point down to its foot
-//   0.45 – 0.90   the wave goes last
-//
-// and as each part of a stroke disappears, a drop is released from that exact
-// spot, streams off to the right, drifts a little, and fades. The drops are what
-// make it read as "blown away" rather than "erased".
+// ------------------------------------------------------------------------------
+// The return: one moment of shutting down
+// ------------------------------------------------------------------------------
 export function shutFrame(size = FRAME_W, t = 0, { showWord = true } = {}) {
   const id = 's' + Math.round(t * 1000) + '-' + size;
-
-  const wordOut = 1 - clamp(t / 0.25);
-  const erodeL = ease(clamp((t - 0.1) / 0.5));
-  const erodeR = ease(clamp((t - 0.25) / 0.5));
-  const erodeW = ease(clamp((t - 0.45) / 0.45));
-
-  // How far right a drop has travelled, given how long ago it was released.
-  const drift = (age) => age * 38;
-  // A point on one leg. `k` is 0 at the point on top and 1 at the foot.
-  const legPoint = (k, left) => ({ x: 32 + (left ? -1 : 1) * 18 * k, y: 12 + 42 * k });
-
-  const drops = [];
-  const release = (count, at, over, place, gold) => {
-    for (let i = 0; i < count; i++) {
-      const k = i / (count - 1);
-      const age = clamp((t - at(k)) / over);
-      if (age > 0 && age < 1) drops.push({ ...place(k, i, age), a: 1 - age, gold });
-    }
-  };
-  // The left leg's drops: released foot-first, as the wind reaches them.
-  release(7, (k) => k * 0.5 + 0.1, 0.5, (k, i, age) => {
-    const p = legPoint(1 - k, true);
-    return { x: p.x + drift(age), y: p.y - 6 * age + (i % 2 ? 2 : -2) * age, r: 1.4 - 0.6 * age };
-  }, false);
-  // The right leg's, a third of a second later.
-  release(7, (k) => k * 0.5 + 0.25, 0.5, (k, i, age) => {
-    const p = legPoint(1 - k, false);
-    return { x: p.x + drift(age), y: p.y - 6 * age + (i % 2 ? -2 : 2) * age, r: 1.4 - 0.6 * age };
-  }, false);
-  // And the wave's, last of all, in the wave's own gold.
-  release(6, (k) => k * 0.45 + 0.45, 0.45, (k, i, age) => ({
-    x: 20 + 24 * k + drift(age), y: 40 - 4 * age, r: 1.3 - 0.5 * age,
-  }), true);
-
-  return `${open(size)}
-  ${defs(id, -14)}
-  <g filter="url(#g${id})" opacity="${(0.3 * (1 - erodeW)).toFixed(2)}"><path d="${LEG_L}" stroke="${M.accent}" ${STROKE}/><path d="${LEG_R}" stroke="${M.accent}" ${STROKE}/></g>
-  <path d="M14 54L32 12" stroke="url(#a${id})" ${STROKE} stroke-dasharray="${LEG_LENGTH} ${LEG_LENGTH * 2}" stroke-dashoffset="${(-LEG_LENGTH * erodeL).toFixed(2)}"/>
-  <path d="${LEG_R}" stroke="url(#a${id})" ${STROKE} stroke-dasharray="${LEG_LENGTH} ${LEG_LENGTH * 2}" stroke-dashoffset="${(-LEG_LENGTH * erodeR).toFixed(2)}"/>
-  <path d="${WAVE}" stroke="url(#w${id})" ${STROKE} stroke-dasharray="${WAVE_LENGTH} ${WAVE_LENGTH * 2}" stroke-dashoffset="${(-WAVE_LENGTH * erodeW).toFixed(2)}"/>
-  ${drops.map((p) => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${p.r.toFixed(2)}" fill="${p.gold ? M.gold : M.accent}" opacity="${p.a.toFixed(2)}"/>`).join('')}
-  ${showWord ? word(wordOut) : ''}
-</svg>`;
+  const closing = Math.pow(clamp((t - 0.14) / 0.56), 1.7);
+  const collapsing = Math.pow(clamp((t - 0.18) / 0.66), 2.4);
+  const drawn = star(id, mix(RAY, 0, closing) + FLAT * closing * (1 - collapsing), mix(REACH, 0, collapsing));
+  const glow = mix(0.22, 0.75, closing);
+  return picture(size, id, glow, drawn, showWord ? word(1 - clamp(t / 0.25)) : '');
 }
 
 // ==============================================================================
 // Writing one page per frame, ready to be photographed
 // ==============================================================================
 // Each page holds one frame and nothing else. The background is left
-// TRANSPARENT on purpose: the boot screen paints its own Midnight ground behind
+// TRANSPARENT on purpose: the boot screen paints its own black ground behind
 // these pictures, so a background baked into them would show up as a rectangle
 // around the mark.
 const page = (svg) => `<!doctype html><meta charset="utf-8">

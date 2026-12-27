@@ -123,6 +123,10 @@ ink, and the accent turned up so it still reads.
 | `success` / `warn` / `danger` | `#5FC9B0` / `#E0A35A` / `#E07B7B` | |
 | `line-gradient` | `linear-gradient(90deg,#00BFFF,#9B82FF)` | |
 
+**The one screen that is not Midnight `bg`:** the startup and shutdown screen is pure
+black, `#000000`. The computer shows black before it, so on black the star appears
+without an edge to be seen. Its words still use the Midnight inks.
+
 ### If you are holding an older name
 
 The retired Starlight palette used different names. They map like this, and nothing new
@@ -228,33 +232,38 @@ Four files live in this folder. All are 64×64 and scale to any size without goi
 | File | Use it when |
 |---|---|
 | `logo.svg` | You want the real mark, in colour, on a light background. **Same drawing as `logo-ice.svg`** — this is just the name the rest of the repo already asks for. |
-| `logo-ice.svg` | The Ice colourway, under its honest name. The "A" runs `aquariusBlue → indigo` (`#2C8FC4 → #6E2BE0`, the `line-gradient`); the wave runs `starred → aquariusBlue` (`#C28B22 → #2C8FC4`). |
-| `logo-midnight.svg` | The Midnight colourway, for a dark background. Same two gradients at their Midnight values: `#00BFFF → #9B82FF` and `#E6B947 → #00BFFF`. |
+| `logo-ice.svg` | The mark for a light background: a dark half (`#4C6A79 → #14212A`) and an accent one (`#019B8D → #066960`). |
+| `logo-midnight.svg` | The mark for a dark background: an ice half (`#F4FBFE → #8FC0D6`) and an accent one (`#69D9CA → #04897C`). |
 | `logo-mono.svg` | You need one flat colour — a taskbar icon, a stamp, a watermark. It is drawn with `currentColor`, meaning **it takes on whatever text colour surrounds it**. |
 
-**Pick by the background, not by the mood.** Ice on anything pale, Midnight on anything
-dark. Never put the Ice mark on a dark panel "because it is the default" — its blue is
-chosen to read against paper and it goes muddy on navy, and the reverse is true too.
+**Pick by the background, not by the mood.** The dark half of the light version vanishes on
+a dark panel, and the ice half of the dark version vanishes on white.
 
-### The apex — one clean point
+### The mark — the star, two lights
 
-**Royce's rule, set 2026-09-06.** The "A" is three straight moves and nothing else:
+**Royce's choice, 2026-12-26.** The MiracleOS mark is a four-pointed star in two halves with a
+band of open space between them. It is our own drawing, made from the idea behind an Akan symbol
+from Ghana, *Nyame biribi wo soro*: "God, there is something in the heavens; please let it be
+delivered into my hands." The star is the something. One half is the light above, the other half
+is yours.
+
+On a 100-wide grid, the gap is 3.4 wide and the two halves are mirror images:
 
 ```
-M14 54 L32 12 L50 54
+M48.3 4 C41.3 31.6 34.3 40.8 13.3 50 C34.3 59.2 41.3 68.4 48.3 96 Z
+M51.7 4 C58.7 31.6 65.7 40.8 86.7 50 C65.7 59.2 58.7 68.4 51.7 96 Z
 ```
 
-Up the left leg, one point at the top, down the right leg. The point is at `x=32`, which is
-the exact middle of the 64-wide grid, so the letter is symmetrical.
+**The gap is the mark.** Plain four-pointed stars are everywhere; the two halves are
+what makes this one ours. Never close the gap and never draw the star as one piece. `logo-mono.svg` has a wider gap (6) because it is used small and in one colour.
 
-The drawing before this wrote the apex as a little curve — `M14 54 30 12 q1.4-3.6 4 0 L50 54`
-— which put the peak slightly left of centre and read as a wobble at small sizes. **That
-curve is retired.** If you find it anywhere, it is a stale copy. Nothing new draws it, and
-the one function that draws the mark in code (`markPaths()` in `branding/icons/icons.mjs`)
-was changed in the same sitting so the icons and the logo can never disagree about it.
+**The right half is the accent colour.** The standard accent is teal, `#19B5A5`. The half runs
+from a lighter to a deeper shade of it. When a person picks another accent, this half changes with
+it; the left one always stays ice (dark on a light background).
 
-Everything else about the mark is unchanged — the same leg positions, the same 5-unit
-stroke, the same round caps, the same wave.
+It replaces the Aquarius "A" (`M14 54 L32 12 L50 54` with the wave across it). The "A" is still
+in two places that belong to the old look: the watermark in The Pour wallpapers, and the app
+chooser's icon. Both go when the new wallpaper and app icons arrive. Nothing new draws it.
 
 ### The wave — one shape, everywhere
 

@@ -21,8 +21,8 @@ There were four of them, and all four said something other than AquariusOS:
 | What you see | What it said before | What it says now |
 | --- | --- | --- |
 | The boot menu, if you press a key | Fedora Linux 44 | **AquariusOS 44.\<date\>** |
-| The screen while it starts up | Your computer maker's badge — ASUS, MSI, Dell — or a small grey spinning circle | **The Aquarius mark being poured out of falling water, and the word AquariusOS** |
-| The screen while it shuts down | The same badge again | **The mark being taken apart and blown away by the wind** |
+| The screen while it starts up | Your computer maker's badge — ASUS, MSI, Dell — or a small grey spinning circle | **Two halves that shoot out of a point of light and open into the MiracleOS star, and the word MiracleOS** |
+| The screen while it shuts down | The same badge again | **The star collapsing back into that point until it is gone** |
 | The text banner over a text login | Fedora Linux 44 | **AquariusOS** |
 | `cat /etc/system-release` in a terminal | Fedora release 44 | **AquariusOS release 44** |
 
@@ -35,17 +35,17 @@ an animation.*
 
 ### What you should see
 
-**Starting up — the pour.** A deep-ocean navy screen: Midnight's `bg`,
-`#0B1220`, the same colour the desktop uses in dark mode, so the machine does
-not change colour between the boot screen and the desktop.
+**Starting up — the arrival.** (The code still calls it "the pour", its name while the
+mark was the Aquarius "A".) A pure black screen, `#000000`. The
+computer shows black before it, so there is no moment where you see one screen
+change into the other: the star appears out of the dark.
 
-Then — after a second and a half of plain navy, on purpose — over 2.2 seconds:
+Then — after four seconds of plain black, on purpose — over 2.2 seconds:
 
-1. A thin stream of water falls from above the screen into a point in the middle.
-2. Out of that point, both legs of the letter **A** run downward, like water in
-   two channels.
-3. The wave that crosses the A spills out from left to right.
-4. The word **AquariusOS** fades in underneath.
+1. A point of light appears in the middle of the dark, and two halves shoot out of
+   it: the ice one to the left, the one in your accent colour to the right.
+2. They go a little too far, come back, and open into the star.
+3. The word **MiracleOS** fades in underneath.
 
 Then it **holds** — stands perfectly still — until the login screen takes over.
 
@@ -59,21 +59,20 @@ Then it **holds** — stands perfectly still — until the login screen takes ov
 > for the wind. **The next section is the real timeline, measured on the bench,
 > and what it turned out to be hiding.**
 
-AquariusOS is named after Aquarius, the water-bearer. That is the whole idea: the
-mark is not drawn, it is **poured**.
+The star comes from an Akan proverb: "God, there is something in the heavens;
+please let it be delivered into my hands." That is the whole idea: the mark is
+not drawn, it **arrives**.
 
-**Shutting down or restarting — the wind.** The opposite, over 1.9 seconds. The
-word fades out first. Then the wind takes the mark apart — the left leg wears
-away from its foot upward, the right leg from the point downward, the wave last
-— and each stroke breaks into drops that stream off to the right and fade. Then
-the screen is dark.
+**Shutting down or restarting — the return.** The opposite, over 1.9 seconds. The
+word fades out first. Then the star collapses back into the point it came
+from, faster and faster, until it is gone and the screen is dark. (The code calls it "the wind".)
 
-**Installing updates.** The pour and the hold as usual, and underneath it: what
+**Installing updates.** The arrival and the hold as usual, and underneath it: what
 is being installed, "Please do not turn the computer off.", a thin progress bar
 and a percentage. When it reaches the end the line changes to "Turning off." and
-the wind plays.
+the return plays.
 
-**Unlocking an encrypted disk.** The pour, then "Unlock the disk", a box to type
+**Unlocking an encrypted disk.** The arrival, then "Unlock the disk", a box to type
 into with one dot per character, and "Type the disk password to start."
 underneath. A wrong password shakes the box once and says so in plain words.
 
@@ -236,7 +235,7 @@ could not read any of it — `/run/host/boot` is readable by root only — so
 The check is one look, and it takes one restart:
 
 > **Bench test.** Restart the machine and watch the screen between the
-> motherboard's logo going away and the navy screen appearing. Is anything
+> motherboard's logo going away and the first light of the star. Is anything
 > drawn in that gap — a menu, a countdown, a line saying `Loading Linux …`, a
 > `Welcome to GRUB!`, a blinking cursor on black?
 >
@@ -403,8 +402,8 @@ Colours there are written as their three 0-to-255 parts, put through a helper
 called `channel`:
 
 ```
-#   bg        #0B1220 = 11, 18, 32
-BG_RED = channel(11);   BG_GREEN = channel(18);   BG_BLUE = channel(32);
+#   ground    #000000 = 0, 0, 0
+BG_RED = channel(0);    BG_GREEN = channel(0);    BG_BLUE = channel(0);
 ```
 
 Copy the numbers out of `branding/tokens.md`. Never pick one by eye.
@@ -538,8 +537,8 @@ the plug-in and the three font files are all inside the boot ramdisk.
 
 On the bench machine, after `sudo bootc upgrade` and a restart:
 
-**1. Watch it start up.** You should see the stream fall, the A pour out of it,
-the wave spill across, the word fade in — and then **stillness** until the login
+**1. Watch it start up.** You should see the two halves shoot out of a
+point of light, open into the star, the word fade in — and then **stillness** until the login
 screen appears **over the top of the held mark**, with no black in between and
 no white text at any point.
 
@@ -548,7 +547,7 @@ no white text at any point.
 > must not be — and if there is, `journalctl -b -t aquarius-greeter` is where
 > that text should have gone instead. (b) Does the mark stay on screen right up
 > until the login screen draws, or does the screen go black first? (c) Between
-> the motherboard's logo and the navy screen, is anything drawn at all? That last
+> the motherboard's logo and the star, is anything drawn at all? That last
 > one is the GRUB question, and it has its own section above.
 >
 > If the login screen never appears and the mark is still there after half a
@@ -652,7 +651,7 @@ plug-in **has no such setting at all.** It does not read the firmware's picture
 and has no code to draw it — verified by reading the plug-in's own source for the
 Plymouth this image ships (24.004.60): the only two settings it reads out of the
 theme file are `ImageDir` and `ScriptFile`. And our script paints its own flat
-Midnight ground over the whole screen on every single frame, so there is nothing
+black ground over the whole screen on every single frame, so there is nothing
 for a badge to show through.
 
 So the badge is now gone **by construction** rather than by remembering to switch

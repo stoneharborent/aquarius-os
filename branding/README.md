@@ -26,17 +26,17 @@ re-synced; its own README says so. Do not copy colours out of it.
 | File | What it is |
 |---|---|
 | `tokens.md` | **The source of truth.** Every colour, font, size, corner radius, shadow and animation speed. Read this first. |
-| `logo.svg` | The AquariusOS mark, in colour, for a light background. Same drawing as `logo-ice.svg` — this is the name the rest of the repo asks for. |
-| `logo-ice.svg` | The mark in the Ice (light) colours, under its honest name. |
-| `logo-midnight.svg` | The mark in the Midnight (dark) colours — brighter blue, brighter gold, so it still carries on a navy ground. |
-| `logo-mono.svg` | The same mark in a single colour, for icons and watermarks. |
+| `logo.svg` | The MiracleOS mark (a star in two halves), in colour, for a light background. Same drawing as `logo-ice.svg` — this is the name the rest of the repo asks for. |
+| `logo-ice.svg` | The mark for light backgrounds, under its honest name. |
+| `logo-midnight.svg` | The mark for dark backgrounds — an ice half and one in the accent colour. |
+| `logo-mono.svg` | The same mark in a single colour, for icons and watermarks. Its gap is wider, so that it still shows at 16 pixels. |
 | `wallpapers/the-pour-ice.svg` | The default wallpaper for light mode, as editable artwork. |
 | `wallpapers/the-pour-midnight.svg` | The same picture for dark mode. |
 | `wallpapers/the-pour.svg` | The original drawing, from the retired KDE line. Nothing installs it any more; it is kept because it is the parent of the two above. |
 | `render-wallpaper.sh` | Turns that artwork into the picture files the OS actually ships. |
 | `render-logo-png.sh` | Makes the bitmap copy of the mark that GNOME's **login screen** needs. |
 | `render-about-logo.sh` | Makes the two wide "mark + AquariusOS" pictures for GNOME's **Settings > About** page — one for light mode, one for dark. |
-| `pour.mjs` | **The boot animation itself**, written down as arithmetic. `bootFrame()` is the pour — a stream of water falls from above the screen and the "A" is poured out of it, 2.2 seconds. `shutFrame()` is the wind — the mark is taken apart and blown away to the right, 1.9 seconds. Read its header. |
+| `pour.mjs` | **The boot animation itself**, written down as arithmetic. `bootFrame()` is the arrival — the two halves shoot out of a point of light and open into the star, 2.2 seconds. `shutFrame()` is the return — the star collapses back into that point and is gone, 1.9 seconds. Read its header. |
 | `render-plymouth-assets.sh` | Turns those into the 124 picture files the **boot screen** plays, plus the four small shapes the update and disk-password screens are built from. About four minutes. See `../docs/restart/boot-branding.md`. |
 | `png-colours.py` | Reads the colours that are really inside a picture file, with no image library. It is how the build proves a retired colour is not hiding in one of those 124 frames, where grep cannot look. |
 | `icons/` | **The eight AquariusOS app icons** — the Editor, the Writer, Files, Settings, the app chooser, the welcome window and the two DaVinci Resolve buttons. Drawn by code, in both colour versions. Read [`icons/README.md`](./icons/README.md). |
@@ -78,7 +78,7 @@ the image with a single command. That is the whole mechanism.
 | `aquariusBlue` `#2C8FC4` | `ANSI_COLOR` in `build_files/70-image-info.sh` | The colour a terminal paints the logo in (`neofetch` and friends) |
 | `aquariusBlue`, as a word | `'blue'` in the GNOME defaults | GNOME's accent. GNOME takes one of nine fixed words, not a hex code, and `blue` is the nearest. |
 | the palette, in the app icons | `branding/icons/icons.mjs` → `system_files/usr/share/icons/Aquarius-{Ice,Midnight}/` | The two icon themes |
-| Midnight `bg` `#0B1220` + `aquariusBlue` `#00BFFF` | `system_files/usr/share/plymouth/themes/aquarius/` | The boot screen's ground and its progress bar |
+| Pure black `#000000` + the accent teal `#19B5A5` | `system_files/usr/share/plymouth/themes/aquarius/` | The boot screen's ground and its progress bar |
 | Inter, JetBrains Mono | two `dnf5 install` lines in the build files | The desktop's normal and code fonts |
 | Sora | `system_files/usr/share/fonts/sora-fonts/` | The display font, for headlines |
 | "The Pour" | `system_files/usr/share/backgrounds/aquarius/` | The default desktop background, one picture per theme |

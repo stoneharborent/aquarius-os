@@ -50,11 +50,10 @@
 #     shutting down, and it cannot play something once and then stop.
 #
 # WHAT CHANGED. On 2026-09-06 Royce approved a designed boot ANIMATION rather
-# than a still logo with a row of pulsing dots under it: AquariusOS is named
-# after Aquarius, the water-bearer, so the "A" is POURED — a stream falls from
-# above the screen, both legs of the A run downward out of it, the wave spills
-# across, the name fades in — and on shutdown the wind takes the whole thing
-# apart again and blows it away to the right.
+# than a still logo with a row of pulsing dots under it: the mark ARRIVES —
+# since 2026-12-26 that is the MiracleOS star: its two halves shoot out of a point
+# of light and open, and the name fades in — and on shutdown the star collapses
+# back into that point and is gone.
 #
 # That is a STORY, and a story needs a sequence: it has to play once, in order,
 # and then hold still. It also has to be a DIFFERENT story on the way down from
@@ -76,7 +75,7 @@
 #     turn the computer off", the progress bar and the percentage are all drawn
 #     by our own script now, with the same words this file used to carry.
 #
-#   WHAT WE GAIN.  The pour, the hold, the wind — and a boot screen that is our
+#   WHAT WE GAIN.  The arrival, the hold, the return — and a boot screen that is our
 #     own design rather than Fedora's design in our colours.
 #
 #   THE RISK WE ACCEPT.  `script` is a less-travelled code path than `two-step`.
@@ -91,7 +90,7 @@
 
 [Plymouth Theme]
 Name=MiracleOS
-Description=The Aquarius mark poured out of falling water, and blown away by the wind.
+Description=The MiracleOS star shoots out of a point of light, and collapses back into it when the computer shuts down.
 
 # The drawing plug-in. `script` means "run the little program named below and let
 # it draw everything". It comes from the plymouth-plugin-script package, which
@@ -100,7 +99,7 @@ ModuleName=script
 
 [script]
 # Where the pictures are. Plymouth looks for every picture the script asks for in
-# this one folder: the 66 frames of the pour, the 57 of the wind, the hold, and
+# this one folder: the 66 frames of the arrival, the 57 of the return, the hold, and
 # the four small shapes the update and password screens are built from.
 ImageDir=/usr/share/plymouth/themes/aquarius
 
@@ -125,7 +124,7 @@ ScriptFile=/usr/share/plymouth/themes/aquarius/aquarius.script
 # picture and has no code to draw it. Verified by reading the plug-in's own
 # source for the Plymouth version this image ships (24.004.60): the only two
 # settings it reads out of this file are the two above. Our script paints its own
-# flat Midnight ground over the whole screen on every single frame, so there is
+# flat black ground over the whole screen on every single frame, so there is
 # nothing for a badge to show through.
 #
 # So the badge is gone by construction here, rather than by remembering to switch

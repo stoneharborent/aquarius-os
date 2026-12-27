@@ -1040,9 +1040,14 @@ jobs:
       # ------------------------------------------------------------------------
       # THE MARK IS ONE DRAWING, AND IT IS THE RIGHT ONE
       # ------------------------------------------------------------------------
-      # Royce redrew the AquariusOS mark on 2026-09-06. The "A" is now three
-      # straight moves with one clean point at the top; the little hand-drawn
-      # loop that used to sit at the apex is retired.
+      # Royce chose the MiracleOS mark on 2026-12-26: a four-pointed star in two
+      # halves with open space between them, the right half in the accent colour.
+      # It replaces the Aquarius "A" on the logo files, the boot screen, the login
+      # screen and the About page.
+      #
+      # The wallpapers' watermark and the app chooser's icon still carry the "A"
+      # (its 2026-09-06 drawing, one clean point at the top). They belong to the
+      # old look and go when the new wallpaper and app icons arrive.
       #
       # ⚠️ WHY THIS IS CHECKED AT ALL. There is no such thing as a wrong-shaped
       # logo error. A stale copy of the old drawing renders perfectly, installs
@@ -1062,9 +1067,16 @@ jobs:
           ok()  { echo "  OK   $*"; }
           bad() { echo "  FAIL $*"; fails=1; }
 
-          # The apex, at the two scales it is ever drawn at.
-          #   logo grid   the 64x64 files in branding/ and the wallpaper watermarks
+          # The two halves of the mark, and then the old "A" at its two scales:
+          #   logo grid   the wallpaper watermarks
           #   icon scale  the app icon, where the mark is shrunk to sit on a plate
+          WANT_HALF_A='M48.3 4C41.3 31.6 34.3 40.8 13.3 50'
+          WANT_HALF_B='M51.7 4C58.7 31.6 65.7 40.8 86.7 50'
+          # The one-colour drawing has a wider gap, because it is used small.
+          MONO_HALF_A='M47 4C40 31.6 33 40.8 12 50'
+          MONO_HALF_B='M53 4C60 31.6 67 40.8 88 50'
+          # The "Two peaks" M. It was only ever on a branch, for half a day.
+          WAS_PEAKS='21.2A8.5 8.5'
           WANT_LOGO='M14 54L32 12L50 54'
           WANT_ICON='M17.24 50.22L32 15.78L46.76 50.22'
           # What the same two used to be. These are what a stale copy looks like.
@@ -1076,8 +1088,12 @@ jobs:
                    branding/logo-mono.svg \
                    system_files/usr/share/icons/hicolor/scalable/apps/aquarius-logo.svg; do
             if [ ! -r "${f}" ]; then bad "${f} is missing"; continue; fi
-            if grep -qF "${WANT_LOGO}" "${f}"; then ok "${f} draws the clean point"
-            else bad "${f} does not draw the clean point (${WANT_LOGO})"; fi
+            a="${WANT_HALF_A}"; b="${WANT_HALF_B}"
+            case "${f}" in *-mono.svg) a="${MONO_HALF_A}"; b="${MONO_HALF_B}" ;; esac
+            if grep -qF "${a}" "${f}" && grep -qF "${b}" "${f}" \
+               && ! grep -qF "${WANT_LOGO}" "${f}" \
+               && ! grep -qF "${WAS_PEAKS}" "${f}"; then ok "${f} draws the star in two halves"
+            else bad "${f} does not draw the star in two halves (${a}, ${b})"; fi
           done
 
           # logo.svg is meant to BE the Ice mark, and the icon the OS installs is
@@ -1089,6 +1105,9 @@ jobs:
           if cmp -s branding/logo.svg system_files/usr/share/icons/hicolor/scalable/apps/aquarius-logo.svg; then
             ok "the installed aquarius-logo.svg is byte-for-byte logo.svg"
           else bad "aquarius-logo.svg has drifted from branding/logo.svg"; fi
+          if cmp -s branding/logo-midnight.svg system_files/usr/share/icons/Aquarius-Midnight/scalable/apps/aquarius-logo.svg; then
+            ok "the dark desktop's aquarius-logo.svg is byte-for-byte logo-midnight.svg"
+          else bad "the dark desktop's aquarius-logo.svg has drifted from branding/logo-midnight.svg"; fi
 
           echo "== the wallpapers' watermarks =="
           for f in branding/wallpapers/the-pour.svg \
@@ -1135,14 +1154,16 @@ jobs:
             ok "icons.mjs markPaths() writes the clean point"
           else bad "icons.mjs markPaths() no longer writes the clean point"; fi
 
-          # The boot animation draws the same mark, but as TWO strokes that both
-          # start at the point on top — that is what lets both legs pour downward
-          # at the same time. Same geometry, written differently, so it needs its
-          # own line here rather than the one above.
-          if grep -qF "LEG_L = 'M32 12L14 54'" branding/pour.mjs \
-             && grep -qF "LEG_R = 'M32 12L50 54'" branding/pour.mjs; then
-            ok "pour.mjs pours the A out of the clean point (32,12)"
-          else bad "pour.mjs no longer pours the A out of the clean point"; fi
+          # The boot animation works the two halves out from these numbers, because
+          # it has to open and close them. Same star as the logo files, written
+          # differently, so it needs its own lines here.
+          if grep -q '^const GAP = 3\.4;' branding/pour.mjs \
+             && grep -q '^const ARM = 50;' branding/pour.mjs \
+             && grep -q '^const RAY = 46;' branding/pour.mjs \
+             && grep -q '^const REACH = 35;' branding/pour.mjs \
+             && grep -q '^const HOLLOW = \.2;' branding/pour.mjs; then
+            ok "pour.mjs opens the halves into the star of the logo files"
+          else bad "pour.mjs no longer draws the star of the logo files"; fi
 
           echo "== the retired apex is nowhere =="
           # Two deliberate exclusions:
@@ -1293,13 +1314,13 @@ jobs:
           fi
 
           echo "== and the update screen's furniture really is the Midnight palette =="
-          if python3 branding/png-colours.py --require 00BFFF \
+          if python3 branding/png-colours.py --require 19B5A5 \
                system_files/usr/share/plymouth/themes/aquarius/bar-fill.png \
              && python3 branding/png-colours.py --require 1B2940 \
                system_files/usr/share/plymouth/themes/aquarius/bar-track.png \
              && python3 branding/png-colours.py --require 121C2E \
                system_files/usr/share/plymouth/themes/aquarius/box.png; then
-            echo "  OK   the bar is the Aquarius blue on surfaceAlt and the box is surface"
+            echo "  OK   the bar is the accent teal on surfaceAlt and the box is surface"
           else
             echo "  FAIL the progress bar or the password box is not the colour it must be"
             fails=1
@@ -3403,11 +3424,11 @@ jobs:
           fi
 
           echo "== the script that draws it all =="
-          # The colours the animation does NOT carry in a picture: the Midnight
-          # ground the whole screen is painted with, written as the three parts
-          # of #0B1220 (11, 18, 32).
-          check "the ground is Midnight bg (#0B1220 = 11, 18, 32)" \
-                '^BG_RED    = channel\(11\);   BG_GREEN    = channel\(18\);   BG_BLUE    = channel\(32\);$' \
+          # The colours the animation does NOT carry in a picture: the ground
+          # the whole screen is painted with. Pure black, like the screen before
+          # it, so that there is no edge to see.
+          check "the ground is pure black" \
+                '^BG_RED    = channel\(0\);    BG_GREEN    = channel\(0\);    BG_BLUE    = channel\(0\);$' \
                 "${THEME}/aquarius.script"
           check "the script plays all 66 frames of the pour" '^BOOT_FRAMES  = 66;' \
                 "${THEME}/aquarius.script"

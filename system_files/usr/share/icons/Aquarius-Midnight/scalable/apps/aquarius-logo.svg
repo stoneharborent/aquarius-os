@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 100 100" fill="none">
+  <!-- MiracleOS mark · The star, two lights · for dark backgrounds (Royce, 2026-12-26). The right half is the accent colour. -->
+  <path d="M48.3 4C41.3 31.6 34.3 40.8 13.3 50C34.3 59.2 41.3 68.4 48.3 96Z" fill="url(#mHalfA)"/>
+  <path d="M51.7 4C58.7 31.6 65.7 40.8 86.7 50C65.7 59.2 58.7 68.4 51.7 96Z" fill="url(#mHalfB)"/>
+  <defs>
+    <linearGradient id="mHalfA" gradientUnits="userSpaceOnUse" x1="30" y1="8" x2="66" y2="94"><stop offset="0" stop-color="#F4FBFE"/><stop offset="1" stop-color="#8FC0D6"/></linearGradient>
+    <linearGradient id="mHalfB" gradientUnits="userSpaceOnUse" x1="42" y1="20" x2="60" y2="82"><stop offset="0" stop-color="#69D9CA"/><stop offset="1" stop-color="#04897C"/></linearGradient>
+  </defs>
+</svg>

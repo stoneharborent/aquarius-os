@@ -34,7 +34,7 @@
 # out how much of the animation is still to come, and waits exactly that long.
 # On a machine where the animation appeared four seconds ago it waits almost
 # nothing. On a machine where it appeared a tenth of a second ago it waits the
-# full time. Either way a person sees the whole pour and no more navy than that.
+# full time. Either way a person sees the whole pour and no more black than that.
 #
 # -----------------------------------------------------------------------------
 # THE NUMBERS, AND WHERE EACH ONE COMES FROM
