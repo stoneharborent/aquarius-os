@@ -37,6 +37,7 @@ rm -rf /out/shell/.git
 
 say "Quickshell"
 fetch https://github.com/quickshell-mirror/quickshell.git "${QUICKSHELL_COMMIT}" /var/tmp/quickshell
+git -C /var/tmp/quickshell apply --verbose /out/shell/session/miracleos/quickshell.patch
 # The same switches as aquarius-shell's harness/mac-engine/Containerfile, which is
 # what all of the desktop's checks run on.
 cmake -S /var/tmp/quickshell -B /var/tmp/quickshell/build -GNinja \
