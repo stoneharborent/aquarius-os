@@ -69,12 +69,28 @@ export AURA_UPDATE_DISABLED=1
 # Every package is checked against it. Aurora's own package then replaces this
 # temporary source with the permanent one, and the two keys must be identical.
 say "Aurora's software source"
+AQ_AURORA_URL="https://aurorasilicon.org/fedora-aurora/\$releasever/testing/aarch64"
+if [ -n "${AURORA_SNAPSHOT:-}" ]; then
+    # Every release of Aurora's keeps its signed list of packages, and the packages
+    # stay where that list says. dnf checks both signatures, as it does online.
+    # Step 90 takes the list and the override out again: an installed Mac looks at
+    # Aurora's own address.
+    echo "  as it was in ${AURORA_SNAPSHOT}"
+    AQ_AURORA_LIST="/usr/share/aquarius-aurora-snapshot"
+    install -d "${AQ_AURORA_LIST}" /etc/dnf/repos.override.d
+    curl -fsSL --retry 5 --retry-all-errors \
+        "https://github.com/aurora-silicon/fedora-aurora/releases/download/${AURORA_SNAPSHOT}/repository-metadata-${AURORA_SNAPSHOT}.tar.gz" \
+        | tar -xz --no-same-owner -C "${AQ_AURORA_LIST}"
+    AQ_AURORA_URL="file://${AQ_AURORA_LIST}/\$releasever/testing/aarch64"
+    printf '[aurora]\nbaseurl=%s\n' "${AQ_AURORA_URL}" > /etc/dnf/repos.override.d/99-aquarius-snapshot.repo
+fi
 cat > "${BOOTSTRAP}" << REPO
 [aurora-bootstrap]
 name=Aurora Silicon for Fedora (first package only)
-baseurl=https://aurorasilicon.org/fedora-aurora/\$releasever/testing/aarch64
+baseurl=${AQ_AURORA_URL}
 enabled=1
 gpgcheck=1
+repo_gpgcheck=1
 gpgkey=file://${OUR_KEY}
 REPO
 aq_dnf install --repo=aurora-bootstrap --repo=fedora --repo=updates aurora-repos
