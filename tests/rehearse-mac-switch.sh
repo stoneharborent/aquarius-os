@@ -76,6 +76,8 @@ case "${step}" in
     sleep 60; picture 1-before
     sound
     t "the system of today is kept"         ostree admin pin 0
+    # One second, as it is, is too short to choose anything.
+    t "the start menu waits ten seconds"    unshare -m sh -c 'mount -o remount,rw /boot && echo "set timeout=10" > /boot/grub2/custom.cfg'
     t "it switches"                         bootc switch --transport oci /var/rehearsal/new
     t "the new one waits for a restart"     waiting
     /usr/libexec/aquarius-boot-map | sed 's/^/REHEARSAL LOG  /'
@@ -148,10 +150,17 @@ photographer() {
 import json, pathlib, re, socket, sys, time
 work, pictures = map(pathlib.Path, sys.argv[1:])
 done = set()
+began = None
 while True:
     time.sleep(3)
     said = b"".join(p.read_bytes() for p in work.glob("console-*.txt"))
-    for name in re.findall(rb"REHEARSAL PICTURE ([\w-]+)", said):
+    wanted = re.findall(rb"REHEARSAL PICTURE ([\w-]+)", said)
+    # The second start from its first moment, for the start menu.
+    if (work / "console-2.txt").exists():
+        began = began or time.time()
+        if time.time() - began < 60:
+            wanted.append(b"2-start-%02d" % (time.time() - began))
+    for name in wanted:
         if name in done:
             continue
         done.add(name)
