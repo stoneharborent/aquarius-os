@@ -66,6 +66,8 @@ on a Mac.
   there, `sgv2.voicing.j700` on a MacBook Neo. We give them the short name
   "Speakers" (`60-miracleos-speaker-name.conf`). Aurora's speaker protection
   finds them by the internal name, so that one must never change.
+- **The arrow** is half as big as Aurora makes it, about the size it has on the
+  desktop. The number is in `aquarius-mac-gamescope`.
 - **Miracle Games** is a small window with the games you installed in Steam. It
   is Aurora's "Aurora Play" with our name and icon.
 - **Miracle Proton** is the tool that runs Windows games. You see its name in
