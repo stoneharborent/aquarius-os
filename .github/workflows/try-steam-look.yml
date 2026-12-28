@@ -1,0 +1,30 @@
+name: Look at how Steam treats btrfs
+on:
+  push:
+    branches: ['try/steam-apart']
+    paths: ['.github/workflows/try-steam-look.yml', 'try/steam-look.py']
+permissions:
+  contents: read
+jobs:
+  look:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Valve's client for ARM, the way the Mac gets it
+        run: |
+          git clone -q https://github.com/aurora-silicon/aurora-steam-native "${RUNNER_TEMP}/aurora"
+          git -C "${RUNNER_TEMP}/aurora" checkout -q 7bec4f582d95d266be343339aa74dc8735aa16d0
+          python3 "${RUNNER_TEMP}/aurora/install-steam-arm64.py" --root "${RUNNER_TEMP}/Steam" \
+            --downloads "${RUNNER_TEMP}/downloads" --prefix "${RUNNER_TEMP}/prefix" | tail -n 3
+          du -sh "${RUNNER_TEMP}/Steam"
+          ls "${RUNNER_TEMP}/Steam"
+          python3 -I try/steam-look.py "${RUNNER_TEMP}/Steam"
+      - name: Valve's steamcmd
+        run: |
+          sudo dpkg --add-architecture i386
+          sudo apt-get update -q && sudo apt-get install -y -q lib32gcc-s1 lib32stdc++6 > /dev/null
+          mkdir "${RUNNER_TEMP}/cmd"
+          curl -fsSL https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz | tar -xz -C "${RUNNER_TEMP}/cmd"
+          HOME="${RUNNER_TEMP}/cmd" "${RUNNER_TEMP}/cmd/steamcmd.sh" +quit > /dev/null || true
+          python3 -I try/steam-look.py "${RUNNER_TEMP}/cmd"
