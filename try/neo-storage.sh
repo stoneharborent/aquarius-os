@@ -110,6 +110,9 @@ as_neo() {
     local system
     system="$(find "${MNT}/ostree/deploy/default/deploy" -mindepth 1 -maxdepth 1 -type d -name '*.0' -print -quit)"
     unshare --mount --propagation private bash -euc '
+        # The cleanup asks for its own view of the disk, and that only works when
+        # its "/" is a mount of its own, as it is on the Neo.
+        mount --bind "$2" "$2"
         mount --bind "$1" "$2/sysroot"; mount -t proc proc "$2/proc"; mount --bind /dev "$2/dev"
         mount -t tmpfs tmpfs "$2/run"; touch "$2/run/ostree-booted"; mount -t tmpfs tmpfs "$2/tmp"
         cp mac_files/system/usr/libexec/aquarius-mac-tidy try/neo-room.py "$2/tmp/"
