@@ -50,6 +50,7 @@ t "the account may use sudo"    sh -c 'id -nG tester | grep -qw wheel'
 t "the password came along"     sh -c 'echo rehearsal | runuser -u tester -- sudo -S true'
 t "the home folder came along"  grep -q 'still here' /home/tester/note.txt
 t "it can be written to"        runuser -u tester -- touch /home/tester/new
+t "and squeezes what is written" sh -c 'grep "^[^ ]* /var/home btrfs " /proc/mounts | grep "compress=zstd:1" | grep "subvol=/home"'
 t "the computer kept its name"  test "$(cat /proc/sys/kernel/hostname)" = rehearsal-mac
 t "Wi-Fi came along"            sh -c 'nmcli -t -f NAME connection show | grep -qx "Pretend Wi-Fi"'
 t "security labels are on"      test "$(getenforce)" = Enforcing

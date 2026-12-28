@@ -1,0 +1,11 @@
+# Clears the old Fedora away once, and squeezes each new version once.
+# See /usr/libexec/aquarius-mac-tidy for the reason.
+[Unit]
+Description=Make room on this Mac's disk
+Documentation=https://github.com/stoneharborent/aquarius-os/blob/main/docs/restart/mac.md
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/aquarius-mac-tidy --yes
+Nice=19
+IOSchedulingClass=idle
