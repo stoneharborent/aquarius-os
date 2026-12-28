@@ -26,7 +26,7 @@ stage-resolve-menu.sh        no DaVinci Resolve for ARM Linux
 79-usb4-rescue.sh            one PC motherboard
 81-decky.sh                  its program is for Intel and AMD
 "
-ONLY_ON_A_MAC="11-mac-hardware.sh 12-mac-nvidia-build.sh 60-mac-nvidia.sh 68-mac-gaming.sh 73-mac-dictate-build.sh 87-mac-dictate.sh 87-mac-prores.sh 88-mac-trim.sh 88-mac-desktop-build.sh 89-mac-desktop.sh"
+ONLY_ON_A_MAC="11-mac-hardware.sh 12-mac-nvidia-build.sh 21-mac-plymouth-build.sh 21-mac-plymouth.sh 60-mac-nvidia.sh 68-mac-gaming.sh 73-mac-dictate-build.sh 87-mac-dictate.sh 87-mac-prores.sh 88-mac-trim.sh 88-mac-desktop-build.sh 89-mac-desktop.sh"
 
 steps() { grep -v '^#' "$1" | grep -oE '/ctx/build_files/[a-z0-9-]+\.sh' | sed 's|.*/||'; }
 fails=0

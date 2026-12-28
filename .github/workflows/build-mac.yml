@@ -218,6 +218,7 @@ jobs:
             tests/rehearse-mac-switch.sh tests/mac-rehearsal.sh \
             build_files/88-mac-desktop-build.sh build_files/89-mac-desktop.sh \
             build_files/79-accent-paint-build.sh \
+            build_files/21-mac-plymouth-build.sh build_files/21-mac-plymouth.sh \
             system_files/usr/libexec/miracleos-accent-root \
             system_files/usr/libexec/miracleos-accent-theme
 

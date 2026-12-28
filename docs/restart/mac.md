@@ -566,6 +566,9 @@ systemctl status aurora-fex-mesa --no-pager
 - `build_files/68-mac-gaming.sh` has Steam. Game Mode is the PC's step,
   `71-game-mode.sh`, with a few Mac branches, and `72-gamescope-build.sh`
   compiles its Gamescope.
+- `build_files/21-mac-plymouth-build.sh` builds Plymouth, the program behind the star
+  at startup, again with one change, and `21-mac-plymouth.sh` puts it in. The reason is
+  in `mac_files/patches/plymouth/README.md`.
 - `mac_files/` holds files that only the Mac image gets.
 - `aquarius-mac-games-apart` keeps Steam's games out of the hourly snapshots. A
   snapshot skips a btrfs subvolume, so Steam's `steamapps/common` becomes one, at

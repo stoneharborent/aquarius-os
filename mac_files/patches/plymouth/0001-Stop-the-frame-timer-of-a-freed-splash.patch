@@ -1,0 +1,34 @@
+Stop the frame timer of a splash that is freed
+
+plymouth quit --retain-splash, which is how the login screen takes over, frees
+the splash while it is shown. ply_boot_splash_hide() stops the frame timer and
+ply_boot_splash_free() did not. When both the quit and the next frame were due in
+the same round of the event loop, plymouthd drew a frame out of freed memory and
+died in on_new_frame().
+
+test-freed-splash.c shows it.
+
+--- a/src/libply-splash-core/ply-boot-splash.c
++++ b/src/libply-splash-core/ply-boot-splash.c
+@@ -393,6 +393,8 @@
+         }
+ }
+ 
++static void on_new_frame (ply_boot_splash_t *splash);
++
+ void
+ ply_boot_splash_free (ply_boot_splash_t *splash)
+ {
+@@ -407,6 +409,12 @@
+                                                                   ply_boot_splash_update_progress, splash);
+                 }
+ 
++                /* `quit --retain-splash` frees the splash while it is shown.
++                 * Without this its next frame is drawn out of freed memory. */
++                ply_event_loop_stop_watching_for_timeout (splash->loop,
++                                                          (ply_event_loop_timeout_handler_t)
++                                                          on_new_frame, splash);
++
+                 ply_event_loop_stop_watching_for_exit (splash->loop, (ply_event_loop_exit_handler_t)
+                                                        ply_boot_splash_detach_from_event_loop,
+                                                        splash);
