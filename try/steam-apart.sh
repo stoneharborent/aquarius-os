@@ -93,7 +93,7 @@ everything() {   # everything NUMBER: repair, update, Workshop, remove, install 
     victim="$(find "${STEAM}/steamapps/common/" -path '*/.aquarius' -prune -o -type f -size +1M -printf '%s %p\n' | sort -rn | head -n 1 | cut -d ' ' -f 2-)"
     echo "    damaging ${victim##*/common/}"
     as_me dd if=/dev/zero of="${victim}" bs=1 count=4096 seek=300000 conv=notrunc status=none
-    as_me find "${STEAM}/steamapps/common/" -path '*/.aquarius' -prune -o -type f -name '*.txt' -delete
+    as_me find "${STEAM}/steamapps/common/" -path '*/.aquarius' -prune -o -type f -name '*.txt' -exec rm -- {} +
     steam "$n-repair" +app_update "${TOOL}" validate +app_update "${SMALL}" validate
     list "$n-repair"
     steam "$n-update" +app_update "${TOOL}" -beta "${BRANCH}"
