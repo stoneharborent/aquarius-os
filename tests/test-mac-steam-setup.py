@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Tests for skipping the Steam Machine set-up. Needs nothing but python3."""
+"""Tests for opening Game Mode like Steam, not like a Steam Machine. Needs nothing but python3."""
 import os
 import pathlib
 import subprocess
@@ -58,6 +58,29 @@ class SteamSetup(unittest.TestCase):
 
     def test_steam_was_never_opened(self):
         self.assertEqual(self.run_on(None), [])
+
+    def films(self, there, chosen=None):
+        with tempfile.TemporaryDirectory() as home:
+            steam = pathlib.Path(home) / ".local/share/Steam"
+            place = steam / "config/uioverrides/movies/steam_os_startup.webm"
+            (steam / "steamui/movies").mkdir(parents=True)
+            if there:
+                (steam / "steamui/movies/bigpicture_startup.webm").write_bytes(b"Steam logo")
+            if chosen:
+                place.parent.mkdir(parents=True)
+                place.write_bytes(chosen)
+            for _ in range(2):
+                subprocess.run([str(PROGRAM)], env={**os.environ, "HOME": home}, check=True, capture_output=True)
+            return {file.name: file.read_bytes() for file in (steam / "config").rglob("*") if file.is_file()}
+
+    def test_the_film_at_the_start_is_steams_logo(self):
+        self.assertEqual(self.films(True), {"steam_os_startup.webm": b"Steam logo"})
+
+    def test_a_film_that_is_already_there_stays(self):
+        self.assertEqual(self.films(True, b"mine"), {"steam_os_startup.webm": b"mine"})
+
+    def test_steam_has_no_such_film(self):
+        self.assertEqual(self.films(False), {})
 
 
 if __name__ == "__main__":
