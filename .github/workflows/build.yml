@@ -568,6 +568,8 @@ jobs:
         run: ./tests/test-gdm-guard.sh
       - name: Rehearse first handheld boot and desktop boot settings
         run: python3 tests/test-game-login.py
+      - name: Check that Switch to Desktop ends Game Mode
+        run: python3 tests/test-session-select.py
       # The X20 (board RC74XA) speaker loader decides, at every boot, between
       # the two patched sound drivers the handheld image compiles and Fedora's
       # own. This runs it against a fake machine for every reason it must fall

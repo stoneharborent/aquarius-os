@@ -101,7 +101,7 @@ jobs:
         run: |
           shellcheck -x --severity=warning \
             build_files/12-mac-nvidia-build.sh build_files/60-mac-nvidia.sh \
-            tests/check-mac-nvidia.sh
+            tests/check-mac-nvidia.sh tests/check-mac-speaker-name.sh
           python3 tests/test-mac-symvers.py
 
       - name: Make room on the build machine
@@ -181,6 +181,15 @@ jobs:
 
       - name: Check how Game Mode finds the Mac's screen
         run: ./tests/test-mac-gamescope.sh
+
+      - name: Check our name on Aurora's game tools
+        run: python3 tests/test-mac-games-name.py
+
+      - name: Check that Game Mode skips the Steam Machine set-up
+        run: python3 tests/test-mac-steam-setup.py
+
+      - name: Check that Switch to Desktop ends Game Mode
+        run: python3 tests/test-session-select.py
 
       - name: Check what the dictation shortcut does
         run: python3 tests/test-dictate.py

@@ -60,7 +60,22 @@ on a Mac.
   you type `aq game boot on`.
 - **Open Steam on the desktop once before Game Mode.** Game Mode says so if you
   haven't.
-- **Aurora Play** is a small extra launcher that comes with Aurora's Steam.
+- **No Steam Machine set-up.** Steam would show SteamOS's first steps (language,
+  network, update) the first time. We mark them as done before Game Mode starts.
+- **The name under the volume slider.** Steam showed the speakers' internal name
+  there, `sgv2.voicing.j700` on a MacBook Neo. We give them the short name
+  "Speakers" (`60-miracleos-speaker-name.conf`). Aurora's speaker protection
+  finds them by the internal name, so that one must never change.
+- **The arrow** is half as big as Aurora makes it, about the size it has on the
+  desktop. The number is in `aquarius-mac-gamescope`.
+- **Switch to Desktop** goes back to the desktop you came from, GNOME or
+  MiracleOS. In the first version it got stuck on the MacBook Neo: our program
+  thought it was called from the desktop, so it did not close Game Mode.
+- **Miracle Games** is a small window with the games you installed in Steam. It
+  is Aurora's "Aurora Play" with our name and icon.
+- **Miracle Proton** is the tool that runs Windows games. You see its name in
+  Steam, under Settings, Compatibility. It is Aurora's Proton with our name, and
+  Steam picks it by itself.
 - Missing: Decky, and the Gaming shelf (Heroic, Lutris, ProtonUp-Qt and
   Protontricks).
 

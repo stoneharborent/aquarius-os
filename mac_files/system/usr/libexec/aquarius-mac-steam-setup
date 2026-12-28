@@ -1,0 +1,76 @@
+#!/usr/bin/python3
+"""Tell Steam that its set-up for a new Steam Machine is done.
+
+Game Mode starts Steam the way a Steam Machine does, and the first time Steam
+then shows SteamOS's own set-up: language, network, an update. A Mac has all of
+that already, so Royce wants Game Mode to open straight to Steam (2026-12-27).
+
+Steam keeps two marks for it in ~/.steam/registry.vdf, "CompletedOOBE" and
+"CompletedOOBEStage1", under HKCU, Software, Valve, Steam. This sets both to 1.
+Everything else in the file stays as it is.
+
+Runs before each start of Game Mode, when no Steam is open: Steam writes the
+file anew when it closes. If the file isn't there or looks different than
+expected, nothing changes, and Game Mode starts anyway.
+"""
+import os
+import pathlib
+import re
+import sys
+
+MARKS = ("CompletedOOBE", "CompletedOOBEStage1")
+PLACE = ["registry", "hkcu", "software", "valve", "steam"]
+WORD = re.compile(r'"((?:\\.|[^"\\])*)"|([{}])')
+
+
+def done(text):
+    """The text with both marks set, or the same text if there is no place for them."""
+    inside, key, start, values = [], None, None, {}
+    for found in WORD.finditer(text):
+        word, brace = found.groups()
+        if brace == "{":
+            inside.append((key or "").lower())
+            key = None
+            if inside == PLACE:
+                start = found.end()
+        elif brace == "}":
+            if inside == PLACE:
+                break
+            if inside:
+                inside.pop()
+            key = None
+        elif key is None:
+            key = word
+        else:
+            if inside == PLACE:
+                values[key.lower()] = found.span(1)
+            key = None
+    else:
+        return text  # the place was never opened, or never closed
+    changes = [(*values[mark.lower()], "1") for mark in MARKS if mark.lower() in values]
+    missing = "".join(f'\n\t\t\t\t\t"{mark}"\t\t"1"' for mark in MARKS if mark.lower() not in values)
+    changes.append((start, start, missing))
+    for begin, end, new in sorted(changes, reverse=True):
+        text = text[:begin] + new + text[end:]
+    return text
+
+
+def main():
+    path = pathlib.Path.home() / ".steam/registry.vdf"
+    if not path.is_file():
+        print("aquarius-mac-steam-setup: Steam has not been opened yet, so there is nothing to mark")
+        return
+    path = path.resolve()
+    old = path.read_bytes().decode("utf-8", "surrogateescape")
+    new = done(old)
+    if new == old:
+        return
+    beside = path.with_name(f".{path.name}.{os.getpid()}")
+    beside.write_bytes(new.encode("utf-8", "surrogateescape"))
+    beside.chmod(path.stat().st_mode & 0o777)
+    beside.replace(path)
+    print("aquarius-mac-steam-setup: Steam Machine set-up marked as done")
+
+
+if __name__ == "__main__":
+    sys.exit(main())

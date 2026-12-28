@@ -98,11 +98,19 @@ done
 for icon in steam aquarius-game-mode; do
     if [ -s "/usr/share/icons/hicolor/48x48/apps/${icon}.png" ]; then ok "icon: ${icon}"; else bad "icon ${icon} is missing"; fi
 done
+if grep -rliE '^(Name|Comment)=.*Aurora (Play|Proton)' /usr/share/applications > /dev/null; then bad "Aurora's game launcher is in the menu again"; else ok "no Aurora game launcher in the menu"; fi
+if [ -s /usr/share/applications/org.miracleos.Games.desktop ] && [ -s /usr/share/icons/hicolor/scalable/apps/org.miracleos.Games.svg ]; then ok "Miracle Games is in the menu, with its icon"; else bad "Miracle Games or its icon is missing"; fi
+# Loads the whole window's code. It needs no screen for that.
+if python3 -c 'import importlib.machinery as m, importlib.util as u; s = u.spec_from_loader("play", m.SourceFileLoader("play", "/usr/libexec/aurora-steam-native/bin/aurora-play")); p = u.module_from_spec(s); s.loader.exec_module(p); assert p.APP_ID == "org.miracleos.Games"' > /tmp/games.txt 2>&1; then ok "and its program loads"; else bad "Miracle Games does not load: $(tail -n 1 /tmp/games.txt)"; fi
+aq_file_has /usr/libexec/aurora-steam-native/prepare-proton 'aquarius-mac-proton-name' "Steam's list says Miracle Proton"
 # A plain copy, because a container refuses to start one that may ask for smooth timing.
 cp --preserve=mode /usr/bin/aquarius-gamescope /tmp/gamescope-copy
 AQ_GAMESCOPE=/tmp/gamescope-copy /usr/libexec/aquarius-mac-gamescope --help > /tmp/gamescope-mac.txt 2>&1 || true
 if grep -e '--prefer-drm' /tmp/gamescope-mac.txt > /dev/null; then ok "Game Mode's gamescope starts, and can be told where the screen is"; else bad "Game Mode's gamescope does not start: $(head -n 3 /tmp/gamescope-mac.txt | tr '\n' ' ')"; fi
 if getcap /usr/bin/aquarius-gamescope | grep cap_sys_nice > /dev/null; then ok "and may ask for smooth timing"; else bad "aquarius-gamescope lost cap_sys_nice"; fi
+aq_file_has "/usr/lib/systemd/user/gamescope-session-plus@.service.d/10-aquarius-mac.conf" '^ExecStartPre=-/usr/libexec/aquarius-mac-steam-setup$' "Game Mode skips the Steam Machine set-up"
+if [ -x /usr/libexec/aquarius-mac-steam-setup ] && HOME=/nobody-here /usr/libexec/aquarius-mac-steam-setup > /dev/null; then ok "and that program runs"; else bad "aquarius-mac-steam-setup does not run"; fi
+if AQ_SPEAKERS="$(timeout 60 /ctx/tests/check-mac-speaker-name.sh 2>&1)"; then ok "under the volume slider, Steam can read \"${AQ_SPEAKERS}\""; else bad "the speakers have no readable name for Steam: ${AQ_SPEAKERS}"; fi
 aq_file_has /etc/aquarius/login-mode '^mode=desktop$' "the Mac still starts at the login screen"
 if [ -d /usr/share/guestos/fex-mesa ]; then ok "the folder for translated games' driver exists"; else bad "/usr/share/guestos/fex-mesa is missing, and a Mac can't make it"; fi
 if AQ_MISSING_LIBS="$(ldd /usr/bin/FEX | grep 'not found')"; then bad "the translator misses libraries: ${AQ_MISSING_LIBS}"; else ok "the translator has every library it needs"; fi
