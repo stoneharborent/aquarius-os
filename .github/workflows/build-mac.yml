@@ -15,4 +15,17 @@ jobs:
           . ./aquarius-os.env
           podman build --file Containerfile.mac --target plymouth-build \
             --build-arg "FEDORA_VERSION=${FEDORA_VERSION}" --tag localhost/plymouth .
-          podman run --rm localhost/plymouth bash -c 'tail -n 60 /tmp/plymouth.log; ls -l /out'
+          cat > Try <<'T'
+          FROM localhost/plymouth AS built
+          FROM quay.io/fedora/fedora:45
+          COPY build_files /ctx/build_files
+          COPY system_files /ctx/system_files
+          COPY mac_files /ctx/mac_files
+          COPY --from=built /out /ctx-plymouth
+          RUN AURORA_SNAPSHOT=testing-f45-20261224.12; . /ctx/build_files/aq-lib.sh; L=/usr/share/aquarius-aurora-snapshot; mkdir -p $L; \
+            curl -fsSL "https://github.com/aurora-silicon/fedora-aurora/releases/download/$AURORA_SNAPSHOT/repository-metadata-$AURORA_SNAPSHOT.tar.gz" | tar -xz --no-same-owner -C $L; \
+            printf '[aurora]\nname=aurora\nbaseurl=file://%s/$releasever/testing/aarch64\ngpgcheck=1\nrepo_gpgcheck=1\ngpgkey=file:///ctx/mac_files/keys/RPM-GPG-KEY-aurora\npriority=1\n' $L > /etc/yum.repos.d/aurora.repo; \
+            aq_dnf install aurora-repos plymouth plymouth-system-theme plymouth-plugin-script plymouth-plugin-two-step plymouth-plugin-label plymouth-theme-spinner
+          RUN /ctx/build_files/21-mac-plymouth.sh && rpm -qa 'plymouth*' && rpm -V plymouth plymouth-core-libs && plymouthd --help | head -3
+          T
+          podman build -f Try .
