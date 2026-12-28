@@ -103,6 +103,18 @@ if [ -s /usr/share/applications/org.miracleos.Games.desktop ] && [ -s /usr/share
 # Loads the whole window's code. It needs no screen for that.
 if python3 -c 'import importlib.machinery as m, importlib.util as u; s = u.spec_from_loader("play", m.SourceFileLoader("play", "/usr/libexec/aurora-steam-native/bin/aurora-play")); p = u.module_from_spec(s); s.loader.exec_module(p); assert p.APP_ID == "org.miracleos.Games"' > /tmp/games.txt 2>&1; then ok "and its program loads"; else bad "Miracle Games does not load: $(tail -n 1 /tmp/games.txt)"; fi
 aq_file_has /usr/libexec/aurora-steam-native/prepare-proton 'aquarius-mac-proton-name' "Steam's list says Miracle Proton"
+# A pretend Steam, up to the moment when the real one would open. There are no
+# snapshots in here, so our program only says that, and Steam has to open anyway.
+# What it does on a Mac's disk: test-mac-games-apart.py and rehearse-mac-switch.sh.
+PRETEND="$(mktemp -d)"
+install -D /dev/null "${PRETEND}/Steam/steamrtarm64/steam"
+printf '#!/bin/sh\ncase "$2" in */bash) echo "Steam opens" ;; esac\n' > "${PRETEND}/pages"
+chmod +x "${PRETEND}/pages"
+HOME="${PRETEND}" AURORA_STEAM_ROOT="${PRETEND}/Steam" AURORA_USERPAGES_LAUNCHER="${PRETEND}/pages" AURORA_STEAM_CONSOLE_LOG="${PRETEND}/log" \
+    AURORA_STEAM_PROTON=0 AURORA_STEAM_GAMEMODE=0 /usr/bin/steam > "${PRETEND}/said" 2>&1 || true
+if grep "Steam's games stay as they are for now.*this disk has no snapshots" "${PRETEND}/said" > /dev/null; then ok "before Steam opens, its games leave the hourly snapshots"; else bad "Steam's start does not look after the games: $(tail -n 2 "${PRETEND}/said" | tr '\n' ' ')"; fi
+if grep 'Steam opens' "${PRETEND}/log" > /dev/null; then ok "and Steam opens, whatever comes of that"; else bad "Steam would not open: $(tail -n 2 "${PRETEND}/said" "${PRETEND}/log" | tr '\n' ' ')"; fi
+rm -rf "${PRETEND}"
 # A plain copy, because a container refuses to start one that may ask for smooth timing.
 cp --preserve=mode /usr/bin/aquarius-gamescope /tmp/gamescope-copy
 AQ_GAMESCOPE=/tmp/gamescope-copy /usr/libexec/aquarius-mac-gamescope --help > /tmp/gamescope-mac.txt 2>&1 || true

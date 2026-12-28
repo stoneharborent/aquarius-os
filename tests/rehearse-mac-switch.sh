@@ -5,7 +5,8 @@
 # Puts OLD on a pretend Mac disk and starts it in a virtual computer. In there it
 # does what a person does: `bootc switch` to NEW, restart, use it, `bootc
 # rollback`, restart. In between, NEW clears the old Fedora off the disk
-# (aquarius-mac-tidy). Run by GitHub, never on a real Mac:
+# (aquarius-mac-tidy) and takes Steam's games out of the hourly snapshots
+# (aquarius-mac-games-apart). Run by GitHub, never on a real Mac:
 #
 #     sudo tests/rehearse-mac-switch.sh OLD NEW PICTURES_FOLDER
 #
@@ -66,6 +67,12 @@ sound() {
 }
 running() { bootc status --format json | python3 -c 'import json, sys; print(json.load(sys.stdin)["status"]["booted"]["image"]["imageDigest"])'; }
 waiting() { bootc status --format json | python3 -c 'import json, sys; sys.exit(not json.load(sys.stdin)["status"]["staged"])'; }
+app() { me systemd-run --user --wait "$@"; }      # with the rights that an app has. What it says is in the journal
+# Steam itself would need the internet. A pretend one has what counts: a game and a
+# saved game, with their owner, rights and security labels.
+apps=/home/tester/.local/share/Steam-ARM64/steamapps
+games() { (cd "${apps}" && find common compatdata -name .aquarius -prune -o -printf '%p %u %m %Z\n' | sort && sha256sum common/Game/data compatdata/1/save); }
+same_games() { games | diff /var/rehearsal/games -; }
 
 cd /var/rehearsal || exit 1
 step="$(cat step 2> /dev/null || echo 1)"
@@ -104,10 +111,24 @@ case "${step}" in
     t "the old Fedora is gone"              sh -c '[ ! -e /sysroot/usr ] && [ ! -e /sysroot/var ]'
     t "nothing is left to clear"            sh -c '/usr/libexec/aquarius-mac-tidy | grep "tidy already"'
     t "the desktop kept running"            status
+    app mkdir -p "${apps}/common/Game" "${apps}/compatdata/1" /home/tester/.steam
+    app ln -s "${apps%/*}" /home/tester/.steam/root
+    app bash -c "head -c 20M /dev/urandom > '${apps}/common/Game/data'; echo 'level 3' > '${apps}/compatdata/1/save'"
+    games > games; sed 's/^/REHEARSAL LOG  /' games
+    me /usr/libexec/aquarius-snapshots status | sed 's/^/REHEARSAL LOG  /'
+    t "Steam's games leave the snapshots"   app --unit=games-apart /usr/libexec/aquarius-mac-games-apart
+    journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=games-apart.service | sed 's/^/REHEARSAL LOG  /'
+    t "nothing about them changed"          same_games
+    t "a snapshot is taken"                 me /usr/libexec/aquarius-snapshots now rehearsal
+    kept="$(printf '%s\n' /home/.snapshots/*/snapshot | sort -V | tail -n 1)${apps#/home}"
+    t "the saved game is in it"             grep "level 3" "${kept}/compatdata/1/save"
+    t "the game is not"                     sh -c "[ -d '${kept}/common' ] && [ ! -e '${kept}/common/Game' ]"
+    t "aq says so"                          sh -c "HOME=/home/tester /usr/libexec/aquarius-snapshots status | grep \"Steam's games\""
     t "it goes back"                        bootc rollback
     systemctl reboot ;;
 3)  running > back
     t "it is the system from before"        cmp was back
+    t "Steam's games are here as well"      same_games
     t "it lets the person in, with GNOME"   soon 900 me systemctl --user is-active org.gnome.Shell@user.service
     sleep 60; picture 3-back
     sound

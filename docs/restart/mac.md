@@ -80,6 +80,9 @@ on a Mac.
 - **Miracle Proton** is the tool that runs Windows games. You see its name in
   Steam, under Settings, Compatibility. It is Aurora's Proton with our name, and
   Steam picks it by itself.
+- **Games are not in the hourly snapshots** of your files, so a game you delete
+  frees its room at once. Saved games are in them, with a few exceptions. See
+  [Steam games on a Mac](snapshots.md#steam-games-on-a-mac).
 - Missing: Decky, and the Gaming shelf (Heroic, Lutris, ProtonUp-Qt and
   Protontricks).
 
@@ -527,6 +530,9 @@ the charger, and be on Wi-Fi.
 7. Steam's power menu, bottom-left, then **Switch to Desktop**. GNOME should
    come back without a password.
 8. Restart. The Mac should show the login screen, as always.
+9. In Terminal type `aq snapshot status`. One line should say that Steam's games
+   are left out. Then install a small game and delete it again: about the same room
+   should be free as before.
 
 If something goes wrong, copy what these say:
 
@@ -561,6 +567,15 @@ systemctl status aurora-fex-mesa --no-pager
   `71-game-mode.sh`, with a few Mac branches, and `72-gamescope-build.sh`
   compiles its Gamescope.
 - `mac_files/` holds files that only the Mac image gets.
+- `aquarius-mac-games-apart` keeps Steam's games out of the hourly snapshots. A
+  snapshot skips a btrfs subvolume, so Steam's `steamapps/common` becomes one, at
+  the same place. Steam's working folders (`downloading`, `temp`, `shadercache`)
+  move in there, and links stay behind: Steam moves finished downloads into
+  `common`, and between two subvolumes it would have to copy them. Don't turn all
+  of `steamapps` into a subvolume. Proton would then show Windows games another
+  path, `S:\common` instead of `S:\steamapps\common`.
+  `tests/test-mac-games-apart.py` tries it on a real btrfs disk in a file, also
+  with the power cut at every step.
 - `aquarius-mac-tidy` makes room on the disk. ostree reserves the room for each file
   before it writes it, and btrfs never squeezes what goes into reserved room. So
   systems and Flatpak apps are squeezed afterwards. All other files are squeezed as
