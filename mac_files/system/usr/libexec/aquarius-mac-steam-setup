@@ -96,7 +96,7 @@ def skip_setup():
 
 def main():
     skip_setup()
-    show_steam_logo(pathlib.Path.home() / ".local/share/Steam")
+    show_steam_logo(pathlib.Path.home() / ".steam/root")
 
 
 if __name__ == "__main__":

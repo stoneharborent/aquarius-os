@@ -61,9 +61,12 @@ class SteamSetup(unittest.TestCase):
 
     def films(self, there, chosen=None):
         with tempfile.TemporaryDirectory() as home:
-            steam = pathlib.Path(home) / ".local/share/Steam"
+            # Steam's own signpost; Aurora's Steam is not in ~/.local/share/Steam.
+            steam = pathlib.Path(home) / "wherever/Steam"
             place = steam / "config/uioverrides/movies/steam_os_startup.webm"
             (steam / "steamui/movies").mkdir(parents=True)
+            (pathlib.Path(home) / ".steam").mkdir()
+            (pathlib.Path(home) / ".steam/root").symlink_to(steam)
             if there:
                 (steam / "steamui/movies/bigpicture_startup.webm").write_bytes(b"Steam logo")
             if chosen:
