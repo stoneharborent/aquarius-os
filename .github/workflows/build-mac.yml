@@ -101,7 +101,7 @@ jobs:
         run: |
           shellcheck -x --severity=warning \
             build_files/12-mac-nvidia-build.sh build_files/60-mac-nvidia.sh \
-            tests/check-mac-nvidia.sh
+            tests/check-mac-nvidia.sh tests/check-mac-speaker-name.sh
           python3 tests/test-mac-symvers.py
 
       - name: Make room on the build machine
