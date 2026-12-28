@@ -214,6 +214,8 @@ rescued from a snapshot, but Steam can always download it again.
 
 - **Still in the snapshots:** your saved games, sign-ins, settings, and add-ons
   from the Steam Workshop.
+- **The exception:** a few games, mostly older ones, save into their own folder
+  (`steamapps/common/…`). Those saves are left out together with the game.
 - **It happens by itself** when you open Steam. The first time takes a few
   seconds. Your games stay installed, and nothing is downloaded again.
 - **Snapshots from before that** still hold the games you had then. If you delete

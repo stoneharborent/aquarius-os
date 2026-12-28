@@ -77,7 +77,7 @@ on a Mac.
   Steam, under Settings, Compatibility. It is Aurora's Proton with our name, and
   Steam picks it by itself.
 - **Games are not in the hourly snapshots** of your files, so a game you delete
-  frees its room at once. Saved games are in them. See
+  frees its room at once. Saved games are in them, with a few exceptions. See
   [Steam games on a Mac](snapshots.md#steam-games-on-a-mac).
 - Missing: Decky, and the Gaming shelf (Heroic, Lutris, ProtonUp-Qt and
   Protontricks).
