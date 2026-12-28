@@ -48,7 +48,9 @@ say "Looking at the result"
 if quickshell --version; then ok "Quickshell starts"; else bad "Quickshell doesn't start"; fi
 for file in /usr/share/aquarius-shell/miracle.qml /usr/bin/miracleos-desktop /usr/libexec/miracleos-session \
             /usr/share/gnome-shell/modes/aquarius.json /usr/lib/systemd/user/miracleos-desktop.service \
-            /etc/dconf/db/miracleos /usr/share/xdg-desktop-portal/portals/miracleos.portal; do
+            /etc/dconf/db/miracleos /usr/share/xdg-desktop-portal/portals/miracleos.portal \
+            /usr/share/aquarius-shell/files.qml /usr/bin/miracleos-files /usr/libexec/miracleos-file-manager \
+            /usr/share/applications/miracleos-files.desktop /usr/share/applications/miracleos-mimeapps.list; do
     if [ -s "${file}" ]; then ok "${file}"; else bad "${file} is missing"; fi
 done
 offered="$(grep -LE '^(NoDisplay|Hidden)=true' /usr/share/wayland-sessions/*.desktop | sed 's|.*/||; s|\.desktop$||' | sort | tr '\n' ' ')"
