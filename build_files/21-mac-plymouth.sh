@@ -25,7 +25,9 @@ replace=()
 while read -r name; do
     if [ -e "/ctx-plymouth/${name}.rpm" ]; then replace+=("/ctx-plymouth/${name}.rpm"); fi
 done < <(rpm -qa --queryformat '%{NAME}\n' 'plymouth*')
-rpm -U "${replace[@]}"
+# They were built a moment ago in this same build and nobody signed them, so rpm is
+# told not to look for a signature on these. Their contents are still checked.
+rpm -U --nosignature "${replace[@]}"
 
 for name in plymouth plymouth-core-libs plymouth-graphics-libs plymouth-plugin-script; do
     if [ "$(rpm -q --queryformat '%{VERSION}-%{RELEASE}' "${name}")" = "${ours}" ]; then
