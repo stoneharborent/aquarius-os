@@ -1,0 +1,35 @@
+#!/usr/bin/python3
+"""Give the tool that runs Windows games our name in Steam's list.
+
+    aquarius-mac-proton-name FOLDER
+
+Steam shows "display_name" from compatibilitytool.vdf in that folder. Only that
+line changes. THE TOOL'S OTHER NAME, "Aurora-Proton…", MUST STAY: Steam remembers
+by it which games use the tool, and Aurora's launcher looks for it to make the
+tool the one Steam uses by itself.
+
+Runs every time Steam starts, so it also reaches a copy that was made before.
+"""
+import os
+import pathlib
+import re
+import sys
+
+
+def renamed(text):
+    return re.sub(r'("display_name"\s+")Aurora-Proton([^"]*")', r"\1Miracle Proton \2", text)
+
+
+def main():
+    path = pathlib.Path(sys.argv[1]) / "compatibilitytool.vdf"
+    old = path.read_text(encoding="utf-8")
+    new = renamed(old)
+    if new != old:
+        # Steam may be reading it, so put the new file in place in one go.
+        beside = path.with_name(f".{path.name}.{os.getpid()}")
+        beside.write_text(new, encoding="utf-8")
+        beside.replace(path)
+
+
+if __name__ == "__main__":
+    main()

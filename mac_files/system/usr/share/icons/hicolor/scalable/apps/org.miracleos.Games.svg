@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 96 96" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Layered glass, the icon style Royce picked on 2026-12-26. -->
+  <defs>
+    <linearGradient id="plate" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3E6C80"/><stop offset="1" stop-color="#10222D"/></linearGradient>
+    <linearGradient id="white" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".98"/><stop offset="1" stop-color="#DCE9EF" stop-opacity=".86"/></linearGradient>
+    <linearGradient id="clear" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".62"/><stop offset="1" stop-color="#FFFFFF" stop-opacity=".18"/></linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3FD0C0"/><stop offset="1" stop-color="#128A7E"/></linearGradient>
+    <linearGradient id="edge" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".75"/><stop offset=".5" stop-color="#FFFFFF" stop-opacity=".08"/><stop offset="1" stop-color="#FFFFFF" stop-opacity=".28"/></linearGradient>
+  </defs>
+  <rect x="1" y="1" width="94" height="94" rx="23" fill="url(#plate)"/>
+  <rect x="22" y="18" width="52" height="34" rx="8" fill="url(#clear)"/>
+  <path d="M32 36h32c10 0 15 7 17 18l2 12c1 8-8 12-13 6l-7-9H33l-7 9c-5 6-14 2-13-6l2-12c2-11 7-18 17-18z" fill="url(#white)"/>
+  <path d="M34 45v11M28.500 50.500h11" stroke="#1C2A33" stroke-width="4.600"/>
+  <circle cx="62" cy="50.500" r="6" fill="url(#accent)"/>
+  <rect x="1.800" y="1.800" width="92.400" height="92.400" rx="22.200" stroke="url(#edge)" stroke-width="1.600"/>
+</svg>

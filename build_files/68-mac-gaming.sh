@@ -18,6 +18,10 @@
 #                   the Intel/AMD libraries and graphics driver that Linux games
 #                   expect. About 2 GB, and without them those games don't start
 #
+# WHAT PEOPLE SEE HAS OUR NAME (Royce, 2026-12-27): Aurora's window with your
+# games is "Miracle Games", and its Windows tool is "Miracle Proton" in Steam. The
+# insides stay Aurora's, because that is where the work for Apple's chips is.
+#
 # GAMESCOPE is Fedora's own package. It is right for a game in a window. Game
 # Mode uses a changed one, see step 71-game-mode.sh.
 #
@@ -65,5 +69,12 @@ fi
 say "Steam starts the ARM way"
 aq_file_has /usr/bin/steam 'steam-native4k' "the steam command is Aurora's"
 if [ "$(rpm -q --queryformat '%{ARCH}' steam)" = "aarch64" ]; then ok "and made for this processor"; else bad "steam is not an ARM package"; fi
+
+say "Our name on Aurora's game tools"
+python3 -I /ctx/build_files/mac-games-name.py /usr/libexec/aurora-steam-native /usr/share/aurora-proton/current
+rm /usr/share/applications/org.aurorasilicon.Play.desktop /usr/share/icons/hicolor/scalable/apps/org.aurorasilicon.Play.svg
+bash -n /usr/libexec/aurora-steam-native/prepare-proton
+desktop-file-validate /usr/share/applications/org.miracleos.Games.desktop
+ok "Miracle Games and Miracle Proton"
 
 aq_finish "Steam on a Mac"

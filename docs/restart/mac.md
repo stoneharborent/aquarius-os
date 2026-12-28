@@ -60,7 +60,11 @@ on a Mac.
   you type `aq game boot on`.
 - **Open Steam on the desktop once before Game Mode.** Game Mode says so if you
   haven't.
-- **Aurora Play** is a small extra launcher that comes with Aurora's Steam.
+- **Miracle Games** is a small window with the games you installed in Steam. It
+  is Aurora's "Aurora Play" with our name and icon.
+- **Miracle Proton** is the tool that runs Windows games. You see its name in
+  Steam, under Settings, Compatibility. It is Aurora's Proton with our name, and
+  Steam picks it by itself.
 - Missing: Decky, and the Gaming shelf (Heroic, Lutris, ProtonUp-Qt and
   Protontricks).
 

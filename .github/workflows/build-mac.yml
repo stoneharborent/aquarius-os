@@ -182,6 +182,9 @@ jobs:
       - name: Check how Game Mode finds the Mac's screen
         run: ./tests/test-mac-gamescope.sh
 
+      - name: Check our name on Aurora's game tools
+        run: python3 tests/test-mac-games-name.py
+
       - name: Check what the dictation shortcut does
         run: python3 tests/test-dictate.py
 
