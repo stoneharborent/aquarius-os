@@ -188,6 +188,9 @@ jobs:
       - name: Check that Game Mode skips the Steam Machine set-up
         run: python3 tests/test-mac-steam-setup.py
 
+      - name: Check that Switch to Desktop ends Game Mode
+        run: python3 tests/test-session-select.py
+
       - name: Check what the dictation shortcut does
         run: python3 tests/test-dictate.py
 

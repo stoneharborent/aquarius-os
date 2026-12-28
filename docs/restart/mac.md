@@ -68,6 +68,9 @@ on a Mac.
   finds them by the internal name, so that one must never change.
 - **The arrow** is half as big as Aurora makes it, about the size it has on the
   desktop. The number is in `aquarius-mac-gamescope`.
+- **Switch to Desktop** goes back to the desktop you came from, GNOME or
+  MiracleOS. In the first version it got stuck on the MacBook Neo: our program
+  thought it was called from the desktop, so it did not close Game Mode.
 - **Miracle Games** is a small window with the games you installed in Steam. It
   is Aurora's "Aurora Play" with our name and icon.
 - **Miracle Proton** is the tool that runs Windows games. You see its name in
