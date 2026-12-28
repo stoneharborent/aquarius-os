@@ -2,7 +2,7 @@ name: Try Steam with its games apart
 on:
   push:
     branches: ['try/steam-apart']
-    paths: ['try/steam-apart.sh', 'try/steam-moves.py', '.github/workflows/try-steam-apart.yml']
+    paths: ['try/steam-apart.sh', 'try/steam-moves.py', 'try/aquarius-mac-games-apart', '.github/workflows/try-steam-apart.yml']
 permissions:
   contents: read
 concurrency:

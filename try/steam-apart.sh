@@ -11,6 +11,10 @@
 #   2 common        only "common" (the games) is a part of its own (a subvolume)
 #   3 plan          like 2, and "downloading" and "temp" are links into it
 #   4 all           the whole of "steamapps" is a part of its own
+#   5 real          aquarius-mac-games-apart does it, the program from the pull request
+#
+# 2 to 4 went well twice (runs 52238018399 and 52239354117). Now it is only 5, there
+# and back again, and with a download that is really cut off halfway.
 #
 # Changes nothing outside a pretend disk. Only for GitHub's computers.
 # ==============================================================================
@@ -19,6 +23,7 @@ set -euo pipefail
 TOP=/neo
 HOME_DIR="${TOP}/home"
 OUT="${PWD}/out"
+PROGRAM="${PWD}/try/aquarius-mac-games-apart"
 SMALL=1007            # Steamworks SDK Redist
 TOOL=1070560          # Steam Linux Runtime, many small files and links
 ITEM="4000 557962238" # a small add-on from the Workshop
@@ -81,11 +86,13 @@ arrange() {
         2) apart "${STEAM}/steamapps/common" ;;
         3) apart "${STEAM}/steamapps/common"; into_common downloading; into_common temp ;;
         4) apart "${STEAM}/steamapps" ;;
+        5) as_me "${PROGRAM}" "${STEAM}" ;;
     esac
 }
 
 show() {
     (cd "${STEAM}/steamapps" && ls -la --time-style=+ | sed 's/^/    /'; stat -c '    %n inode %i' common downloading temp 2> /dev/null || true)
+    echo "    changed in place (chattr +C): $(lsattr -aR "${STEAM}/steamapps" 2> /dev/null | awk '$1 ~ /C/' | wc -l) files and folders"
 }
 
 everything() {   # everything NUMBER: repair, update, Workshop, remove, install again
@@ -147,35 +154,67 @@ echo "updating means: from the public branch (${PUBLIC}) to ${BRANCH:-nothing}"
 say "1 as today: everything else"
 everything 1
 
-for number in 2 3 4; do
-    say "${number}: the games were installed before the change, as on the Neo"
-    fresh state-1
-    arrange "${number}"
+say "5 real: the games were installed before the change, as on the Neo"
+fresh state-1
+arrange 5
+show
+list 5-install
+everything 5
+btrfs subvolume snapshot -r "${HOME_DIR}" "${TOP}/look" > /dev/null
+echo "    a snapshot of the home folder holds $(find "${TOP}/look${STEAM#"${HOME_DIR}"}/steamapps/common" -type f 2> /dev/null | wc -l) files of the games"
+btrfs subvolume delete "${TOP}/look" > /dev/null
+
+say "5 real: back again, with --off, and then --on"
+cp "${OUT}/1-again.list" "${OUT}/1-off.list"; cp "${OUT}/1-again.list" "${OUT}/1-on.list"
+for way in off on; do
+    as_me "${PROGRAM}" "--${way}" "${STEAM}"
     show
-    list "${number}-install"
-    everything "${number}"
-    btrfs subvolume snapshot -r "${HOME_DIR}" "${TOP}/look" > /dev/null
-    echo "    a snapshot of the home folder holds $(find "${TOP}/look${STEAM#"${HOME_DIR}"}/steamapps/common" -type f 2> /dev/null | wc -l) files of the games"
-    btrfs subvolume delete "${TOP}/look" > /dev/null
+    list "5-${way}"
+    steam "5-${way}-check" +app_update "${TOOL}" validate +app_update "${SMALL}" validate
+    list "5-${way}"
 done
 
-say "3 plan: before the very first game"
+say "5 real: before the very first game"
 fresh state-0
-arrange 3
-steam 5-install +app_update "${SMALL}" +app_update "${TOOL}"
-cp "${OUT}/1-install.list" "${OUT}/1-first.list"; cp "${OUT}/5-install.moves" "${OUT}/5-first.moves"
+arrange 5
+steam 5-first +app_update "${SMALL}" +app_update "${TOOL}"
+cp "${OUT}/1-install.list" "${OUT}/1-first.list"
 list 5-first
 show
 
-say "3 plan: a download is cut off, then the change, then the download goes on"
-fresh state-0
-as_me timeout --signal=KILL 25 "${HOME_DIR}/steamcmd/steamcmd.sh" +login anonymous +app_update "${TOOL}" +quit > "${OUT}/6-cut.log" 2>&1 || true
-pkill -KILL -u runner steamcmd || true
-grep -E 'progress' "${OUT}/6-cut.log" | tail -n 1 || true
-du -sh "${STEAM}/steamapps/downloading" 2> /dev/null || true
-arrange 3
-steam 6-resume +app_update "${TOOL}" +app_update "${SMALL}"
-cp "${OUT}/1-install.list" "${OUT}/1-resumed.list"
-list 6-resumed
-show
+# What Steam writes down about the download: how much it had already, of how much.
+began() { grep -h "AppID ${TOOL} update started" "${STEAM}/logs/content_log.txt" | tail -n 1 | sed 's/^/    /'; }
+cut_off() {     # cut_off SECONDS: a download that is stopped after that time, as if the power went
+    as_me "${HOME_DIR}/steamcmd/steamcmd.sh" +set_download_throttle 60000 +login anonymous +app_update "${TOOL}" +quit > "${OUT}/cut.log" 2>&1 &
+    for _ in $(seq 600); do
+        if [ -n "$(ls -A "${STEAM}/steamapps/downloading/${TOOL}" 2> /dev/null)" ]; then break; fi
+        sleep 0.1
+    done
+    sleep "$1"
+    pkill -KILL -u runner steamcmd || true
+    wait
+    du -sh "${STEAM}/steamapps/downloading" | sed 's/^/    /'
+    find "${STEAM}/steamapps/downloading/" -type f | wc -l | sed 's/^/    files in there: /'
+}
+# A slow connection, so that there is a halfway. Not every kernel can do that.
+NET="$(ip route show default | awk '{ print $5; exit }')"
+tc qdisc add dev "${NET}" handle ffff: ingress &&
+    tc filter add dev "${NET}" parent ffff: protocol ip u32 match u32 0 0 police rate 60mbit burst 2m drop flowid :1 || echo "(the connection stays fast)"
+for number in 1 5; do
+    say "${number}: a download is cut off halfway, $([ "${number}" = 5 ] && echo "then the change, ")then it goes on"
+    for seconds in 6 3 1 12 20; do
+        fresh state-0
+        cut_off "${seconds}"
+        show
+        arrange "${number}"
+        show
+        steam "${number}-resume-${seconds}" +app_update "${TOOL}" +app_update "${SMALL}"
+        began
+        list "$((number + 6))-install"      # is it what 1-install got?
+        if began | grep -qE 'download [1-9][0-9]*/'; then echo "    it was HALFWAY, and went on from there"; break; else echo "    that was not halfway, once more"; fi
+    done
+done
+tc qdisc del dev "${NET}" ingress 2> /dev/null || true
+grep -i 'throttle' "${OUT}/cut.log" | head -n 3 || true
+grep -h "AppID ${TOOL}" "${STEAM}/logs/content_log.txt" | tail -n 30 | sed 's/^/    /' || true
 say "The end"
