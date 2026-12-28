@@ -382,10 +382,12 @@ looks whether there is something to do:
 | What it does | How often | Room it makes |
 |---|---|---|
 | clears away the Fedora this Mac ran before, and what that downloaded | once | 10 GB |
-| squeezes MiracleOS, the version you can go back to, and your apps | once for each new version and app | 6 GB, and more for your apps |
+| squeezes MiracleOS, the version you can go back to, and your apps | once for each new version and app | 7 GB, and more for your apps |
 | hands back what the disk kept in reserve for its own lists | whenever it did one of the other two | up to a few GB |
 
-Measured on a copy of the MacBook Neo's disk, which went from 74 GB free to 91 GB.
+Measured on a copy of the MacBook Neo's disk, which went from 74 GB free to 92 GB.
+All 109,038 files of both versions were the same afterwards. The Neo itself was the
+first real Mac to do it, on 27 December 2026.
 Your files, your apps and the version you can go back to stay. To do it now, or to
 see that there is nothing left to do:
 
