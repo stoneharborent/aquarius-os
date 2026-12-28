@@ -17,7 +17,7 @@ PATCH="0001-Stop-the-frame-timer-of-a-freed-splash.patch"
 TOP="/tmp/rpmbuild"
 
 say "Installing the tools"
-aq_dnf install rpm-build git-core python3 curl bzip2 'dnf5-command(builddep)'
+aq_dnf install rpm-build git-core python3 bzip2 'dnf5-command(builddep)'
 
 say "Aurora's recipe"
 git init --quiet /tmp/aurora
@@ -28,13 +28,11 @@ ok "${AURORA_SNAPSHOT:-today}, $(git -C /tmp/aurora rev-parse HEAD)"
 mkdir -p "${TOP}/SOURCES" /out
 cp /tmp/aurora/packages/plymouth/* "${OURS}/${PATCH}" "${OURS}/test-freed-splash.c" "${TOP}/SOURCES/"
 
-# Aurora writes down where the source is and what its fingerprint must be.
-read -r url archive sha < <(python3 -c '
-import json
-p = json.load(open("/tmp/aurora/sources.json"))["plymouth"]
-print(p["source_url"], p["archive_file"], p["sha256"])')
-curl -fsSL --retry 5 --retry-all-errors -o "${TOP}/SOURCES/${archive}" "${url}"
-echo "${sha}  ${TOP}/SOURCES/${archive}" | sha256sum -c -
+# Aurora's own script: it knows a place that always has the source, and checks it
+# against the fingerprint that Aurora wrote down. (Plymouth's website answers a
+# machine with a web page now and then.)
+python3 /tmp/aurora/scripts/fetch-sources.py plymouth \
+    --fedora-release "$(rpm --eval '%{fedora}')" --output "${TOP}/SOURCES"
 
 say "Adding our change to it"
 python3 - "${TOP}/SOURCES/plymouth.spec" "${PATCH}" << 'PY'
