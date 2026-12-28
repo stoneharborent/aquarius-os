@@ -23,6 +23,7 @@ SMALL=1007            # Steamworks SDK Redist
 TOOL=1070560          # Steam Linux Runtime, many small files and links
 ITEM="4000 557962238" # a small add-on from the Workshop
 mkdir -p "${OUT}"
+chown runner "${OUT}"
 
 say() { printf '\n=== %s %s\n' "$(date -u +%H:%M:%S)" "$*"; }
 
