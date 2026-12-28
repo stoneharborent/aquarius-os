@@ -60,6 +60,8 @@ on a Mac.
   you type `aq game boot on`.
 - **Open Steam on the desktop once before Game Mode.** Game Mode says so if you
   haven't.
+- **No Steam Machine set-up.** Steam would show SteamOS's first steps (language,
+  network, update) the first time. We mark them as done before Game Mode starts.
 - **Miracle Games** is a small window with the games you installed in Steam. It
   is Aurora's "Aurora Play" with our name and icon.
 - **Miracle Proton** is the tool that runs Windows games. You see its name in

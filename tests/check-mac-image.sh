@@ -108,6 +108,8 @@ cp --preserve=mode /usr/bin/aquarius-gamescope /tmp/gamescope-copy
 AQ_GAMESCOPE=/tmp/gamescope-copy /usr/libexec/aquarius-mac-gamescope --help > /tmp/gamescope-mac.txt 2>&1 || true
 if grep -e '--prefer-drm' /tmp/gamescope-mac.txt > /dev/null; then ok "Game Mode's gamescope starts, and can be told where the screen is"; else bad "Game Mode's gamescope does not start: $(head -n 3 /tmp/gamescope-mac.txt | tr '\n' ' ')"; fi
 if getcap /usr/bin/aquarius-gamescope | grep cap_sys_nice > /dev/null; then ok "and may ask for smooth timing"; else bad "aquarius-gamescope lost cap_sys_nice"; fi
+aq_file_has "/usr/lib/systemd/user/gamescope-session-plus@.service.d/10-aquarius-mac.conf" '^ExecStartPre=-/usr/libexec/aquarius-mac-steam-setup$' "Game Mode skips the Steam Machine set-up"
+if [ -x /usr/libexec/aquarius-mac-steam-setup ] && HOME=/nobody-here /usr/libexec/aquarius-mac-steam-setup > /dev/null; then ok "and that program runs"; else bad "aquarius-mac-steam-setup does not run"; fi
 aq_file_has /etc/aquarius/login-mode '^mode=desktop$' "the Mac still starts at the login screen"
 if [ -d /usr/share/guestos/fex-mesa ]; then ok "the folder for translated games' driver exists"; else bad "/usr/share/guestos/fex-mesa is missing, and a Mac can't make it"; fi
 if AQ_MISSING_LIBS="$(ldd /usr/bin/FEX | grep 'not found')"; then bad "the translator misses libraries: ${AQ_MISSING_LIBS}"; else ok "the translator has every library it needs"; fi

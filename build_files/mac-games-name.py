@@ -7,7 +7,7 @@ Three of Aurora's files are changed after its packages are installed:
 
     bin/aurora-play     the window with your games becomes "Miracle Games"
     prepare-proton      our name for the Windows tool in Steam's own list
-    prepare-proton.py   the messages while the tool downloads
+    prepare-proton.py   the messages the first time you open Steam
 
 Only words change, plus one line in prepare-proton. If Aurora rewrites one of
 these files and the words are gone, this stops the build instead of guessing.
@@ -44,7 +44,12 @@ def prepare(text):
 
 
 def messages(text):
-    return swap(text, "Aurora Proton", "Miracle Proton", "prepare-proton.py")
+    what = "prepare-proton.py"
+    text = swap(text, """report_progress(f"Downloading {manifest['archive_name']} for Aurora Proton…")""",
+                'report_progress("Getting what Windows games need, about 620 MB. Steam opens when it is done.")', what)
+    text = swap(text, "report_progress('Preparing the writable Aurora Proton tool…')",
+                "report_progress('Setting it up. Steam opens in a moment.')", what)
+    return swap(text, "'notify-send', 'Aurora Proton'", "'notify-send', 'Miracle Proton'", what)
 
 
 def main():

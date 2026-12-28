@@ -185,6 +185,9 @@ jobs:
       - name: Check our name on Aurora's game tools
         run: python3 tests/test-mac-games-name.py
 
+      - name: Check that Game Mode skips the Steam Machine set-up
+        run: python3 tests/test-mac-steam-setup.py
+
       - name: Check what the dictation shortcut does
         run: python3 tests/test-dictate.py
 
