@@ -67,7 +67,7 @@ sound() {
 }
 running() { bootc status --format json | python3 -c 'import json, sys; print(json.load(sys.stdin)["status"]["booted"]["image"]["imageDigest"])'; }
 waiting() { bootc status --format json | python3 -c 'import json, sys; sys.exit(not json.load(sys.stdin)["status"]["staged"])'; }
-app() { me systemd-run --user --quiet --wait --pipe "$@"; }      # with the rights that an app has
+app() { me systemd-run --user --wait "$@"; }      # with the rights that an app has. What it says is in the journal
 # Steam itself would need the internet. A pretend one has what counts: a game and a
 # saved game, with their owner, rights and security labels.
 apps=/home/tester/.local/share/Steam-ARM64/steamapps
@@ -115,7 +115,9 @@ case "${step}" in
     app ln -s "${apps%/*}" /home/tester/.steam/root
     app bash -c "head -c 20M /dev/urandom > '${apps}/common/Game/data'; echo 'level 3' > '${apps}/compatdata/1/save'"
     games > games; sed 's/^/REHEARSAL LOG  /' games
-    t "Steam's games leave the snapshots"   app /usr/libexec/aquarius-mac-games-apart
+    me /usr/libexec/aquarius-snapshots status | sed 's/^/REHEARSAL LOG  /'
+    t "Steam's games leave the snapshots"   app --unit=games-apart /usr/libexec/aquarius-mac-games-apart
+    journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=games-apart.service | sed 's/^/REHEARSAL LOG  /'
     t "nothing about them changed"          same_games
     t "a snapshot is taken"                 me /usr/libexec/aquarius-snapshots now rehearsal
     kept="$(printf '%s\n' /home/.snapshots/*/snapshot | sort -V | tail -n 1)${apps#/home}"
