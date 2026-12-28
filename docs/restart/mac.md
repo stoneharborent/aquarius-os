@@ -62,6 +62,10 @@ on a Mac.
   haven't.
 - **No Steam Machine set-up.** Steam would show SteamOS's first steps (language,
   network, update) the first time. We mark them as done before Game Mode starts.
+- **The Steam logo at the start.** Steam plays `steam_os_startup.webm` there,
+  which says "SteamOS". The same program copies Steam's own Big Picture film
+  into `config/uioverrides/movies` under that name, on the Mac itself: no Valve
+  film is in the image.
 - **The name under the volume slider.** Steam showed the speakers' internal name
   there, `sgv2.voicing.j700` on a MacBook Neo. We give them the short name
   "Speakers" (`60-miracleos-speaker-name.conf`). Aurora's speaker protection
