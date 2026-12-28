@@ -53,7 +53,7 @@ class SteamSetup(unittest.TestCase):
         self.assertEqual(self.run_on(registry(marks(1, 1))), registry(marks(1, 1)))
 
     def test_a_file_it_does_not_understand_stays(self):
-        for text in ("", "hello", '"Registry"\n{\n}\n', registry("")[:300]):  # the last one is cut off halfway
+        for text in ("", "hello", '"Registry"\n{\n}\n', registry("").split('"Apps"')[0]):  # the last one is cut off inside Steam's part
             self.assertEqual(self.run_on(text), text)
 
     def test_steam_was_never_opened(self):
