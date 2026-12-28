@@ -70,6 +70,17 @@ say "Steam starts the ARM way"
 aq_file_has /usr/bin/steam 'steam-native4k' "the steam command is Aurora's"
 if [ "$(rpm -q --queryformat '%{ARCH}' steam)" = "aarch64" ]; then ok "and made for this processor"; else bad "steam is not an ARM package"; fi
 
+# A deleted game would keep its room for as long as a snapshot remembers it. This
+# has to happen while nothing of Steam runs, so it goes into Aurora's launcher,
+# where Steam's folder is known and before anything starts. Steam starts either way.
+say "Games stay out of the hourly snapshots"
+sed -i '/^# Games run under GameMode/i\
+# MiracleOS: installed games stay out of the hourly snapshots.\
+/usr/libexec/aquarius-mac-games-apart ${aurora_proton_lease:+--lease "$aurora_proton_lease"} "${AURORA_STEAM_ROOT:-$HOME/.steam/root}" || :\
+' /usr/bin/steam
+bash -n /usr/bin/steam
+aq_file_has /usr/bin/steam '^/usr/libexec/aquarius-mac-games-apart ' "it looks before each start of Steam"
+
 say "Our name on Aurora's game tools"
 python3 -I /ctx/build_files/mac-games-name.py /usr/libexec/aurora-steam-native /usr/share/aurora-proton/current
 rm /usr/share/applications/org.aurorasilicon.Play.desktop /usr/share/icons/hicolor/scalable/apps/org.aurorasilicon.Play.svg

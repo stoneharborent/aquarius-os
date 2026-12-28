@@ -191,6 +191,12 @@ jobs:
       - name: Check that Switch to Desktop ends Game Mode
         run: python3 tests/test-session-select.py
 
+      # On a real btrfs disk in a file. It needs administrator rights for that.
+      - name: Check how Steam's games leave the hourly snapshots
+        run: |
+          sudo apt-get install -y -q --no-install-recommends btrfs-progs
+          sudo python3 tests/test-mac-games-apart.py
+
       - name: Check what the dictation shortcut does
         run: python3 tests/test-dictate.py
 

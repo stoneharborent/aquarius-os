@@ -1,0 +1,357 @@
+#!/usr/bin/python3 -I
+"""Keep installed Steam games out of the hourly snapshots of the home folder.
+
+A snapshot holds on to everything that was in the home folder, so a deleted game
+went on taking its room, for up to three months. A game can always be downloaded
+again, so games are left out (Royce, 2026-12-27). Guide: docs/restart/snapshots.md
+
+btrfs leaves a folder out of a snapshot when it is a "subvolume": a part of the disk
+that looks and works like a folder. So this changes two things in Steam's steamapps:
+
+    common          The games. It becomes a subvolume and keeps its place and its
+                    name, so nothing changes for a game.
+    downloading, temp, shadercache
+                    Steam's working folders. They move into common, and a link stays
+                    behind. Steam moves a finished download from here into common,
+                    and that only works inside one subvolume.
+
+Everything else stays where it is, and in the snapshots: saved games (compatdata,
+userdata), sign-ins and settings (config), and Steam's list of what is installed.
+
+It runs before every start of Steam (68-mac-gaming.sh puts it into /usr/bin/steam).
+Mostly it only looks. The first time it takes a few seconds, however large the games
+are, because the copy shares its room on the disk with the old folder. The old
+folder goes when the copy is the same and has taken its name. If the power goes
+halfway, the next start clears up and tries again. If anything is not as expected,
+everything stays the way it was, and Steam starts anyway.
+
+    aquarius-mac-games-apart            what happens before Steam starts
+    aquarius-mac-games-apart --off      put games back into the snapshots
+    aquarius-mac-games-apart --on       leave them out again
+"""
+import argparse
+import contextlib
+import ctypes
+import fcntl
+import os
+import pathlib
+import shutil
+import stat
+import subprocess
+import sys
+
+GAMES = "common"
+WITH_THEM = ("downloading", "temp", "shadercache")
+INSIDE = ".aquarius"  # the folder in common that they move into
+TOP = 256             # on btrfs, the top of a subvolume has this number and nothing else does
+ROOM = 2 * 1000 ** 3  # the copy shares the games' room, but btrfs's own lists grow a little
+GET_FLAGS, SET_FLAGS, NO_COW = 0x80086601, 0x40086602, 0x800000  # from linux/fs.h
+
+libc = ctypes.CDLL(None, use_errno=True)
+
+
+class Leave(Exception):
+    """Not now, or not here. Everything stays the way it is."""
+
+
+def run(*command):
+    subprocess.run(command, check=True, stdout=subprocess.DEVNULL)
+
+
+def is_folder(path):
+    return path.is_dir() and not path.is_symlink()
+
+
+def is_subvolume(path):
+    return is_folder(path) and path.stat().st_ino == TOP
+
+
+def beside(path):
+    """The name of something that isn't finished, or not needed any more."""
+    return path.with_name(f".{path.name}.aquarius")
+
+
+def signpost(folder):
+    """What the link says that stays behind when a working folder moves."""
+    return f"{GAMES}/{INSIDE}/{folder.name}"
+
+
+def moved(folder):
+    return folder.is_symlink() and os.readlink(folder) == signpost(folder)
+
+
+def working_folders(apps):
+    return [apps / name for name in WITH_THEM]
+
+
+def change_places(path):
+    """What is beside it takes its name, and the other way round, in one step."""
+    here, exchange = -100, 2  # AT_FDCWD, RENAME_EXCHANGE
+    if libc.renameat2(here, os.fsencode(path), here, os.fsencode(beside(path)), exchange):
+        raise OSError(ctypes.get_errno(), os.strerror(ctypes.get_errno()), str(path))
+
+
+def remove(path):
+    """Delete a folder or a link. Links are never followed."""
+    if path.is_symlink():
+        path.unlink()
+        return
+    # Some tools have folders that nobody may write to, and those can't be emptied.
+    run("find", path, "-xdev", "-type", "d", "!", "-perm", "-u+rwx", "-exec", "chmod", "u+rwx", "{}", "+")
+    run("rm", "-rf", "--one-file-system", "--", path)
+
+
+def inventory(folder):
+    """Everything in a folder, with owner, rights, size and date, and when the last change was.
+
+    The working folders inside the games' folder don't count as part of it.
+    """
+    things, last, disk, waiting = {}, 0, folder.stat().st_dev, [str(folder)]
+    while waiting:
+        here = waiting.pop()
+        for entry in os.scandir(here):
+            if entry.name == INSIDE and here == str(folder):
+                continue
+            info, is_dir = entry.stat(follow_symlinks=False), entry.is_dir(follow_symlinks=False)
+            if info.st_dev != disk:
+                raise Leave(f"{entry.path} is on a part of the disk of its own")
+            if is_dir:
+                waiting.append(entry.path)
+            things[os.path.relpath(entry.path, folder)] = (
+                info.st_mode, info.st_uid, info.st_gid, info.st_mtime_ns,
+                None if is_dir else (info.st_size, info.st_nlink),
+                os.readlink(entry.path) if entry.is_symlink() else None)
+            last = max(last, info.st_ctime_ns)
+    return things, last
+
+
+def no_cow(path, wanted=None):
+    """Whether btrfs changes this file in place (chattr +C). With `wanted`, make it so, or not so."""
+    descriptor = os.open(path, os.O_RDONLY)
+    try:
+        flags = int.from_bytes(fcntl.ioctl(descriptor, GET_FLAGS, bytes(8)), sys.byteorder)
+        if wanted is not None:
+            flags = flags | NO_COW if wanted else flags & ~NO_COW
+            fcntl.ioctl(descriptor, SET_FLAGS, flags.to_bytes(8, sys.byteorder))
+        return bool(flags & NO_COW)
+    finally:
+        os.close(descriptor)
+
+
+def treat_alike(old, new, things):
+    """Make `new` ready for a copy: two files can only share their room when btrfs treats both alike.
+
+    A new file takes after its folder. So what is not like its folder is made here, empty.
+    """
+    alike = {"": no_cow(old)}
+    no_cow(new, alike[""])
+    for name, (mode, *_) in things.items():  # a folder comes before what is in it
+        if stat.S_ISDIR(mode) or stat.S_ISREG(mode):
+            alike[name] = no_cow(old / name)
+            if alike[name] != alike[os.path.dirname(name)]:
+                (new / name).parent.mkdir(parents=True, exist_ok=True)
+                (new / name).mkdir() if stat.S_ISDIR(mode) else (new / name).touch()
+                no_cow(new / name, alike[name])
+
+
+def copy(old, new):
+    """Copy a folder into an empty one without taking room. Answers with what was in the old one."""
+    before = inventory(old)
+    treat_alike(old, new, before[0])
+    names = [old / name for name in os.listdir(old) if name != INSIDE]
+    if names:
+        run("cp", "--archive", "--reflink=always", "--target-directory", new, "--", *names)
+    shutil.copystat(old, new)
+    if inventory(new)[0] != before[0]:
+        raise Leave(f"the copy of {old} is not the same")
+    return before
+
+
+def take_over(folders, seen):
+    """What was made beside these folders takes their names, all or none. Then the old ones go.
+
+    `seen` is what was in the old ones, by the place where they are afterwards.
+    """
+    run("sync", "--file-system", folders[0].parent)
+    done = []
+    try:
+        for folder in folders:
+            change_places(folder)
+            done.append(folder)
+        if any(inventory(place) != before for place, before in seen.items()):
+            raise Leave("something in there changed meanwhile")
+    except BaseException:
+        for folder in reversed(done):
+            change_places(folder)
+        raise
+    run("sync", "--file-system", folders[0].parent)
+    for folder in folders:
+        remove(beside(folder))
+
+
+def clean_up(apps):
+    """Clear away what a run left behind that was cut off.
+
+    What has the right name is always complete. What is beside it was still being
+    made, or was done with.
+    """
+    games = apps / GAMES
+    for folder in (games, *working_folders(apps)):
+        left = beside(folder)
+        if not os.path.lexists(left):
+            continue
+        if folder == games:
+            ours = is_folder(games) and is_subvolume(left) != is_subvolume(games)
+        else:
+            ours = left.is_symlink() or moved(folder)
+        if not ours:
+            raise Leave(f"{left} is not something this program leaves behind")
+        remove(left)
+    for folder in working_folders(apps):
+        if not moved(folder) and is_folder(games / INSIDE / folder.name):
+            remove(games / INSIDE / folder.name)
+
+
+def leave_out(apps):
+    """The games into a subvolume, and Steam's working folders in there with them."""
+    games, folders, seen = apps / GAMES, [], {}
+    new = beside(games) if games.exists() and not is_subvolume(games) else games
+    if not new.exists():
+        run("btrfs", "subvolume", "create", new)
+    if new != games:
+        seen[new] = copy(games, new)
+        folders.append(games)
+    (new / INSIDE).mkdir(exist_ok=True)
+    for folder in working_folders(apps):
+        inside = new / INSIDE / folder.name
+        inside.mkdir(exist_ok=True)
+        if is_folder(folder):
+            seen[beside(folder)] = copy(folder, inside)
+            beside(folder).symlink_to(signpost(folder))
+            folders.append(folder)
+    if folders:
+        take_over(folders, seen)
+    for folder in working_folders(apps):
+        if not os.path.lexists(folder):
+            folder.symlink_to(signpost(folder))
+
+
+def put_back(apps):
+    """Everything into ordinary folders, the way Steam makes them."""
+    games, folders, seen = apps / GAMES, [], {}
+    later = beside(games) if is_subvolume(games) else games  # where today's games folder is afterwards
+    for folder in working_folders(apps):
+        if moved(folder):
+            beside(folder).mkdir()
+            if folder.is_dir():
+                seen[later / INSIDE / folder.name] = copy(folder, beside(folder))
+            folders.append(folder)
+    if later != games:
+        later.mkdir()
+        seen[later] = copy(games, later)
+        folders.append(games)
+    take_over(folders, seen)
+
+
+def settled(apps, apart):
+    """Whether everything is in its place already. Mostly, this is all that happens."""
+    games, folders = apps / GAMES, working_folders(apps)
+    if any(os.path.lexists(beside(folder)) for folder in (games, *folders)):
+        return False
+    if apart:
+        # A link that isn't ours is somebody's own choice, and it stays.
+        return is_subvolume(games) and all(
+            folder.is_dir() if moved(folder) else folder.is_symlink() for folder in folders)
+    return not is_subvolume(games) and not any(moved(folder) for folder in folders)
+
+
+def in_use(steam):
+    """Whether a program runs from Steam's folder, or has something in it open."""
+    inside = os.fsencode(steam) + b"/"
+    for process in pathlib.Path("/proc").glob("[0-9]*"):
+        if int(process.name) == os.getpid():
+            continue
+        with contextlib.suppress(OSError):  # it ended meanwhile, or it is somebody else's
+            if inside in (process / "maps").read_bytes():
+                return True
+            for link in (process / "cwd", process / "exe", *(process / "fd").iterdir()):
+                with contextlib.suppress(OSError):
+                    if (os.readlink(os.fsencode(link)) + b"/").startswith(inside):
+                        return True
+    return False
+
+
+@contextlib.contextmanager
+def alone(steam, apps, lease):
+    """Make sure that no Steam and no game is running, and that none starts meanwhile."""
+    descriptor = os.open(apps, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        fcntl.flock(descriptor, fcntl.LOCK_EX)  # a second run of this program waits here
+        if lease is not None:
+            # Everybody who runs Steam or Miracle Games shares this lock, and so does
+            # the start of Steam that we are part of. Aurora's prepare-proton.py takes
+            # it for itself in the same way.
+            try:
+                fcntl.flock(lease, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                raise Leave("Steam or a game is running") from None
+        if in_use(steam):
+            raise Leave("Steam or a game is running")
+        yield
+    finally:
+        if lease is not None:
+            fcntl.flock(lease, fcntl.LOCK_SH)
+        os.close(descriptor)
+
+
+def arrange(steam, apart, lease):
+    apps = steam / "steamapps"
+    if settled(apps, apart) or not is_folder(steam):
+        return
+    if (apps.is_symlink() or (apps / GAMES).is_symlink()
+            or apps.exists() and apps.stat().st_dev != steam.stat().st_dev):
+        raise Leave("somebody has put them on another part of the disk already")
+    if subprocess.run(["stat", "--file-system", "--format=%T", steam], capture_output=True, text=True).stdout != "btrfs\n":
+        raise Leave("this disk has no snapshots")
+    apps.mkdir(exist_ok=True)
+    with alone(steam, apps, lease):
+        clean_up(apps)
+        if settled(apps, apart):
+            return
+        if shutil.disk_usage(apps).free < ROOM:
+            raise Leave("the disk is almost full")
+        try:
+            (leave_out if apart else put_back)(apps)
+        except BaseException:
+            clean_up(apps)
+            raise
+
+
+def main():
+    options = argparse.ArgumentParser(description=__doc__.partition("\n")[0])
+    options.add_argument("steam", nargs="?", default="~/.steam/root", help="Steam's folder")
+    options.add_argument("--lease", type=int, help="the lock that /usr/bin/steam holds, as the number of an open file")
+    choice = options.add_mutually_exclusive_group()
+    choice.add_argument("--off", action="store_true", help="put games back into the snapshots")
+    choice.add_argument("--on", action="store_true", help="leave them out again")
+    given = options.parse_args()
+
+    # While this file exists, games stay in the snapshots.
+    keep = pathlib.Path(os.environ.get("XDG_CONFIG_HOME") or "~/.config").expanduser() / "aquarius/games-in-snapshots"
+    if given.off:
+        keep.parent.mkdir(parents=True, exist_ok=True)
+        keep.touch()
+    elif given.on:
+        keep.unlink(missing_ok=True)
+    try:
+        arrange(pathlib.Path(given.steam).expanduser().resolve(), not keep.exists(), given.lease)
+    except (Leave, OSError, subprocess.CalledProcessError) as problem:
+        print(f"Steam's games stay as they are for now. The next start of Steam tries again. ({problem})", file=sys.stderr)
+        return 1
+    if given.off or given.on:
+        print("Done. Steam's games are", "part of the snapshots again." if given.off else "left out of the snapshots.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

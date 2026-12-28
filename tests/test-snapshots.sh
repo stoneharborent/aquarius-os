@@ -219,6 +219,11 @@ if aqs_restore "${H}/royce/Docs/old.txt" --from abc > /dev/null 2>&1; then fail 
 if aqs_restore "${H}/royce/Gone/x.txt" > /dev/null 2>&1; then fail "restored into a missing folder"; else pass "asks for the folder first when the folder is gone too"; fi
 if aqs_restore "${TMP}/elsewhere.txt" > /dev/null 2>&1; then fail "restored a file outside any snapshotted folder"; else pass "refuses a file outside the snapshotted folders"; fi
 
+echo "== Status"
+mkdir -p "${TMP}/me/.steam/root/steamapps/common"
+same "$(HOME="${TMP}/me" aqs_status | grep -c "Steam's games are left out")" 0 "games in an ordinary folder: nothing special"
+same "$(aqs_classify_path() { echo subvolume; }; HOME="${TMP}/me" aqs_status | grep -c "Steam's games are left out")" 1 "games in a subvolume of their own: it says they are left out"
+
 echo "== Boot-time setup"
 export AQS_TEST_AS_ROOT=1
 mkdir -p "${TMP}/plain"

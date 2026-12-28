@@ -191,19 +191,45 @@ aq snapshot delete 12-40         # delete snapshots 12 to 40
 ### Folders you might not want snapshotted
 
 btrfs cannot leave out a folder from a snapshot — **with one exception: a
-folder that is its own subvolume is skipped.** AquariusOS does not create any
-of these for you. The ones worth knowing about:
+folder that is its own subvolume is skipped.** On a Mac, MiracleOS does this for
+your [Steam games](#steam-games-on-a-mac). Nothing else is done for you. The ones
+worth knowing about:
 
 - **`~/.cache`** — throw-away files apps keep for speed. Harmless to snapshot,
   but it churns.
-- **`~/.local/share/Steam`** — games are huge and every update rewrites
-  gigabytes, which the snapshots then hold on to for days.
+- **`~/.local/share/Steam`** (on a PC) — games are huge and every update
+  rewrites gigabytes, which the snapshots then hold on to for days.
 - **`~/.local/share/containers`** — where DaVinci Resolve's environment lives.
 - **Render caches and proxies** from video editors.
 
 If one of these is eating space, it can be turned into its own subvolume with
 the same steps `aq snapshot add` prints (`aq snapshot explain ~/.local/share/Steam`
 shows them for that folder). It is then left out of every home snapshot.
+
+### Steam games on a Mac
+
+On a Mac, the games you install in Steam are left out of the snapshots (Royce,
+2026-12-27). When you delete one, its room is free at once. A game can't be
+rescued from a snapshot, but Steam can always download it again.
+
+- **Still in the snapshots:** your saved games, sign-ins, settings, and add-ons
+  from the Steam Workshop.
+- **It happens by itself** when you open Steam. The first time takes a few
+  seconds. Your games stay installed, and nothing is downloaded again.
+- **Snapshots from before that** still hold the games you had then. If you delete
+  one of those games, its room comes back when these snapshots age out, after
+  three months at the latest, or when less than 20% of the disk is free. To get
+  it back now, delete them as shown [above](#how-much-space-it-uses).
+
+`aq snapshot status` has a line that says so.
+
+If you want games in the snapshots after all, close Steam and type:
+
+```
+/usr/libexec/aquarius-mac-games-apart --off
+```
+
+It stays that way until you type the same with `--on`.
 
 ---
 
