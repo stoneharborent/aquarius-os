@@ -101,7 +101,7 @@ done
 if grep -rliE '^(Name|Comment)=.*Aurora (Play|Proton)' /usr/share/applications > /dev/null; then bad "Aurora's game launcher is in the menu again"; else ok "no Aurora game launcher in the menu"; fi
 if [ -s /usr/share/applications/org.miracleos.Games.desktop ] && [ -s /usr/share/icons/hicolor/scalable/apps/org.miracleos.Games.svg ]; then ok "Miracle Games is in the menu, with its icon"; else bad "Miracle Games or its icon is missing"; fi
 # Loads the whole window's code. It needs no screen for that.
-if python3 -c 'import importlib.machinery as m; p = m.SourceFileLoader("play", "/usr/libexec/aurora-steam-native/bin/aurora-play").load_module(); assert p.APP_ID == "org.miracleos.Games"' > /tmp/games.txt 2>&1; then ok "and its program loads"; else bad "Miracle Games does not load: $(tail -n 1 /tmp/games.txt)"; fi
+if python3 -c 'import importlib.machinery as m, importlib.util as u; s = u.spec_from_loader("play", m.SourceFileLoader("play", "/usr/libexec/aurora-steam-native/bin/aurora-play")); p = u.module_from_spec(s); s.loader.exec_module(p); assert p.APP_ID == "org.miracleos.Games"' > /tmp/games.txt 2>&1; then ok "and its program loads"; else bad "Miracle Games does not load: $(tail -n 1 /tmp/games.txt)"; fi
 aq_file_has /usr/libexec/aurora-steam-native/prepare-proton 'aquarius-mac-proton-name' "Steam's list says Miracle Proton"
 # A plain copy, because a container refuses to start one that may ask for smooth timing.
 cp --preserve=mode /usr/bin/aquarius-gamescope /tmp/gamescope-copy
