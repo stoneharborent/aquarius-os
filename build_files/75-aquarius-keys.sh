@@ -272,9 +272,9 @@ fi
 # ⚠️ AND THAT ALONE WAS NOT ENOUGH, WHICH IS HOW THE LOCK NEVER LOCKED UNTIL
 # 2026-12-29. A rule also counts when more keys are held than it says. So the one
 # for Cmd+Q took Ctrl+Cmd+Q as well and made Ctrl+Alt+F4 of it, a black text
-# screen. Every key that the desktop has with Control and Command (Q locks, D
-# starts dictation, M is for talking to Miracle) may only have a rule in a block
-# that says `exact_match: true`, or one that changes nothing.
+# screen. Every key that the desktop has with Control and Command (Q locks, and on
+# a Mac D starts dictation and M is for talking to Miracle) may only have a rule in
+# a block that says `exact_match: true`, or one that changes nothing.
 #
 # What really arrives is tried with the real program, by
 # tests/test-keys-arrive.sh. That needs a compiler, so it can't be done in here.
