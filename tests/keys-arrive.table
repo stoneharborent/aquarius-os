@@ -200,6 +200,20 @@ miracleos-browser | Command P | Control P
 miracleos-browser | Command S | Control S
 miracleos-browser | Command H | Super H
 
+# --- from one page to the next, in every browser ----------------------------------------------------
+miracleos-browser | Command Shift [ | Control PageUp
+miracleos-browser | Command Shift ] | Control PageDown
+miracleos-browser | Command Option Left | Control PageUp
+miracleos-browser | Command Option Right | Control PageDown
+org.mozilla.firefox | Command Shift [ | Control PageUp
+org.mozilla.firefox | Command Option Right | Control PageDown
+google-chrome | Command Shift ] | Control PageDown
+google-chrome | Command Option Left | Control PageUp
+# The same arrows with one key less still move the cursor.
+miracleos-browser | Command Left | Home
+miracleos-browser | Command Shift Left | Shift Home
+miracleos-browser | Option Left | Control Left
+
 # --- apps that are left alone: games, Blender, OBS ----------------------------------------------------
 # No rule may touch these, neither a Command key nor any other.
 steam_app_1234 | Command Q | Super Q

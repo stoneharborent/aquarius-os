@@ -234,6 +234,23 @@ keymap:
       Super-y: C-h                 # History, as in Safari
       Super-Shift-y: C-Shift-y     # Downloads
 
+  # The page before and the page after this one: in Safari with Shift and a
+  # bracket, in Chrome and Firefox also with Option and an arrow. Only in
+  # browsers, because the brackets with Shift trim a clip in Resolve. Without
+  # these lines, Option-Command-Left came as Alt-Home, and that goes to the
+  # home page in place of the page somebody is reading.
+  - name: Browsers — from one page to the next
+    application:
+      only:
+        - miracleos-browser
+        - /[Ff]irefox/
+        - /[Cc]hrom/
+    remap:
+      Super-Shift-leftbrace: C-PageUp
+      Super-Shift-rightbrace: C-PageDown
+      Super-A-Left: C-PageUp
+      Super-A-Right: C-PageDown
+
   # ===========================================================================
   # BLOCK 4 — EVERYTHING ELSE
   # ===========================================================================
