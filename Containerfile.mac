@@ -54,7 +54,7 @@ ARG XREMAP_COMMIT=7e6649e442ca445b781e4cf0e90c165f86e717db
 
 # The MiracleOS desktop (github.com/stoneharborent/aquarius-shell), and the program
 # that draws it. To bring in a newer desktop, change the first line.
-ARG AQUARIUS_SHELL_COMMIT=0e33e41caeea343f64b559bec9c85fa9634ef841
+ARG AQUARIUS_SHELL_COMMIT=aff86e041556faca392bf4b55e3305231c1222a5
 ARG QUICKSHELL_COMMIT=4f508be500dea6e5732cc3d50382a0048b17e7b1
 
 # Everything the build scripts read. Nothing in here ships by itself.
