@@ -75,8 +75,8 @@ Every file was read back and matches the card. You can eject it now.
 [ Show in Files ]
 ```
 
-If it turns **red** and says some files *could not be offloaded*, **do not
-format the card** — see Troubleshooting below.
+If it turns **red** and says that something *could not be offloaded*, or that the
+card *may be breaking*, **do not format the card** — see Troubleshooting below.
 
 ### The other two ways to start it
 
@@ -158,6 +158,31 @@ without it, BLAKE2b is used instead and the file is called `.b2`.)
 
 ---
 
+## A card that is dying
+
+Memory cards wear out, and they don't always say so. One bad spot is enough, if
+it is where the card keeps its list of clips. We tried it with 300 clips, on a
+card that Linux only pretends to have:
+
+- **On a card in the older format (FAT32), 16 clips were simply gone from their
+  folder.** `cp` and `rsync`, which most people copy with on Linux, both said
+  that everything went well.
+- **On a card in the newer format (exFAT), the folder with all the clips could
+  not be opened any more.** A program that leaves out what it can't open says
+  that the card is empty.
+
+So Offload also looks after what it did *not* copy:
+
+- What can't be read is tried a second time. If that fails too, everything else
+  is still copied, and the clip or the folder is named at the end.
+- When it is done, it looks into the system's own notes. Linux writes down every
+  error of a card, also the ones no program is told about. If there are any, it
+  says *"NIKON ZR may be breaking"*, because then nobody can know what is
+  missing. (Only an account that may change the system can read these notes. The
+  one you made when you set up this computer can.)
+
+---
+
 ## Ejecting the card safely
 
 Only after the notification says **"offloaded and verified"**:
@@ -204,11 +229,18 @@ was never touched, so there is nothing else to undo.
 4. Drives already plugged in when you log in are never asked about. Unplug the
    card and plug it in again.
 
-**It says some files could not be offloaded (red notification).**
-Do **not** format the card. Run the offload again (plug the card back in, or
-right-click → Offload Card) — files already done are skipped. If the same file
-fails again, try a different reader or cable. The record of what happened is in
-`~/.local/state/aquarius/ingest.log`.
+**It says that something could not be offloaded, or that the card may be breaking
+(red notification).**
+1. Do **not** format the card, and don't film anything on it.
+2. Plug it in again, best with a different reader or cable: sometimes only that
+   is broken. Then run the offload again. What is there already is skipped, and
+   what was missing is added to it.
+3. If it says the same again, everything that can still be read is in your
+   `Videos/Offload` folder. A rescue program can often get the rest off the card,
+   as long as nothing new has been written on it.
+4. After that, don't use the card any more.
+
+What could not be read, and why, is in `~/.local/state/aquarius/ingest.log`.
 
 **It says there is not enough room.**
 Nothing was copied. Free some space, or send it to an external drive:

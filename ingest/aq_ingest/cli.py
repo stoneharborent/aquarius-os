@@ -249,11 +249,11 @@ def main(argv: list[str] | None = None) -> int:
 
     jobs, problems = runner.collect_inputs(list(args.paths))
     for problem in problems:
-        print(problem, file=sys.stderr)
+        print(problem.message, file=sys.stderr)
 
     if not jobs:
         if problems:
-            notifier.failure("\n".join(problems))
+            notifier.failure("\n".join(problem.message for problem in problems))
             return 2
         return _stop(notifier, "Nothing to do — no files were found in what you gave me.")
 
@@ -270,7 +270,7 @@ def main(argv: list[str] | None = None) -> int:
         notifier.working(snapshot)
         terminal.update(snapshot)
 
-    results: list[runner.Result] = []
+    results = problems
     try:
         for done, (source, root) in enumerate(jobs, start=1):
             job.start_file(source.name)
@@ -328,7 +328,7 @@ def main(argv: list[str] | None = None) -> int:
     failures = [r for r in results if r.status == runner.FAILED]
     if failures:
         print(
-            f"\n{len(failures)} file(s) failed. Nothing was lost — your originals are untouched.",
+            f"\n{len(failures)} file(s) failed. Your originals are untouched.",
             file=sys.stderr,
         )
         return 1

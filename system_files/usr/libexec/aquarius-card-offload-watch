@@ -101,6 +101,8 @@ def question_text(card, summary) -> tuple[str, str]:
         "Offload copies it to ~/Videos/Offload, checks every file, "
         "and never changes the card."
     )
+    if summary.lost:
+        body += "\nSome of it can't be read. Do not format it."
     return title, body
 
 
@@ -171,7 +173,7 @@ class Watcher:
         if card is None:
             return
         summary = offload.summarize_card(card.root)
-        if summary.files == 0:
+        if summary.files == 0 and not summary.lost:
             return
         title, body = question_text(card, summary)
         flat_actions: list[str] = []
