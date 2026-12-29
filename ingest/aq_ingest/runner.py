@@ -13,7 +13,7 @@ import os
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import actions, rules
+from . import actions, reading, rules
 from .config import Settings, log_path
 from .probe import probe_file
 from .rules import Plan
@@ -77,15 +77,20 @@ def _is_ignorable(path: Path) -> bool:
     return name.lower().endswith(IGNORED_SUFFIXES)
 
 
-def collect_inputs(paths: list[Path]) -> tuple[list[tuple[Path, Path]], list[str]]:
+def collect_inputs(paths: list[Path]) -> tuple[list[tuple[Path, Path]], list[Result]]:
     """Expand the command-line paths into (file, root) pairs.
 
     ``root`` is what relative output paths are mirrored against: the folder itself for a
     folder argument, the containing folder for a single file argument.
+
+    The second list is what could not even be looked at. Those have failed already.
     """
     jobs: list[tuple[Path, Path]] = []
-    problems: list[str] = []
+    problems: list[Result] = []
     seen: set[Path] = set()
+
+    def lose(path: Path, error: OSError) -> None:
+        problems.append(Result(path, FAILED, f"Could not read all of {path}: {reading.reason(path, error)}."))
 
     for raw in paths:
         path = Path(raw).expanduser()
@@ -94,7 +99,7 @@ def collect_inputs(paths: list[Path]) -> tuple[list[tuple[Path, Path]], list[str
         except OSError:
             pass
         if not path.exists():
-            problems.append(f"There is nothing at {path} — check the name and try again.")
+            problems.append(Result(path, FAILED, f"There is nothing at {path} — check the name and try again."))
             continue
 
         if path.is_file():
@@ -104,13 +109,13 @@ def collect_inputs(paths: list[Path]) -> tuple[list[tuple[Path, Path]], list[str
             continue
 
         if path.is_dir():
-            for folder, dirnames, filenames in os.walk(path):
+            for folder, dirnames, filenames in reading.walk(path, lose):
                 # Never walk into our own output folders, or hidden ones.
-                dirnames[:] = sorted(
-                    d for d in dirnames if d != OUTPUT_FOLDER_NAME and not d.startswith(".")
-                )
-                for filename in sorted(filenames):
-                    candidate = Path(folder) / filename
+                dirnames[:] = [
+                    d for d in dirnames if d not in (OUTPUT_FOLDER_NAME, "lost+found") and not d.startswith(".")
+                ]
+                for filename in filenames:
+                    candidate = folder / filename
                     if _is_ignorable(candidate):
                         continue
                     if candidate not in seen:
@@ -118,7 +123,7 @@ def collect_inputs(paths: list[Path]) -> tuple[list[tuple[Path, Path]], list[str
                         jobs.append((candidate, path))
             continue
 
-        problems.append(f"{path} is not a file or a folder, so it was skipped.")
+        problems.append(Result(path, FAILED, f"{path} is not a file or a folder, so it was skipped."))
 
     return jobs, problems
 

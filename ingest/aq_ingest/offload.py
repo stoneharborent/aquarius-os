@@ -25,6 +25,10 @@ Rules this module never breaks:
     under a hidden ``.aq-offload-…partial`` name, so a copy that was interrupted
     (card pulled, computer asleep) can never be mistaken for a good one. Running
     the offload again simply starts that file again.
+  * **Nothing is left out without a word.** A card that is dying may have folders or clips
+    that can't be read any more. All the others are copied, and those are named at the
+    end. On some cards a clip can even vanish from its folder without any program being
+    told, so the system's own notes are looked at, too (see ``reading.py``).
   * **A RED clip is never split up.** A RED card holds reels (``*.RDM``
     folders) of clips (``*.RDC`` folders), and the several ``.R3D`` pieces of one
     clip only work together. So a whole ``.RDC`` folder is one unit: it goes to
@@ -63,13 +67,14 @@ import hashlib
 import json
 import os
 import shutil
+import stat
 import subprocess
 import sys
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import notify
+from . import notify, reading
 from .config import state_dir
 from .progress import Snapshot, format_time_left
 
@@ -101,6 +106,7 @@ JUNK_NAMES = {
     ".fseventsd",
     ".temporaryitems",
     ".ds_store",
+    "lost+found",
     "system volume information",
     "$recycle.bin",
     "editorready",
@@ -169,10 +175,11 @@ def detect_card(root: Path | str) -> Card | None:
     try:
         if not root.is_dir():
             return None
-        names = [entry.name for entry in os.scandir(root) if entry.is_dir(follow_symlinks=False)]
     except OSError:
         return None
 
+    # Of a card that is dying, some names are enough to know that it is one.
+    _, names, _ = next(reading.walk(root, lambda path, error: None))
     upper = [name.upper() for name in names]
     if any(name.endswith(".RDM") for name in upper):
         kind, camera = "red", "RED"
@@ -222,76 +229,57 @@ def _day_of(mtime: float) -> str:
     return _dt.datetime.fromtimestamp(mtime).date().isoformat()
 
 
-def plan_units(card_root: Path) -> list[Unit]:
+def plan_units(card_root: Path) -> tuple[list[Unit], list[FileResult]]:
     """Walk the card and group what is on it into units, each with its day.
 
-    Sorted, so the same card always comes out in the same order.
+    Sorted, so the same card always comes out in the same order. The second list is what
+    the card has, but what can't be read: folders and files, as results that have failed.
     """
     card_root = Path(card_root)
     units: list[Unit] = []
+    lost: list[FileResult] = []
 
-    for dirpath, dirnames, filenames in os.walk(card_root, followlinks=False):
-        here = Path(dirpath)
-        dirnames[:] = sorted(d for d in dirnames if not _is_junk(d))
+    def lose(path: Path, error: OSError) -> None:
+        lost.append(FileResult(path, None, FAILED, 0, None, reading.reason(path, error), of_card=True))
 
+    for here, folders, files in reading.walk(card_root, lose, _is_junk):
         # A RED clip folder: take the whole thing, do not walk into it separately.
-        red_clips = [d for d in dirnames if d.upper().endswith(".RDC")]
+        red_clips = [d for d in folders if d.upper().endswith(".RDC")]
+        folders[:] = [d for d in folders if d not in red_clips]
         for clip in red_clips:
-            unit = _red_unit(card_root, here / clip)
-            if unit is not None:
-                units.append(unit)
-        dirnames[:] = [d for d in dirnames if d not in red_clips]
+            pieces = [
+                (path, st)
+                for folder, _, names in reading.walk(here / clip, lose, _is_junk)
+                for path, st in _regular(folder, names, lose)
+            ]
+            if pieces:
+                units.append(_unit(card_root, pieces, (here / clip).relative_to(card_root)))
+        units.extend(_unit(card_root, [piece]) for piece in _regular(here, files, lose))
 
-        for name in sorted(filenames):
-            if _is_junk(name):
-                continue
-            path = here / name
-            try:
-                st = path.lstat()
-            except OSError:
-                continue
-            if not _regular(st):
-                continue
-            units.append(
-                Unit(
-                    files=[path],
-                    rel_files=[path.relative_to(card_root)],
-                    day=_day_of(st.st_mtime),
-                    size=st.st_size,
-                )
-            )
-
-    return sorted(units, key=lambda u: (u.day, str(u.red_clip or u.rel_files[0])))
+    return sorted(units, key=lambda u: (u.day, str(u.red_clip or u.rel_files[0]))), lost
 
 
-def _regular(st: os.stat_result) -> bool:
-    import stat as _stat
+def _regular(folder: Path, names: list[str], lose: reading.Lost) -> list[tuple[Path, os.stat_result]]:
+    """The real files among these names, each with its size and time."""
+    out = []
+    for path in (folder / name for name in names):
+        try:
+            st = path.lstat()
+        except OSError as error:
+            lose(path, error)
+            continue
+        if stat.S_ISREG(st.st_mode):
+            out.append((path, st))
+    return out
 
-    return _stat.S_ISREG(st.st_mode)
 
-
-def _red_unit(card_root: Path, clip_dir: Path) -> Unit | None:
-    files: list[Path] = []
-    for dirpath, dirnames, filenames in os.walk(clip_dir, followlinks=False):
-        dirnames[:] = sorted(d for d in dirnames if not _is_junk(d))
-        for name in sorted(filenames):
-            if _is_junk(name):
-                continue
-            path = Path(dirpath) / name
-            try:
-                if _regular(path.lstat()):
-                    files.append(path)
-            except OSError:
-                continue
-    if not files:
-        return None
-    stats = [p.lstat() for p in files]
+def _unit(card_root: Path, pieces: list[tuple[Path, os.stat_result]], red_clip: Path | None = None) -> Unit:
     return Unit(
-        files=files,
-        rel_files=[p.relative_to(card_root) for p in files],
-        day=_day_of(min(st.st_mtime for st in stats)),
-        size=sum(st.st_size for st in stats),
-        red_clip=clip_dir.relative_to(card_root),
+        files=[path for path, _ in pieces],
+        rel_files=[path.relative_to(card_root) for path, _ in pieces],
+        day=_day_of(min(st.st_mtime for _, st in pieces)),
+        size=sum(st.st_size for _, st in pieces),
+        red_clip=red_clip,
     )
 
 
@@ -300,14 +288,16 @@ class CardSummary:
     files: int
     size: int
     days: list[str]
+    lost: int = 0  # folders and files that can't be read
 
 
 def summarize_card(card_root: Path) -> CardSummary:
-    units = plan_units(card_root)
+    units, lost = plan_units(card_root)
     return CardSummary(
         files=sum(len(u.files) for u in units),
         size=sum(u.size for u in units),
         days=sorted({u.day for u in units}),
+        lost=len(lost),
     )
 
 
@@ -388,6 +378,10 @@ class VerifyError(Exception):
     """The copy, read back, did not match the card."""
 
 
+class CardError(Exception):
+    """The card can't be read there. That is something else than a disk that is full or broken."""
+
+
 def partial_path(final: Path) -> Path:
     return final.with_name(f"{PARTIAL_PREFIX}{final.name}{PARTIAL_SUFFIX}")
 
@@ -399,10 +393,10 @@ def _write_and_hash(src: Path, tmp: Path, algorithm: str, on_bytes=None) -> str:
     the copy says when it was FILMED, not when it was copied.
     """
     hasher = new_hasher(algorithm)
-    st = os.stat(src)
-    with open(src, "rb") as source, open(tmp, "wb") as dest:
+    st = _of_card(src, os.stat, src)
+    with _of_card(src, open, src, "rb") as source, open(tmp, "wb") as dest:
         while True:
-            chunk = source.read(CHUNK)
+            chunk = _next_piece(src, source)
             if not chunk:
                 break
             hasher.update(chunk)
@@ -413,6 +407,24 @@ def _write_and_hash(src: Path, tmp: Path, algorithm: str, on_bytes=None) -> str:
         os.utime(dest.fileno(), ns=(st.st_atime_ns, st.st_mtime_ns))
         os.fsync(dest.fileno())
     return hasher.hexdigest()
+
+
+def _of_card(src: Path, ask, *args):
+    try:
+        return ask(*args)
+    except OSError as error:
+        raise CardError(reading.reason(src, error)) from error
+
+
+def _next_piece(src: Path, source) -> bytes:
+    """The next CHUNK of a file on the card. Where that fails, it is tried once more."""
+    at = source.tell()
+    for _attempt in range(ATTEMPTS - 1):
+        try:
+            return source.read(CHUNK)
+        except OSError:
+            source.seek(at)
+    return _of_card(src, source.read, CHUNK)
 
 
 def _fsync_dir(folder: Path) -> None:
@@ -436,13 +448,13 @@ ATTEMPTS = 2
 def copy_verified(src: Path, final: Path, algorithm: str, on_bytes=None) -> str:
     """Copy one file, read it back, and only then give it its real name.
 
-    Returns the checksum. Raises VerifyError if the copy never matched, and
-    FileExistsError if something appeared at ``final`` in the meantime (it is
-    never overwritten). Leaves nothing behind on failure.
+    Returns the checksum. Raises VerifyError if the copy never matched, CardError if
+    the card can't be read there, and FileExistsError if something appeared at
+    ``final`` in the meantime (it is never overwritten). Leaves nothing behind on failure.
     """
+    size = _of_card(src, os.stat, src).st_size
     final.parent.mkdir(parents=True, exist_ok=True)
     tmp = partial_path(final)
-    size = os.stat(src).st_size
     problem = ""
     for _attempt in range(ATTEMPTS):
         try:
@@ -498,6 +510,7 @@ class FileResult:
     size: int
     checksum: str | None = None
     message: str = ""
+    of_card: bool = False  # it failed because the card can't be read there
 
     def as_dict(self) -> dict:
         return {
@@ -519,6 +532,8 @@ class Report:
     results: list[FileResult] = field(default_factory=list)
     folders: list[Path] = field(default_factory=list)  # every <day>/<card> folder used
     stopped: str = ""  # set when the whole run could not go ahead
+    #: The system has noted errors of this card, so files may be missing that nobody knows of.
+    card_errors: bool = False
 
     def count(self, *statuses: str) -> int:
         return sum(1 for r in self.results if r.status in statuses)
@@ -532,7 +547,18 @@ class Report:
 
     @property
     def ok(self) -> bool:
-        return not self.stopped and not self.failures
+        return not self.stopped and not self.failures and not self.card_errors
+
+    @property
+    def advice(self) -> str:
+        """What to do when something went wrong."""
+        text = "The card is untouched. Do not format it. "
+        if self.card_errors or any(r.of_card for r in self.failures):
+            return text + (
+                "Plug it in again, best with another card reader or cable, and run the offload "
+                "once more: what is here already is skipped."
+            )
+        return text + "Run the offload again."
 
     def summary(self) -> str:
         if self.stopped:
@@ -546,6 +572,8 @@ class Report:
             )
             if check:
                 text += f"; {_files(check)} already have a same-named copy and would be checked"
+            if self.failures:
+                text += f"; {len(self.failures)} can't be read"
             return text + "."
         copied = self.count(COPIED, RENAMED)
         parts = [f"Copied and verified {_files(copied)} ({human_size(self.bytes_of(COPIED, RENAMED))})"]
@@ -556,7 +584,10 @@ class Report:
         if already:
             parts.append(f"{already} already offloaded")
         parts.append(f"{len(self.failures)} failed")
-        return ", ".join(parts) + "."
+        return ", ".join(parts) + (f". {CARD_ERRORS}" if self.card_errors else ".")
+
+
+CARD_ERRORS = "The card had errors, so clips may be missing without anybody knowing which."
 
 
 def _files(count: int) -> str:
@@ -611,9 +642,13 @@ def offload(
     """Copy the card into ``destination``. The one function everything else calls."""
     algorithm = algorithm or best_algorithm()
     report = Report(card=card, destination=destination, algorithm=algorithm, dry_run=dry_run)
-    units = plan_units(card.root)
+    notes = reading.Notes(card.root)
+    units, report.results = plan_units(card.root)
     if not units:
-        report.stopped = f"There is nothing to copy on {card.label}."
+        # An empty card and one that can't be read look the same at first.
+        report.card_errors = notes.has_errors()
+        if report.ok:
+            report.stopped = f"There is nothing to copy on {card.label}."
         return report
 
     for unit in units:
@@ -668,6 +703,7 @@ def offload(
         rows = [r for r in report.results if r.dest is not None and _is_under(r.dest, folder)]
         if rows:
             write_manifest(folder, rows, algorithm)
+    report.card_errors = notes.has_errors()
     return report
 
 
@@ -701,14 +737,26 @@ def _is_under(path: Path, folder: Path) -> bool:
 
 
 def _same_file(src: Path, target: Path, algorithm: str) -> tuple[bool, str | None]:
-    """Is ``target`` already an exact copy of ``src``? Returns (same, src checksum)."""
+    """Is ``target`` already an exact copy of ``src``? Returns (same, its checksum)."""
     try:
-        if target.stat().st_size != src.stat().st_size:
+        there, here = target.stat(), src.stat()
+        if there.st_size != here.st_size:
             return False, None
-        src_hash = hash_file(src, algorithm)
+        try:
+            src_hash = hash_file(src, algorithm)
+        except OSError:
+            # The card can't be read there any more. A copy only ever gets its real name after it was
+            # checked, and keeps the camera's time (some drives only know it to two seconds). So with
+            # the same size and time, this is the one from an earlier run, and all that is left of it.
+            same = abs(there.st_mtime - here.st_mtime) <= 2
+            return same, hash_file(target, algorithm) if same else None
         return hash_file(target, algorithm) == src_hash, src_hash
     except OSError:
         return False, None
+
+
+def _failed(src: Path, target: Path, size: int, error: Exception) -> FileResult:
+    return FileResult(src, target, FAILED, size, None, str(error), of_card=isinstance(error, CardError))
 
 
 def _offload_file(unit: Unit, destination: Path, card: Card, algorithm: str, tick) -> FileResult:
@@ -725,8 +773,8 @@ def _offload_file(unit: Unit, destination: Path, card: Card, algorithm: str, tic
             candidate = suffixed(final, number)
             number += 1
         checksum = copy_verified(src, candidate, algorithm, tick)
-    except (VerifyError, OSError) as exc:
-        return FileResult(src, candidate, FAILED, size, None, str(exc))
+    except (VerifyError, CardError, OSError) as exc:
+        return _failed(src, candidate, size, exc)
     status = COPIED if candidate == final else RENAMED
     return FileResult(src, candidate, status, size, checksum)
 
@@ -773,8 +821,8 @@ def _offload_red(unit: Unit, destination: Path, card: Card, algorithm: str, tick
             continue
         try:
             checksum = copy_verified(src, target, algorithm, tick)
-        except (VerifyError, OSError) as exc:
-            results.append(FileResult(src, target, FAILED, size, None, str(exc)))
+        except (VerifyError, CardError, OSError) as exc:
+            results.append(_failed(src, target, size, exc))
             continue
         results.append(FileResult(src, target, status_new, size, checksum))
     return results
@@ -971,13 +1019,20 @@ def finish_message(report: Report) -> tuple[str, str, str]:
         if len(failures) > 4:
             named += f", and {len(failures) - 4} more"
         lines.append(f"Could not copy: {named}")
-        lines.append("The card is untouched. Do not format it — run the offload again.")
-        return f"{_files(len(failures))} could not be offloaded", "\n".join(lines), "critical"
+    if not report.ok:
+        lines.append(report.advice)
+        title = f"{label} may be breaking" if report.card_errors else f"{_things(failures)} could not be offloaded"
+        return title, "\n".join(lines), "critical"
     folder = open_folder_for(report)
     if folder is not None:
         lines.append(f"Copied to: {notify.escape(_home_short(folder))}")
     lines.append("Every file was read back and matches the card. You can eject it now.")
     return f"{label} is offloaded and verified", "\n".join(lines), "normal"
+
+
+def _things(failures: list[FileResult]) -> str:
+    """How many files, or no number if it isn't known: a folder that can't be read has some, too."""
+    return _files(len(failures)) if all(r.dest is not None for r in failures) else "Something on the card"
 
 
 def open_folder_for(report: Report) -> Path | None:
@@ -1134,6 +1189,10 @@ def main(argv: list[str] | None = None) -> int:
                 f"{root} does not look like a camera card (no DCIM, NIKON, PRIVATE or .RDM folder "
                 "at its top). Point at the card itself, or add --any-folder."
             )
+            wrong: list[str] = []
+            next(reading.walk(root, lambda path, error: wrong.append(reading.reason(path, error))))
+            if wrong and root.is_dir():
+                message = f"{root} could not be read: {wrong[0]}. Do not format it."
             print(message, file=sys.stderr)
             notifier.offload_failure(message)
             return 2
@@ -1170,6 +1229,7 @@ def main(argv: list[str] | None = None) -> int:
             "checksum_type": report.algorithm,
             "dry_run": args.dry_run,
             "summary": report.summary(),
+            "card_errors": report.card_errors,
             "folders": [str(f) for f in report.folders],
             "results": [r.as_dict() for r in report.results],
         }, indent=2))
@@ -1211,9 +1271,8 @@ def _print_human(report: Report, log_file: Path | None) -> None:
         print(f"Checksums ({report.algorithm}) are in each folder's {MANIFEST_NAME}"
               + (f"; '{tool} {CHECKSUM_PREFIX}.{CHECKSUM_EXTENSION[report.algorithm]}' re-checks them."
                  if tool else "."))
-    if report.failures:
-        print(f"\n{_files(len(report.failures))} failed. The card is untouched — do not format it.",
-              file=sys.stderr)
+    if not report.ok and not report.stopped:
+        print(f"\n{report.advice}", file=sys.stderr)
     elif not report.dry_run and not report.stopped:
         print("Every file matches the card. It is safe to eject it.")
     if log_file:

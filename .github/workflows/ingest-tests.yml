@@ -18,6 +18,7 @@ on:
   pull_request:
     paths:
       - 'ingest/**'
+      - 'system_files/usr/libexec/aquarius-card-offload-watch'
       - 'system_files/usr/share/nautilus-python/**'
       - '.github/workflows/ingest-tests.yml'
   push:
@@ -41,6 +42,7 @@ on:
       - restart/ingest-progress
     paths:
       - 'ingest/**'
+      - 'system_files/usr/libexec/aquarius-card-offload-watch'
       - 'system_files/usr/share/nautilus-python/**'
       - '.github/workflows/ingest-tests.yml'
   workflow_dispatch:
@@ -93,6 +95,20 @@ jobs:
       - name: Run the test suite
         working-directory: ingest
         run: python3 -m unittest discover -s tests -t . -v
+
+      # Linux can pretend that a card reader is plugged in, with a card that has a bad
+      # spot in the middle of its folder with 300 clips. An offload has to notice that.
+      - name: Offload a camera card with a bad spot
+        working-directory: ingest
+        env:
+          AQ_CARD_READER: '1'
+        run: |
+          if ! modinfo scsi_debug vfat exfat > /dev/null; then
+            echo "::warning::GitHub's computers can't pretend a card reader any more, so this wasn't tried."
+            exit 0
+          fi
+          sudo apt-get install -y dosfstools exfatprogs
+          python3 -m unittest tests.test_dying_card.CardReaderTest -v
 
       # ----------------------------------------------------------------------
       # The Files right-click menu, loaded for real.
