@@ -493,6 +493,28 @@ Two things came out of it:
 
 ---
 
+## ⚠️ The terminal that wasn't one after unlocking (29 December 2026)
+
+On GNOME the remapper asks the add-on "Xremap" which app is in front. GNOME
+switches add-ons off at the lock screen, and on again after it. **Sometimes this
+one came back deaf: 20 times out of 150 when we tried it.** Until the next lock
+the remapper knew no app at all. In most apps you don't notice. In a terminal
+Command-C interrupted the program instead of copying.
+
+`build_files/74-xremap-build.sh` changes one line of the add-on now, and says why
+there. After that it answered 150 times out of 150.
+
+To see whether it has ever happened on a computer:
+
+```
+journalctl --user -u aquarius-keys | grep "updated to the latest version"
+```
+
+If nothing comes back, it hasn't. (The words are the remapper's own. The add-on is
+the latest version.)
+
+---
+
 ## Testing it on the bench
 
 Royce's bench keyboard is labelled for both Command and Alt, so the physical key
@@ -511,6 +533,7 @@ work.
      rather than interrupt.
    - press **Command-D**. Nothing may happen. If the terminal closes, the
      remapper does not know that this window is a terminal.
+   - lock the screen, unlock it, and try both again.
 4. **Command-Space** opens the search palette.
 5. **Command-Tab** switches apps. **Command-`** switches between windows of the
    same app. (Both work on GNOME today. See the known gap below for the Aquarius
