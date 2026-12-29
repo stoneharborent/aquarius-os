@@ -21,12 +21,13 @@
 # shellcheck source=build_files/aq-lib.sh
 source "$(dirname "$0")/aq-lib.sh"
 
-say "Qt, which draws our desktop"
+say "Qt, which draws our desktop, and letters for the web"
 rpm -qa | LC_ALL=C sort > /tmp/before.txt
-# The first start and Settings offer every language, so the image has to speak them.
+# The first start and Settings offer every language, so the image has to speak them. And
+# without the last one, Japanese, Chinese and Korean pages are little boxes.
 aq_dnf install --setopt=install_weak_deps=False \
     qt6-qtbase qt6-qtbase-gui qt6-qtdeclarative qt6-qtwayland qt6-qtsvg jemalloc \
-    glibc-all-langpacks brightnessctl
+    glibc-all-langpacks brightnessctl google-noto-sans-cjk-vf-fonts
 rpm -qa | LC_ALL=C sort > /tmp/after.txt
 if [ -z "$(LC_ALL=C comm -23 /tmp/before.txt /tmp/after.txt)" ]; then
     ok "no other package changed"
@@ -50,7 +51,9 @@ for file in /usr/share/aquarius-shell/miracle.qml /usr/bin/miracleos-desktop /us
             /usr/share/gnome-shell/modes/aquarius.json /usr/lib/systemd/user/miracleos-desktop.service \
             /etc/dconf/db/miracleos /usr/share/xdg-desktop-portal/portals/miracleos.portal \
             /usr/share/aquarius-shell/files.qml /usr/bin/miracleos-files /usr/libexec/miracleos-file-manager \
-            /usr/share/applications/miracleos-files.desktop /usr/share/applications/miracleos-mimeapps.list; do
+            /usr/share/applications/miracleos-files.desktop /usr/share/applications/miracleos-mimeapps.list \
+            /usr/bin/miracleos-browser /usr/share/applications/miracleos-browser.desktop \
+            /usr/lib/miracleos-browser/firefox /usr/lib/miracleos-browser/miracle/start.mjs /usr/lib/miracleos-browser/stamp; do
     if [ -s "${file}" ]; then ok "${file}"; else bad "${file} is missing"; fi
 done
 offered="$(grep -LE '^(NoDisplay|Hidden)=true' /usr/share/wayland-sessions/*.desktop | sed 's|.*/||; s|\.desktop$||' | sort | tr '\n' ' ')"
@@ -59,5 +62,7 @@ case "${offered}" in
     *) bad "the login screen offers: ${offered}" ;;
 esac
 if fc-list | grep "Figtree" > /dev/null; then ok "the desktop's letters are installed"; else bad "Figtree is missing"; fi
+
+if [ -n "$(fc-list ':lang=ja' family)" ]; then ok "and Japanese has letters, too"; else bad "Japanese has no letters"; fi
 
 aq_finish "The MiracleOS desktop"

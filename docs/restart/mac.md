@@ -4,8 +4,8 @@ Started 2026-12-23. This is about Macs with Apple's own chips (M1 and later, and
 the MacBook Neo). Older Intel Macs are ordinary PCs to AquariusOS.
 
 > **For testing only.** The Mac image has run on one real Mac since 25 December
-> 2026, the bench MacBook Neo: Wi-Fi, sound, trackpad and lid all work there. An
-> update has never been tried on it yet.
+> 2026, the bench MacBook Neo: Wi-Fi, sound, trackpad and lid all work there, and it
+> has taken several updates since.
 
 ## The short version
 
