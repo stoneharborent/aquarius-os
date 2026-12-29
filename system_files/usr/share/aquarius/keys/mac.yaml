@@ -37,6 +37,21 @@
 # that applies wins. That is why the app-specific blocks come before the
 # general one.
 #
+# ⚠️ A RULE ALSO COUNTS WHEN YOU HOLD MORE KEYS THAN IT SAYS. `Super-f: C-f` is
+# written for Command-F, but Command-Shift-F lands there too, and arrives as
+# Control-Shift-F. That is handy: it saves a second line for every Shift. It
+# also cost us the lock key until 2026-12-29. Control-Command-Q landed at
+# `Super-q: A-F4` in the same way and arrived as Control-Alt-F4, which is how
+# you ask Linux for a black text screen.
+#
+# So this is how a rule is found:
+#   1. A rule that fits the keys EXACTLY goes first, whichever block it is in.
+#   2. Only when there is none, the first rule that fits with keys left over.
+#   3. A block that says `exact_match: true` is only asked in step 1.
+#
+# Control and Command TOGETHER belong to the desktop: Q locks the screen. A key
+# that has such a twin goes in block 4, where only the exact keys count.
+#
 # Key names come from Linux's own list. `Super_L`, `Alt_L`, `Backspace`,
 # `Print`, `comma`, `minus`, `equal`, `grave` are all spelled the way xremap
 # expects. If you invent a name, the whole file is rejected and the service
@@ -198,6 +213,9 @@ keymap:
   # There is no third state and no setting of its own. One question, asked
   # once, at first login.
   #
+  # `&left_alone` gives the list a name, so that block 4 can use the same one.
+  # There is only this one list to edit.
+  #
   # To stop Aquarius Keys touching an app, add its id to this list. To find
   # out what an app calls itself, click on its window and run:
   #
@@ -211,7 +229,7 @@ keymap:
   # ---------------------------------------------------------------------------
   - name: The Mac shortcut set — everywhere except the apps listed below
     application:
-      not:
+      not: &left_alone
         # ⚠️ `resolve` was here until 2026-09-08 and is deliberately gone. See
         # the block above. DaVinci Resolve follows the OS's keyboard setting
         # now, like everything else on the machine.
@@ -266,22 +284,7 @@ keymap:
       Super-t: C-t                 # new tab
       Super-Shift-t: C-Shift-t     # reopen the tab you just closed
       Super-w: C-w                 # close tab
-
-      # Quit. This one is not a Control shortcut at all.
-      #
-      # Alt-F4 is the "close this window" instruction that the window manager
-      # itself listens for — GNOME's Mutter uses it — so it
-      # works even in
-      # apps that have no Quit shortcut of their own. That makes it more
-      # reliable than sending Control-Q, which only some apps understand.
-      #
-      # Honest difference from a Mac: this closes the WINDOW. On macOS,
-      # Command-Q quits the whole app. On Linux almost every app quits when its
-      # last window closes, so in practice they behave the same.
-      #
-      # If you would rather it sent Control-Q, change the right-hand side to
-      # `C-q` and rebuild.
-      Super-q: A-F4
+                                   # (Command-Q, quit, is in block 4)
 
       # -----------------------------------------------------------------------
       # Settings and zoom
@@ -371,7 +374,36 @@ keymap:
       # ../docs/decision-2026-10-19-gnome-only-and-open-drives.md.
 
   # ===========================================================================
-  # BLOCK 4 — A NOTE ON WHAT IS *NOT* HERE
+  # BLOCK 4 — ONLY THESE KEYS EXACTLY, BECAUSE THE DESKTOP HAS A TWIN OF THEM
+  # ===========================================================================
+  # `exact_match: true` means: Command-Q, and nothing held besides. With Control
+  # as well it is not this rule's business, so it goes to the desktop as it is,
+  # and Control-Command-Q locks the screen.
+  #
+  # It works in the same apps as the block above: `*left_alone` is its list.
+  # ===========================================================================
+  - name: The Mac shortcut set, for the keys that the desktop also has with Control
+    exact_match: true
+    application:
+      not: *left_alone
+    remap:
+      # Quit. This one is not a Control shortcut at all.
+      #
+      # Alt-F4 is the "close this window" instruction that the window manager
+      # itself listens for — GNOME's Mutter uses it — so it works even in apps
+      # that have no Quit shortcut of their own. That makes it more reliable
+      # than sending Control-Q, which only some apps understand.
+      #
+      # Honest difference from a Mac: this closes the WINDOW. On macOS,
+      # Command-Q quits the whole app. On Linux almost every app quits when its
+      # last window closes, so in practice they behave the same.
+      #
+      # If you would rather it sent Control-Q, change the right-hand side to
+      # `C-q` and rebuild.
+      Super-q: A-F4
+
+  # ===========================================================================
+  # BLOCK 5 — A NOTE ON WHAT IS *NOT* HERE
   # ===========================================================================
   # There is no block for "the physical Control key". It is not touched
   # anywhere in this file, at all. Control-C in a terminal is Control-C.

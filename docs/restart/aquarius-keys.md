@@ -148,6 +148,9 @@ reload; Command-L to jump to a browser's address bar; Command-Backspace to
 delete the word behind the cursor; Command-Up and Command-Down for the top and
 bottom of a document.
 
+**Control-Command-Q locks the screen.** Control and Command together belong to
+the desktop, never to an app.
+
 The complete list, with a plain-English note on every single rule, is the file
 itself: `system_files/usr/share/aquarius/keys/mac.yaml`.
 
@@ -432,6 +435,31 @@ Written down honestly, because every one of these is a real trade:
 
 ---
 
+## ⚠️ Reading a rule isn't pressing a key — the lock that never locked (29 December 2026)
+
+Control-Command-Q is the lock key. The rules said nothing about it, the build
+checked that they say nothing about it, and everybody was content. **On a
+keyboard it did something else: it asked Linux for a black text screen.**
+
+A rule also counts when you hold *more* than it says. `Super-f: C-f` is written
+for Command-F, and Command-Shift-F lands there as well and arrives as
+Control-Shift-F, which is what you want. In the same way Control-Command-Q landed
+at the rule for Command-Q. That one says Alt-F4, Control was held besides, and
+Control-Alt-F4 is how Linux is asked for its fourth text screen.
+
+**If you ever end up on one,** your work is still there. Control-Option-F1 or
+Control-Option-F2 goes back to the desktop.
+
+**So Command-Q is in a block of its own now,** with `exact_match: true`. Such a
+block only takes exactly what it says. Any key that the desktop has with Control
+and Command goes there. The top of `mac.yaml` explains how a rule is found, and
+the build looks for it (`build_files/75-aquarius-keys.sh`).
+
+To know what a rule really does, somebody has to press the key, or ask the
+keyboard program itself.
+
+---
+
 ## Testing it on the bench
 
 Royce's bench keyboard is labelled for both Command and Alt, so the physical key
@@ -452,7 +480,8 @@ work.
 5. **Command-Tab** switches apps. **Command-`** switches between windows of the
    same app. (Both work on GNOME today. See the known gap below for the Aquarius
    Session.)
-6. **Command-Q** closes the front window.
+6. **Command-Q** closes the front window. **Control-Command-Q** locks the
+   screen: you see the lock, not a black screen with text.
 7. **Command-Shift-4** opens the screenshot tool with an area selection.
 8. **Switch live**: `aq keys windows`, then immediately Control-C to copy in
    Firefox — no logging out. Then `aq keys mac` and check Command-C again.

@@ -267,8 +267,32 @@ aq_file_has "${KEYS_DIR}/mac.yaml" 'ids:0x05ac' \
 if grep -qE '^ *(C-Super-q|Super-C-q|C-Super-Q|Super-C-Q) *:' "${KEYS_DIR}/mac.yaml"; then
     bad "mac.yaml remaps Ctrl+Cmd+Q — that is the lock key, and GNOME would never see it"
 else
-    ok "mac.yaml leaves Ctrl+Cmd+Q alone, so the lock key reaches the desktop"
+    ok "mac.yaml has no rule for Ctrl+Cmd+Q"
 fi
+# ⚠️ AND THAT ALONE WAS NOT ENOUGH, WHICH IS HOW THE LOCK NEVER LOCKED UNTIL
+# 2026-12-29. A rule also counts when more keys are held than it says. So the one
+# for Cmd+Q took Ctrl+Cmd+Q as well and made Ctrl+Alt+F4 of it, a black text
+# screen. Every key that the desktop has with Control and Command (Q locks, and on
+# a Mac D starts dictation and M is for talking to Miracle) may only have a rule in
+# a block that says `exact_match: true`, or one that changes nothing.
+#
+# What really arrives can only be asked of the real program. That needs a compiler,
+# so it can't be done in here.
+aq_rules_for() { # prints "exactly|what arrives" or "loosely|what arrives", for each rule
+    awk -v rule="$1:" '
+        /^keymap:/ { on = 1 }
+        /^  - name:/ { how = "loosely" }
+        /^    exact_match: true *$/ { how = "exactly" }
+        on && $1 == rule { print how "|" $2 }' "${KEYS_DIR}/mac.yaml"
+}
+for letter in q d m; do
+    taken="$(aq_rules_for "Super-${letter}" | grep '^loosely|' | grep -vx "loosely|Super-${letter}" || true)"
+    if [ -n "${taken}" ]; then
+        bad "a rule for Cmd+${letter^^} takes Ctrl+Cmd+${letter^^} as well, and that one belongs to the desktop. Put it in the block with exact_match: true"
+    else
+        ok "Ctrl+Cmd+${letter^^} reaches the desktop"
+    fi
+done
 # Note the trailing `( |$)` on the next few: these lines have an explanatory
 # comment after them in mac.yaml, so anchoring at the end of the line would
 # never match. The alternative — dropping the anchor — would let
