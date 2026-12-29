@@ -705,6 +705,10 @@ aqs_status() {
     if [ "$(aqs_classify_path "${HOME:-}/.steam/root/steamapps/common")" = subvolume ]; then
         echo "  Steam's games are left out: Steam can always download them again."
     fi
+    # aquarius-sync does this when it makes that folder.
+    if [ "$(aqs_classify_path "${HOME:-}/Miracle Drive")" = subvolume ]; then
+        echo "  Your Miracle Drive is left out: what is deleted there goes to the Trash."
+    fi
     echo
     if [ -d "${AQS_HOME_SUBVOL}" ]; then
         echo "  Free space on the home disk: $(df -h --output=avail "${AQS_HOME_SUBVOL}" 2> /dev/null | tail -n 1 | tr -d ' ')" \

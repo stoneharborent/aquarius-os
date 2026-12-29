@@ -233,6 +233,17 @@ If you want games in the snapshots after all, close Steam and type:
 
 It stays that way until you type the same with `--on`.
 
+### Miracle Drive
+
+The folder of your [Miracle Drive](drive.md) is left out as well. You can let folders leave
+this computer to make room, and with snapshots that room would only be free again months
+later.
+
+What is deleted in it goes to the Trash. Your Drive also keeps every earlier version of a
+file, but Files has no button yet for getting one back.
+
+If the folder was there before Miracle Drive, or lies on another drive, it stays as it is.
+
 ---
 
 ## Turning it off

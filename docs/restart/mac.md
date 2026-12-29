@@ -295,6 +295,7 @@ picks the other.
   and what you change in MiracleOS stays there.
 - If our desktop falls, it starts again by itself. After five falls in a minute it
   asks whether to try again or to log out, and then you can pick GNOME.
+- [Miracle Drive](drive.md) is part of it. You sign in to it in Files.
 - Which version is in the image: `AQUARIUS_SHELL_COMMIT` at the top of
   `Containerfile.mac`. What goes where: `session/miracleos/install.sh` over there.
 
@@ -569,6 +570,8 @@ systemctl status aurora-fex-mesa --no-pager
 - `build_files/21-mac-plymouth-build.sh` builds Plymouth, the program behind the star
   at startup, again with one change, and `21-mac-plymouth.sh` puts it in. The reason is
   in `mac_files/patches/plymouth/README.md`.
+- `build_files/83-miracle-drive.sh` has the part of Miracle Drive that runs in the
+  background. Guide: [drive.md](drive.md).
 - `mac_files/` holds files that only the Mac image gets.
 - `aquarius-mac-games-apart` keeps Steam's games out of the hourly snapshots. A
   snapshot skips a btrfs subvolume, so Steam's `steamapps/common` becomes one, at

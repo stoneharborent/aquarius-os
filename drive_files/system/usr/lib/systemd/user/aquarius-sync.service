@@ -1,0 +1,26 @@
+# Miracle Drive's part in the background: it keeps the Drive's folder on this computer in step with the Drive.
+#
+# It never runs for an account that has no Drive. The page where somebody signs in starts it, and from then on
+# aquarius-sync-login.service does, together with the desktop. While nobody is signed in it ends by itself.
+#
+#   systemctl --user status aquarius-sync     is it running?
+#   journalctl --user -u aquarius-sync -b     what has it done?
+
+[Unit]
+Description=Miracle Drive
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+# Not in Game Mode: there the computer and the network belong to the game. Game Mode is a unit of its own, and it is
+# up before the target is. What the desktop calls itself doesn't say it: the name of the last one can still be there.
+ExecCondition=/usr/bin/bash -c '! systemctl --user --quiet is-active "gamescope-session-plus@*.service"'
+ExecStart=/usr/bin/aquarius-sync serve
+# It takes its notifications away itself when it ends.
+KillMode=mixed
+Restart=on-failure
+RestartSec=5
+RestartSteps=6
+RestartMaxDelaySec=10min
+# What somebody is working with goes first.
+Slice=background.slice

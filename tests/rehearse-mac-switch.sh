@@ -6,7 +6,8 @@
 # does what a person does: `bootc switch` to NEW, restart, use it, `bootc
 # rollback`, restart. In between, NEW clears the old Fedora off the disk
 # (aquarius-mac-tidy) and takes Steam's games out of the hourly snapshots
-# (aquarius-mac-games-apart). Run by GitHub, never on a real Mac:
+# (aquarius-mac-games-apart), and the person signs in to a pretend Miracle Drive.
+# Run by GitHub, never on a real Mac:
 #
 #     sudo tests/rehearse-mac-switch.sh OLD NEW PICTURES_FOLDER
 #
@@ -40,6 +41,7 @@ find "${WORK}/new/blobs" -type f -size +2M -delete
 mkdir -p "${VAR}/rehearsal"
 cp -R "${WORK}/new" "${VAR}/rehearsal/new"
 rm -rf "${WORK}/new"
+cp "$(dirname "$0")/pretend-drive.py" "${VAR}/rehearsal/"
 df -h / "${MNT}"
 
 cat > "${VAR}/rehearsal/steps.sh" << 'INSIDE'
@@ -73,6 +75,9 @@ app() { me systemd-run --user --wait "$@"; }      # with the rights that an app 
 apps=/home/tester/.local/share/Steam-ARM64/steamapps
 games() { (cd "${apps}" && find common compatdata -name .aquarius -prune -o -printf '%p %u %m %Z\n' | sort && sha256sum common/Game/data compatdata/1/save); }
 same_games() { games | diff /var/rehearsal/games -; }
+drive="/home/tester/Miracle Drive"
+drive_is() { [ "$(me systemctl --user show -P ActiveState aquarius-sync.service)" = "$1" ]; }
+at_home() { stat -c '%C %n' "$@" | tee /run/labels; ! grep -v ':user_home_t:' /run/labels > /dev/null; }
 
 cd /var/rehearsal || exit 1
 step="$(cat step 2> /dev/null || echo 1)"
@@ -119,16 +124,35 @@ case "${step}" in
     t "Steam's games leave the snapshots"   app --unit=games-apart /usr/libexec/aquarius-mac-games-apart
     journalctl -b --no-pager -o cat _SYSTEMD_USER_UNIT=games-apart.service | sed 's/^/REHEARSAL LOG  /'
     t "nothing about them changed"          same_games
+    t "without a Drive, nothing of it runs" drive_is inactive
+    systemd-run --quiet --unit=pretend-drive python3 -I /var/rehearsal/pretend-drive.py 8787 /run/arrived
+    t "somebody signs in to a Drive"        soon 120 app sh -c 'echo a-good-password | aquarius-sync login --server http://127.0.0.1:8787 --email mara@example.com --password-stdin'
+    t "it starts as with the desktop"       me systemctl --user start aquarius-sync-login.service
+    t "what is in the Drive comes"          soon 300 grep "first light" "${drive}/Dawn/notes.txt"
+    app sh -c "echo 'take two' > '${drive}/Dawn/more.txt'"
+    t "what is made here goes there"        soon 120 grep "take two" /run/arrived/more.txt
+    t "its folder is a part of its own"     test "$(stat -c %i "${drive}")" = 256
+    t "with the labels of a home folder"    at_home "${drive}" "${drive}/Dawn/notes.txt"
+    echo "REHEARSAL LOG  its memory, in bytes: $(me systemctl --user show -P MemoryCurrent aquarius-sync.service)"
     t "a snapshot is taken"                 me /usr/libexec/aquarius-snapshots now rehearsal
-    kept="$(printf '%s\n' /home/.snapshots/*/snapshot | sort -V | tail -n 1)${apps#/home}"
-    t "the saved game is in it"             grep "level 3" "${kept}/compatdata/1/save"
-    t "the game is not"                     sh -c "[ -d '${kept}/common' ] && [ ! -e '${kept}/common/Game' ]"
-    t "aq says so"                          sh -c "HOME=/home/tester /usr/libexec/aquarius-snapshots status | grep \"Steam's games\""
+    kept="$(printf '%s\n' /home/.snapshots/*/snapshot | sort -V | tail -n 1)"
+    t "the saved game is in it"             grep "level 3" "${kept}${apps#/home}/compatdata/1/save"
+    t "the game is not"                     sh -c "[ -d '${kept}${apps#/home}/common' ] && [ ! -e '${kept}${apps#/home}/common/Game' ]"
+    t "the Drive is not"                    sh -c "[ -d '${kept}${drive#/home}' ] && [ ! -e '${kept}${drive#/home}/Dawn' ]"
+    t "aq says so"                          sh -c "HOME=/home/tester /usr/libexec/aquarius-snapshots status | grep -c \"Steam's games are left out\|Your Miracle Drive is left out\" | grep -x 2"
+    # As far as the Drive can tell, this is Game Mode.
+    mkdir -p /run/user/1000/systemd/user
+    printf '[Service]\nExecStart=/usr/bin/sleep infinity\n' > /run/user/1000/systemd/user/gamescope-session-plus@pretend.service
+    me systemctl --user daemon-reload
+    me systemctl --user start gamescope-session-plus@pretend.service
+    me systemctl --user restart aquarius-sync.service
+    t "it stays out of Game Mode"           drive_is inactive
     t "it goes back"                        bootc rollback
     systemctl reboot ;;
 3)  running > back
     t "it is the system from before"        cmp was back
     t "Steam's games are here as well"      same_games
+    t "and what came from the Drive"        grep "first light" "${drive}/Dawn/notes.txt"
     t "it lets the person in, with GNOME"   soon 900 me systemctl --user is-active org.gnome.Shell@user.service
     sleep 60; picture 3-back
     sound
