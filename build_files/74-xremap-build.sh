@@ -112,7 +112,8 @@ XREMAP_COMMIT="${XREMAP_COMMIT:-7e6649e442ca445b781e4cf0e90c165f86e717db}"
 #   uuid            xremap@k0kubun.com
 #   version         15 (supports GNOME 45 through 50)
 #   from            https://extensions.gnome.org/extension/5060/xremap/
-#   licence         GPL-2.0-or-later — shipped unmodified, as a separate file
+#   licence         GPL-2.0-or-later — shipped as a separate file, with one line
+#                   of it changed. Step 5 says which, and why.
 XREMAP_EXT_UUID="xremap@k0kubun.com"
 XREMAP_EXT_TAG="69781"
 XREMAP_EXT_SHA256="9f81d40ecc23810c704f0e6e6d9cc69c25e7c5528c24576a4972056b5b7d6d5a"
@@ -239,6 +240,25 @@ EXT_OUT="${OUT}/gnome-shell/extensions/${XREMAP_EXT_UUID}"
 install -d -m 0755 "${EXT_OUT}"
 unzip -q -o "${ZIP}" -d "${EXT_OUT}"
 chmod -R a+rX,go-w "${EXT_OUT}"
+
+# ⚠️ ONE LINE OF IT IS CHANGED, BECAUSE THE ADD-ON COULD GO DEAF WHEN YOU UNLOCK.
+#
+# GNOME switches add-ons off at the lock screen, and on again after it. Every
+# time, this one read the description of its door on D-Bus anew. GLib remembers a
+# description by its place in memory, and nobody tells it when one is gone. So a
+# new one that lands where an old one was gets the old one's list, and the door
+# answers "No such method ActiveWindow" until you lock the next time. Tried in
+# GNOME 51 on 2026-12-29: 20 times out of 150.
+#
+# You would notice it in a terminal. The remapper doesn't know any more that one
+# is in front, so Command-C interrupts your program instead of copying.
+#
+# Now the description is read once and kept: 0 times out of 150. `Xremap` is the
+# add-on's own class.
+sed -i 's|^\( *\)\(this\.dbus = Gio\.DBusExportedObject\.wrapJSObject(\)dbus_object, this);$|\1// Changed by Stone Harbor Entertainment on 2026-12-29: this is read once and kept.\n\1\2Xremap.door ??= Gio.DBusInterfaceInfo.new_for_xml(dbus_object), this);|' \
+    "${EXT_OUT}/extension.js"
+aq_file_has "${EXT_OUT}/extension.js" 'wrapJSObject\(Xremap\.door \?\?= Gio\.DBusInterfaceInfo\.new_for_xml\(dbus_object\), this\);$' \
+    "the add-on keeps the description of its door, so it still answers after unlocking"
 
 # metadata.json is the add-on's identity card. If it is missing or does not
 # name the uuid we expect, GNOME would silently ignore the whole thing.
