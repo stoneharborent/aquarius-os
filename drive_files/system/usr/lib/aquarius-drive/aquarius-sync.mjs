@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// aquarius-drive ef16719, linux/
+// aquarius-drive 60dcb73, linux/
 import { createRequire as nodeRequire } from "node:module";
 const require = nodeRequire(import.meta.url);
 var __create = Object.create;
@@ -82,9 +82,9 @@ var require_buffer_util = __commonJS({
       }
       return target;
     }
-    function _mask(source, mask, output, offset, length) {
+    function _mask(source, mask, output2, offset, length) {
       for (let i = 0; i < length; i++) {
-        output[offset + i] = source[i] ^ mask[i & 3];
+        output2[offset + i] = source[i] ^ mask[i & 3];
       }
     }
     function _unmask(buffer, mask) {
@@ -120,9 +120,9 @@ var require_buffer_util = __commonJS({
       unmask: _unmask
     };
     if (websocketMask) {
-      module.exports.mask = function(source, mask, output, offset, length) {
-        if (length < 24) _mask(source, mask, output, offset, length);
-        else websocketMask(source, mask, output, offset, length);
+      module.exports.mask = function(source, mask, output2, offset, length) {
+        if (length < 24) _mask(source, mask, output2, offset, length);
+        else websocketMask(source, mask, output2, offset, length);
       };
       module.exports.unmask = function(buffer, mask) {
         if (buffer.length < 24) _unmask(buffer, mask);
@@ -131,9 +131,9 @@ var require_buffer_util = __commonJS({
     } else if (!process.env.WS_NO_BUFFER_UTIL) {
       try {
         const bufferUtil = __require("bufferutil");
-        module.exports.mask = function(source, mask, output, offset, length) {
-          if (length < 48) _mask(source, mask, output, offset, length);
-          else bufferUtil.mask(source, mask, output, offset, length);
+        module.exports.mask = function(source, mask, output2, offset, length) {
+          if (length < 48) _mask(source, mask, output2, offset, length);
+          else bufferUtil.mask(source, mask, output2, offset, length);
         };
         module.exports.unmask = function(buffer, mask) {
           if (buffer.length < 32) _unmask(buffer, mask);
@@ -3781,7 +3781,7 @@ var require_websocket_server = __commonJS({
 
 // src/cli.ts
 import { existsSync as existsSync12, mkdirSync as mkdirSync13, readFileSync as readFileSync10 } from "node:fs";
-import { basename as basename9 } from "node:path";
+import { basename as basename11 } from "node:path";
 import { createInterface } from "node:readline";
 import { Writable } from "node:stream";
 
@@ -3832,9 +3832,9 @@ import { createReadStream, existsSync as existsSync11, mkdirSync as mkdirSync12,
 import { Readable as Readable2 } from "node:stream";
 
 // src/outside.ts
-import { createWriteStream, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statfsSync, statSync } from "node:fs";
+import { createWriteStream, lstatSync, mkdirSync, openSync, readdirSync, readFileSync, renameSync, rmSync, statfsSync, statSync } from "node:fs";
 import { homedir as homedir2, platform, userInfo } from "node:os";
-import { basename, dirname, isAbsolute, join as join2, resolve, sep } from "node:path";
+import { basename, isAbsolute, join as join2, resolve, sep } from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 
@@ -3849,6 +3849,10 @@ function fit(stem, end) {
     bytes -= Buffer.byteLength(chars.pop());
   return chars.length ? chars.join("") + end : fit(stem + end, "");
 }
+function betweenNames(id, listed) {
+  const [stem, ext] = split(listed);
+  return fit(`.aqsync-${id}.name.${stem}`, ext).replace(/[. ]+$/, "");
+}
 function sanitize(name) {
   let s = name.replaceAll("/", "_").replaceAll("\0", "");
   if (s === "." || s === ".." || s === "")
@@ -3856,8 +3860,8 @@ function sanitize(name) {
   return fit(...split(s));
 }
 function split(name) {
-  const dot = name.lastIndexOf(".");
-  if (dot <= 0)
+  const dot = name.search(/(?<=.)\.[^.\s]*$/s);
+  if (dot < 0)
     return [name, ""];
   return [name.slice(0, dot), name.slice(dot)];
 }
@@ -3865,14 +3869,15 @@ function pad(n) {
   return String(n).padStart(2, "0");
 }
 function stamp(date) {
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}-${pad(date.getMinutes())}`;
 }
+var NOT_EVERYWHERE = /[<>:"|?*\\\u0000-\u001f]/;
 function annotated(name, note) {
   const [stem, ext] = split(name);
-  return fit(stem, ` (${note})${ext}`);
+  return fit(stem, ` (${note.replace(new RegExp(NOT_EVERYWHERE, "g"), "-")})${ext}`);
 }
-function conflictCopyName(name, deviceName, at) {
-  return annotated(name, `conflict from ${deviceName}, ${stamp(at)}`);
+function conflictCopyName(name, deviceName2, at) {
+  return annotated(name, `conflict from ${deviceName2}, ${stamp(at)}`);
 }
 function preservedName(name, at) {
   return annotated(name, `deleted on server, ${stamp(at)}`);
@@ -3886,6 +3891,13 @@ function uniqueName(candidate, taken) {
     if (!taken.has(attempt))
       return attempt;
   }
+}
+function fold(name) {
+  return name.normalize("NFC").replace(/\.+$/, "").toUpperCase();
+}
+function writesSo(name, listed) {
+  const [asked, is] = [name.normalize("NFC"), listed.normalize("NFC")];
+  return is === asked || is === asked.replace(/\.+$/, "");
 }
 
 // src/paths.ts
@@ -4071,48 +4083,45 @@ var LinkClient = class _LinkClient {
     }
   }
   async download(path, destDir) {
-    const name = uniqueName(sanitize(path.split("/").filter(Boolean).pop() ?? this.drive.name), new Set(safeNames(destDir)));
-    const top = join2(destDir, name);
-    const parent = path.split("/").filter(Boolean).slice(0, -1).join("/");
-    const entry = (await this.list(parent)).find((e) => e.name === path.split("/").filter(Boolean).pop());
+    const names = path.split("/").filter(Boolean);
+    const entry = (await this.list(names.slice(0, -1).join("/"))).find((e) => e.name === names.at(-1));
     if (!entry)
       throw new Error("That isn't on the drive any more.");
-    const fetchInto = async (remote, local, isDirectory) => {
+    const fetchInto = async (dir, remote, { name, isDirectory }) => {
       if (isDirectory) {
-        mkdirSync(local, { recursive: true });
-        for (const child of await this.list(remote))
-          await fetchInto(`${remote}/${child.name}`, join2(local, sanitize(child.name)), child.isDirectory);
-        return;
+        const local = freeIn(dir, name);
+        mkdirSync(local);
+        try {
+          for (const child of await this.list(remote))
+            await fetchInto(local, `${remote}/${child.name}`, child);
+        } catch (e) {
+          rmSync(local, { recursive: true, force: true });
+          throw e;
+        }
+        return local;
       }
-      mkdirSync(dirname(local), { recursive: true });
       const res = await this.file(remote);
       _LinkClient.check(res);
       if (!res.body)
         throw new Error("The Mac sent nothing.");
-      const part = `${local}.part`;
+      const part = freeIn(dir, `${name}.part`);
+      const fd = openSync(part, "wx");
       try {
-        await pipeline(Readable.fromWeb(res.body), createWriteStream(part));
+        await pipeline(Readable.fromWeb(res.body), createWriteStream(part, { fd }));
+        const local = freeIn(dir, name);
         renameSync(part, local);
+        return local;
       } catch (e) {
         rmSync(part, { force: true });
         throw e;
       }
     };
-    try {
-      await fetchInto(path, top, entry.isDirectory);
-    } catch (e) {
-      rmSync(top, { recursive: true, force: true });
-      throw e;
-    }
-    return top;
+    mkdirSync(destDir, { recursive: true });
+    return fetchInto(destDir, names.join("/"), entry);
   }
 };
-function safeNames(dir) {
-  try {
-    return readdirSync(dir);
-  } catch {
-    return [];
-  }
+function freeIn(dir, name) {
+  return join2(dir, uniqueName(sanitize(name), { has: (n) => lstatSync(join2(dir, n), { throwIfNoEntry: false }) !== void 0 }));
 }
 function downloadsFolder() {
   return join2(homedir2(), "Downloads");
@@ -4121,7 +4130,7 @@ function downloadsFolder() {
 // src/control.ts
 import { createServer } from "node:http";
 import { hostname as hostname2 } from "node:os";
-import { basename as basename8, extname as extname2, join as join12 } from "node:path";
+import { basename as basename10, extname as extname2, join as join13 } from "node:path";
 
 // src/api.ts
 import { open } from "node:fs/promises";
@@ -4294,8 +4303,8 @@ var DriveApi = class {
     const url = this.baseUrl.replace(/^http/, "ws") + "/changes/stream";
     const ws = new wrapper_default(url, { headers: this.token ? { authorization: `Bearer ${this.token}` } : {} });
     let failure;
-    const closed = new Promise((resolve4) => {
-      ws.on("close", () => resolve4(failure));
+    const closed = new Promise((resolve5) => {
+      ws.on("close", () => resolve5(failure));
     });
     ws.on("unexpected-response", (_req, res) => {
       failure = new ApiError(res.statusCode ?? 0, "the server refused the connection");
@@ -4538,9 +4547,9 @@ async function findDrives(forMs = 1500) {
   const checks = [];
   const socket = createSocket({ type: "udp4", reuseAddr: true });
   try {
-    await new Promise((resolve4, reject) => {
+    await new Promise((resolve5, reject) => {
       socket.once("error", reject);
-      socket.bind(PORT, resolve4);
+      socket.bind(PORT, resolve5);
     });
     socket.on("error", () => {
     });
@@ -4615,9 +4624,9 @@ async function forOthers(server) {
 async function mainAddress() {
   const socket = createSocket("udp4");
   try {
-    await new Promise((resolve4, reject) => {
+    await new Promise((resolve5, reject) => {
       socket.once("error", reject);
-      socket.connect(9, "192.0.2.1", resolve4);
+      socket.connect(9, "192.0.2.1", resolve5);
     });
     return socket.address().address;
   } catch {
@@ -4629,7 +4638,7 @@ async function mainAddress() {
 
 // src/session.ts
 import { existsSync as existsSync2, mkdirSync as mkdirSync2, readFileSync as readFileSync2, renameSync as renameSync2, rmSync as rmSync2, unlinkSync, writeFileSync } from "node:fs";
-import { dirname as dirname2 } from "node:path";
+import { dirname } from "node:path";
 function loadSession(file) {
   try {
     const s = JSON.parse(readFileSync2(file, "utf8"));
@@ -4640,7 +4649,7 @@ function loadSession(file) {
 }
 var saveSession = (file, s) => saveFile(file, s);
 function saveFile(file, value) {
-  mkdirSync2(dirname2(file), { recursive: true, mode: 448 });
+  mkdirSync2(dirname(file), { recursive: true, mode: 448 });
   const tmp = `${file}.tmp`;
   rmSync2(tmp, { force: true });
   writeFileSync(tmp, JSON.stringify(value, null, 2) + "\n", { mode: 384, flush: true });
@@ -4657,28 +4666,28 @@ import { hostname } from "node:os";
 
 // src/location.ts
 import { randomUUID } from "node:crypto";
-import { accessSync, constants, existsSync as existsSync4, lstatSync as lstatSync2, mkdirSync as mkdirSync4, readdirSync as readdirSync2, readFileSync as readFileSync3, realpathSync, renameSync as renameSync3, rmSync as rmSync3, statfsSync as statfsSync3, statSync as statSync2, writeFileSync as writeFileSync2 } from "node:fs";
-import { basename as basename2, dirname as dirname4, isAbsolute as isAbsolute2, join as join3, relative, resolve as resolve2, sep as sep2 } from "node:path";
+import { accessSync, constants, existsSync as existsSync4, lstatSync as lstatSync3, mkdirSync as mkdirSync4, readdirSync as readdirSync2, readFileSync as readFileSync3, readlinkSync, realpathSync, renameSync as renameSync3, rmSync as rmSync3, statfsSync as statfsSync3, statSync as statSync2, writeFileSync as writeFileSync2 } from "node:fs";
+import { basename as basename2, dirname as dirname3, isAbsolute as isAbsolute2, join as join3, relative, resolve as resolve2, sep as sep2 } from "node:path";
 
 // src/apart.ts
 import { execFileSync } from "node:child_process";
-import { existsSync as existsSync3, lstatSync, mkdirSync as mkdirSync3, rmdirSync, statfsSync as statfsSync2 } from "node:fs";
-import { dirname as dirname3 } from "node:path";
+import { existsSync as existsSync3, lstatSync as lstatSync2, mkdirSync as mkdirSync3, rmdirSync, statfsSync as statfsSync2 } from "node:fs";
+import { dirname as dirname2 } from "node:path";
 var BTRFS = 2435016766;
 var TOP = 256;
 var isBtrfs = (dir) => Number(statfsSync2(dir).type) >>> 0 === BTRFS;
 function isApart(path) {
   try {
-    const s = lstatSync(path);
+    const s = lstatSync2(path);
     return s.isDirectory() && s.ino === TOP && isBtrfs(path);
   } catch {
     return false;
   }
 }
 function makeApart(path) {
-  mkdirSync3(dirname3(path), { recursive: true });
+  mkdirSync3(dirname2(path), { recursive: true });
   try {
-    if (isBtrfs(dirname3(path)) && !isApart(path)) {
+    if (isBtrfs(dirname2(path)) && !isApart(path)) {
       if (existsSync3(path))
         rmdirSync(path);
       run("btrfs", "subvolume", "create", path);
@@ -4691,7 +4700,7 @@ function makeApart(path) {
 var run = (program, ...args) => execFileSync(program, args, { stdio: "ignore", timeout: 1e4 });
 
 // src/certain.ts
-import { closeSync, fsyncSync, openSync } from "node:fs";
+import { closeSync, fsyncSync, openSync as openSync2 } from "node:fs";
 import { open as open2 } from "node:fs/promises";
 var LOST = /* @__PURE__ */ new Set(["EIO", "ENOSPC", "EDQUOT"]);
 async function certain(path) {
@@ -4713,17 +4722,22 @@ async function certain(path) {
 function certainNow(path) {
   let f;
   try {
-    f = openSync(path, "r");
+    f = openSync2(path, "r");
   } catch {
     return;
   }
+  try {
+    certainOpen(f);
+  } finally {
+    closeSync(f);
+  }
+}
+function certainOpen(f) {
   try {
     fsyncSync(f);
   } catch (e) {
     if (LOST.has(e.code))
       throw e;
-  } finally {
-    closeSync(f);
   }
 }
 
@@ -4759,7 +4773,7 @@ function writeMarker(root, id, edition = null) {
   const tmp = join3(dir, "library.json.tmp");
   writeFileSync2(tmp, JSON.stringify({ id, ...edition && { edition } }) + "\n", { flush: true });
   renameSync3(tmp, markerFile(root));
-  for (const made of [dir, root, dirname4(root)])
+  for (const made of [dir, root, dirname3(root)])
     certainNow(made);
 }
 function removeMarker(root) {
@@ -4830,9 +4844,21 @@ function isOneDisk(a, b) {
 function canBeRenamed(folder, into) {
   return statSync2(folder).dev === statSync2(into).dev || isApart(folder) && isOneDisk(folder, into);
 }
+function isPluggedIn(path) {
+  const mount = mountOf(realPath(path), mounts());
+  return !!mount && mount.source.startsWith("/dev/") && existsSync4(mount.source);
+}
+function isBroken(path) {
+  try {
+    statSync2(path);
+    return false;
+  } catch (e) {
+    return e.code === "EIO" && isPluggedIn(path);
+  }
+}
 function isOwnDisk(path) {
   try {
-    return lstatSync2(path).isSymbolicLink() || statSync2(path).dev !== statSync2(dirname4(path)).dev;
+    return lstatSync3(path).isSymbolicLink() || statSync2(path).dev !== statSync2(dirname3(path)).dev;
   } catch {
     return false;
   }
@@ -4886,7 +4912,7 @@ var LibraryRoot = class {
       if (n.leaves !== null && !this.store.subtree(n.id).some((c) => c.isLocal && c.id !== n.id))
         continue;
       const path = this.pathOf(n);
-      if (isDir(path) ? !isOwnDisk(path) && this.isBeneath(n, path) : !isGone(path))
+      if (isDir(path) ? !isOwnDisk(path) && this.isBeneath(n, path) : !isGone(path) && !isBroken(path))
         return path;
     }
     return null;
@@ -4991,7 +5017,7 @@ var LibraryRoot = class {
     this.agree();
     let separate = false;
     try {
-      separate = !isOneDisk(this.root, dirname4(this.root));
+      separate = !isOneDisk(this.root, dirname3(this.root));
     } catch {
     }
     if (!!this.store.getMeta(SEPARATE_KEY) !== separate)
@@ -5012,17 +5038,17 @@ var LibraryRoot = class {
   sample(nodes) {
     const files = nodes.filter((n) => n.kind === "file" && n.isLocal && n.local && n.leaves === null);
     const step = Math.max(1, Math.floor(files.length / 40));
-    const facts = diskFacts(this.root);
     let looked = 0;
     let found2 = 0;
     let newest = 0;
     for (let i = 0; i < files.length; i += step) {
       looked++;
       try {
-        const s = statSync2(this.pathOf(files[i]));
+        const path = this.pathOf(files[i]);
+        const s = statSync2(path);
         const was = files[i].local;
         newest = Math.max(newest, s.ctimeMs);
-        if (s.size === was.size && Math.abs(s.mtimeMs - was.mtimeMs) <= facts.timeSlackMs)
+        if (s.size === was.size && Math.abs(s.mtimeMs - was.mtimeMs) <= diskFacts(path).timeSlackMs)
           found2++;
       } catch {
       }
@@ -5032,7 +5058,7 @@ var LibraryRoot = class {
 };
 function isGone(path) {
   try {
-    lstatSync2(path);
+    lstatSync3(path);
     return false;
   } catch (e) {
     return ["ENOENT", "ENOTDIR", "ENAMETOOLONG"].includes(e.code);
@@ -5071,7 +5097,7 @@ function rememberLocation(store, paths2, root, id) {
   store.setMeta(SEPARATE_KEY, null);
 }
 function makeLibrary(path, paths2) {
-  if (paths2.apart && isOneDisk(dirname4(path), paths2.state))
+  if (paths2.apart && isOneDisk(dirname3(path), paths2.state))
     makeApart(path);
   else if (!existsSync4(path))
     mkdirSync4(path);
@@ -5086,13 +5112,21 @@ function saveSettings(store, paths2) {
 function locationState(root, defaultPath, available, missing = null) {
   return { path: root, defaultPath, isDefault: root === defaultPath, available, drive: driveName(root), missing };
 }
-function realPath(path) {
+function realPath(path, links = 40) {
   const p = resolve2(path);
   try {
     return realpathSync(p);
   } catch {
-    const up = dirname4(p);
-    return up === p ? p : join3(realPath(up), basename2(p));
+    const up = dirname3(p);
+    if (up === p)
+      return p;
+    const at = join3(realPath(up, links), basename2(p));
+    try {
+      const to = readlinkSync(at);
+      return links ? realPath(resolve2(dirname3(at), to), links - 1) : at;
+    } catch {
+      return at;
+    }
   }
 }
 var inside = (path, dir) => path === dir || path.startsWith(dir === sep2 ? sep2 : dir + sep2);
@@ -5112,7 +5146,7 @@ async function walk(root, visit, stop = () => {
         await new Promise((r) => setImmediate(r));
       stop();
       const at = [...rel, name];
-      const st = lstatSync2(join3(root, ...at));
+      const st = lstatSync3(join3(root, ...at));
       visit(at, st);
       if (st.isDirectory())
         await into(at);
@@ -5158,7 +5192,7 @@ async function planLocation(picked, paths2, store, sourceThere) {
     else if (readdirSync2(path).length)
       throw new Error(`There is already a folder called \u201C${basename2(path)}\u201D there with other files in it. Choose another place, or move that folder away first.`);
   }
-  const parent = dirname4(path);
+  const parent = dirname3(path);
   const probe = join3(parent, `.aquarius-drive-test-${randomUUID().slice(0, 8)}`);
   let foldsCase = false;
   let strictNames = false;
@@ -5204,7 +5238,7 @@ async function planLocation(picked, paths2, store, sourceThere) {
     throw new Error(`There isn't enough space there: ${DRIVE} needs ${gb(neededBytes)} and ${gb(freeBytes)} is free.`);
   }
   if (strictNames) {
-    const bad = names.find((n) => /[<>:"|?*\\\u0000-\u001f]|[. ](\/|$)/.test(n));
+    const bad = names.find((n) => NOT_EVERYWHERE.test(n) || /[. ](\/|$)/.test(n));
     if (bad)
       throw new Error(`That disk can't hold a name like \u201C${bad.split("/").pop()}\u201D. Rename it, or choose a disk formatted for Linux or Mac.`);
   }
@@ -5259,12 +5293,12 @@ var SignInError = class extends Error {
 var noAnswer = (server) => new SignInError(502, `The Drive at ${server} doesn't answer. Is its computer on, and in the same network?`);
 var deviceNameOr = (name) => String(name ?? "").trim() || hostname().split(".")[0];
 async function askServer(server, email, password, name) {
-  const deviceName = deviceNameOr(name);
+  const deviceName2 = deviceNameOr(name);
   const api = new DriveApi(server);
   try {
-    const { token, deviceId } = await api.login(email, password, { name: deviceName, platform: "linux" });
+    const { token, deviceId } = await api.login(email, password, { name: deviceName2, platform: "linux" });
     if (deviceId)
-      return { server: api.baseUrl, email, token, deviceId, deviceName };
+      return { server: api.baseUrl, email, token, deviceId, deviceName: deviceName2 };
   } catch (e) {
     if (isApiError(e) && e.status === 401)
       throw new SignInError(401, "Wrong email or password.");
@@ -5358,12 +5392,12 @@ var Asking = class {
   }
   async start({ server, name, account, choose }) {
     const turn = ++this.turn;
-    const deviceName = deviceNameOr(name);
+    const deviceName2 = deviceNameOr(name);
     const api = new DriveApi(server);
     let ask;
     try {
-      const asked = await api.ask({ device: { name: deviceName, platform: "linux" }, account });
-      ask = { server: api.baseUrl, ...asked, email: account?.email ?? null, deviceName, choose: choose === true };
+      const asked = await api.ask({ device: { name: deviceName2, platform: "linux" }, account });
+      ask = { server: api.baseUrl, ...asked, email: account?.email ?? null, deviceName: deviceName2, choose: choose === true };
     } catch (e) {
       throw whyNot(e, server, account?.email);
     }
@@ -5493,18 +5527,40 @@ function whyNot(e, server, email) {
 
 // src/daemon.ts
 import { mkdirSync as mkdirSync8, renameSync as renameSync7, writeFileSync as writeFileSync5 } from "node:fs";
-import { dirname as dirname8, relative as relative6, sep as sep6 } from "node:path";
+import { dirname as dirname9, relative as relative6, sep as sep6 } from "node:path";
 
 // src/engine.ts
 import { EventEmitter } from "node:events";
-import { accessSync as accessSync2, constants as constants2, lstatSync as lstatSync3, mkdirSync as mkdirSync5, readdirSync as readdirSync3, renameSync as renameSync4, statSync as statSync3, writeFileSync as writeFileSync3 } from "node:fs";
-import { basename as basename3, dirname as dirname5, isAbsolute as isAbsolute3, join as join5, relative as relative3, resolve as resolve3, sep as sep4 } from "node:path";
+import { accessSync as accessSync2, constants as constants2, lstatSync as lstatSync4, mkdirSync as mkdirSync5, readdirSync as readdirSync3, renameSync as renameSync4, statSync as statSync3, writeFileSync as writeFileSync3 } from "node:fs";
+import { basename as basename5, dirname as dirname5, isAbsolute as isAbsolute3, join as join6, relative as relative3, resolve as resolve3, sep as sep4 } from "node:path";
+
+// src/dying.ts
+import { execFile } from "node:child_process";
+import { realpathSync as realpathSync2 } from "node:fs";
+import { basename as basename3 } from "node:path";
+var output = (program, ...args) => new Promise((done) => execFile(program, args, { timeout: 2e4, maxBuffer: 2 ** 26 }, (_error, out) => done(out)));
+function deviceName(source) {
+  try {
+    return basename3(realpathSync2(source));
+  } catch {
+    return basename3(source);
+  }
+}
+async function hidesFiles(folder) {
+  const mount = mountOf(realPath(folder), mounts());
+  if (!mount || !["vfat", "msdos"].includes(mount.type))
+    return false;
+  const since = (await output("systemctl", "show", "--timestamp=unix", "--property=ActiveEnterTimestamp", "--value", mount.point)).trim();
+  const notes = await output("journalctl", "-kq", "-o", "cat", ...since ? [`--since=${since}`] : []);
+  return notes.split("\n").some((note) => note.startsWith(`FAT-fs (${deviceName(mount.source)}): `) && /failed|error/i.test(note));
+}
 
 // src/lanes.ts
 var LARGE = 32 * 1024 * 1024;
 var Hand = class {
   file;
   bytes = 0;
+  isOver = false;
   abort = new AbortController();
   constructor(file) {
     this.file = file;
@@ -5640,7 +5696,7 @@ var Lanes = class {
 
 // src/fetch.ts
 var MINUTE = 6e4;
-var key = (f) => `${f.id}@${f.versionId}/${f.name}`;
+var key = (f) => `${f.id}@${f.versionId} ${f.path}`;
 var Fetcher = class {
   jobs;
   lanes;
@@ -5667,7 +5723,7 @@ var Fetcher = class {
     return this.lanes.done();
   }
   isComing(file, hand) {
-    return this.lanes.hands.some((h) => h !== hand && key(h.file) === key(file));
+    return this.lanes.hands.some((h) => h !== hand && !h.isOver && h.file.id === file.id && h.file.versionId === file.versionId);
   }
   async carry(hand) {
     const { file } = hand;
@@ -5687,8 +5743,14 @@ var Fetcher = class {
       came = true;
       if (await this.jobs.arrive(file, temp, versionId))
         this.later.delete(key(file));
-      else if ((await this.jobs.due()).some((f) => key(f) === key(file)))
-        this.postpone(file);
+      else {
+        hand.isOver = true;
+        const still = (await this.jobs.due()).find((f) => f.id === file.id);
+        if (still && key(still) === key(file))
+          this.postpone(file);
+        if (still?.isFirst && !file.isFirst)
+          this.lanes.ask();
+      }
     } catch (e) {
       if (hand.signal.aborted)
         return "done";
@@ -5763,7 +5825,10 @@ var NAME_RULES = [
   (n) => n.endsWith(".tmp"),
   isViewSetting
 ];
-var isSetAside = (n) => n === ".Trash" || n.startsWith(".Trash-") || /^\.miracle-[0-9a-f]{8}\.(part$|old\.)/.test(n) || /^\.aqsync-[0-9a-f]+\.part$/.test(n);
+var BETWEEN = /^\.aqsync-[0-9a-f]+\.name\.(.+)$/s;
+var isBetweenNames = (name) => BETWEEN.test(name);
+var nameBefore = (between) => BETWEEN.exec(between)[1];
+var isSetAside = (n) => n === ".Trash" || n.startsWith(".Trash-") || /^\.miracle-[0-9a-f]{8}\.(part$|old\.)/.test(n) || /^\.aqsync-[0-9a-f]+\.part$/.test(n) || isBetweenNames(n);
 function isIgnored(components) {
   if (components.length === 0)
     return false;
@@ -5775,8 +5840,91 @@ function isIgnored(components) {
   return NAME_RULES.some((rule) => rule(name));
 }
 
+// src/items.ts
+import { basename as basename4, dirname as dirname4, join as join4 } from "node:path";
+var Items = class {
+  store;
+  layout;
+  isNew;
+  constructor(store, layout, isNew = () => false) {
+    this.store = store;
+    this.layout = layout;
+    this.isNew = isNew;
+  }
+  isHere(n) {
+    return n.isLocal || this.isNew(n.id);
+  }
+  named(parentId, path) {
+    const [dir, name] = [dirname4(path), basename4(path)];
+    const exact = this.store.named(parentId, name);
+    if (!this.layout.mayHaveOtherNames(path))
+      return exact;
+    const alike = this.store.alike(parentId, name).filter((n) => sanitize(n.name) !== name && this.layout.takesForOne(path, join4(dir, sanitize(n.name))));
+    return [...exact, ...alike];
+  }
+  at(parentId, path) {
+    const exact = this.store.inFolder(parentId, basename4(path));
+    if (exact && this.isHere(exact))
+      return exact;
+    const named = this.named(parentId, path);
+    return named.find((n) => this.isHere(n)) ?? named[0] ?? null;
+  }
+  has(n, path) {
+    const [dir, name] = [dirname4(path), basename4(path)];
+    const isAlike = (o) => sanitize(o.name) === name || this.layout.takesForOne(path, join4(dir, sanitize(o.name)));
+    if (!this.store.alike(n.parentId, name).some((o) => o.id !== n.id && this.isHere(o) && isAlike(o)))
+      return true;
+    return this.at(n.parentId, join4(dir, this.layout.listedAs(path)))?.id === n.id;
+  }
+  otherAt(parentId, path, but) {
+    const dir = dirname4(path);
+    const others = this.store.alike(parentId, basename4(path)).filter((o) => o.id !== but && this.isHere(o));
+    if (!others.length || !this.layout.folds(dir))
+      return null;
+    const placeOf = (o) => join4(dir, sanitize(o.name));
+    return others.find((o) => !this.layout.exists(placeOf(o)) || this.layout.takesForOne(placeOf(o), path)) ?? null;
+  }
+  missingAs(parentId, path) {
+    return this.store.alike(parentId, basename4(path)).filter((n) => !this.layout.exists(join4(dirname4(path), sanitize(n.name))));
+  }
+  to(names) {
+    const items = [];
+    let path = this.layout.root;
+    for (const name of names) {
+      path = join4(path, name);
+      const item = this.at(items.at(-1)?.id ?? null, path);
+      if (!item)
+        break;
+      items.push(item);
+    }
+    return items;
+  }
+  atPath(names) {
+    return this.to(names)[names.length - 1] ?? null;
+  }
+  onRecord(names, items = this.to(names)) {
+    return names.map((name, i) => items[i] ? sanitize(items[i].name) : name);
+  }
+  freeName(parentId, dir, name, also = [], but = null) {
+    const it = but === null ? null : this.store.node(but);
+    const itsOwn = it?.parentId === parentId && this.isHere(it) ? sanitize(it.name) : null;
+    const isTaken = (n) => {
+      const wanted = sanitize(n);
+      if (wanted !== itsOwn && this.layout.exists(join4(dir, wanted)))
+        return true;
+      const others = this.store.alike(parentId, wanted).filter((o) => o.id !== but).map((o) => o.name);
+      const alike = [...others, ...also].map(sanitize).filter((o) => fold(o) === fold(wanted));
+      return alike.includes(wanted) || alike.length > 0 && this.layout.folds(dir);
+    };
+    return uniqueName(name, { has: isTaken });
+  }
+  freePath(parentId, dir, name) {
+    return join4(dir, sanitize(this.freeName(parentId, dir, name)));
+  }
+};
+
 // src/look.ts
-import { join as join4, relative as relative2, sep as sep3 } from "node:path";
+import { join as join5, relative as relative2, sep as sep3 } from "node:path";
 
 // src/store.ts
 import { createRequire as createRequire2 } from "node:module";
@@ -5868,6 +6016,8 @@ var Store = class {
     this.db.exec(`
       drop index if exists nodes_parent;
       create index if not exists nodes_place on nodes(parent_id, disk_name);
+      create index if not exists nodes_alike on nodes(parent_id, lower(rtrim(disk_name, '.')));
+      create index if not exists nodes_letters on nodes(parent_id) where disk_name glob '*[^ -~]*';
       create index if not exists nodes_folders on nodes(parent_id) where kind = 'folder';
       create index if not exists nodes_disks on nodes(id) where own_disk is not null;
       create index if not exists nodes_pins on nodes(id) where pin <> 'inherit';
@@ -5976,6 +6126,11 @@ var Store = class {
   }
   named(parentId, diskName) {
     return this.all("select * from nodes where parent_id is ? and disk_name = ?", parentId, diskName).map(toNode);
+  }
+  alike(parentId, diskName) {
+    const rows = this.all(`select * from nodes where parent_id is ? and lower(rtrim(disk_name, '.')) = lower(rtrim(?, '.')) and disk_name not glob '*[^ -~]*'
+       union all select * from nodes where parent_id is ? and disk_name glob '*[^ -~]*'`, parentId, diskName, parentId);
+    return rows.map(toNode).filter((n) => fold(sanitize(n.name)) === fold(diskName));
   }
   diskNames(parentId) {
     return this.all("select disk_name from nodes where parent_id is ?", parentId).map((r) => r.disk_name);
@@ -6123,7 +6278,7 @@ var Store = class {
       n.remote_version_id is not null and n.leaves is null and n.is_dirty = 0 and case n.is_local when 1 then n.local_version_id is not n.remote_version_id else n.kept = 1 end as due,
       n.id in (select value from json_each(?)) as stuck,
       n.remote_version_id is not null and n.is_local = 0 as not_here`;
-    const join13 = parentId === null ? "join" : "cross join";
+    const join14 = parentId === null ? "join" : "cross join";
     const rows = this.all(`with recursive t(top, id, kept) as (
          select id, id, kept from nodes where parent_id is ? and kind = 'folder'
          union all
@@ -6133,7 +6288,7 @@ var Store = class {
          sum(due * stuck) as stuck, sum(due * stuck * bytes) as stuckBytes, sum(not_here) as notHere, sum(not_here * bytes) as notHereBytes,
          sum(not_here * (1 - kept)) as away, sum(not_here * (1 - kept) * bytes) as awayBytes
        from (select top, kept, 0 as file, 0 as bytes, 0 as here, 0 as edited, 0 as leaving, 0 as due, 0 as stuck, 0 as not_here from t
-         union all select t.top, ${about} from t ${join13} nodes n on n.parent_id = t.id and n.kind = 'file'
+         union all select t.top, ${about} from t ${join14} nodes n on n.parent_id = t.id and n.kind = 'file'
          union all select n.id, ${about} from nodes n where n.parent_id is ? and n.kind = 'file')
        group by top`, parentId, JSON.stringify(noRoom), JSON.stringify(noRoom), parentId);
     const amount = (files, bytes) => ({ files, bytes });
@@ -6376,19 +6531,20 @@ function look(store, traffic, folder, jobs) {
     return null;
   };
   const markOfUnknown = (name) => {
-    const reason = jobs.whyNever(join4(realPath2, name));
+    const reason = jobs.whyNever(join5(realPath2, name));
     if (reason)
       return { state: "never", reason };
     if (store.cursor === null)
       return null;
-    if (!jobs.isFolder(join4(realPath2, name)))
+    if (!jobs.isFolder(join5(realPath2, name)))
       return { state: "edited" };
     return unsent.has(name) ? { state: "edited", files: unsent.get(name) } : null;
   };
+  const nameHere = (n) => folder.called.get(n.id) ?? sanitize(n.name);
   const byName = /* @__PURE__ */ new Map();
   for (const n of children)
-    if (n.isLocal || !byName.has(sanitize(n.name)))
-      byName.set(sanitize(n.name), n);
+    if (n.isLocal || !byName.has(nameHere(n)))
+      byName.set(nameHere(n), n);
   const onDisk = new Set(names);
   const marks = [];
   for (const name of names) {
@@ -6401,11 +6557,11 @@ function look(store, traffic, folder, jobs) {
   const away = [];
   for (const n of children) {
     const name = sanitize(n.name);
-    if (onDisk.has(name) || n.isLocal && !jobs.mayHaveLeft(n))
+    if (onDisk.has(nameHere(n)) || n.isLocal && !jobs.mayHaveLeft(n))
       continue;
     if (n.kind === "file" && n.remoteVersionId === null)
       continue;
-    const common = { id: n.id, name, path: join4(path, name), kind: n.kind, changedMs: n.changedMs, versionId: n.remoteVersionId };
+    const common = { id: n.id, name, path: join5(path, name), kind: n.kind, changedMs: n.changedMs, versionId: n.remoteVersionId };
     if (n.kind === "file") {
       away.push({ ...common, sizeBytes: n.sizeBytes, mark: !n.isLocal && markOfFile(n) || { state: "away" } });
       continue;
@@ -6565,12 +6721,14 @@ var SyncEngine = class extends EventEmitter {
   fetcher;
   sender;
   leaver;
+  items;
   constructor(api, store, layout, opts) {
     super();
     this.api = api;
     this.store = store;
     this.layout = layout;
     this.opts = opts;
+    this.items = new Items(store, layout, (id) => this.newFolders.has(id));
     this.fetcher = new Fetcher({
       due: () => this.serial(async () => this.due()),
       pathOf: (id) => this.pathOf(id),
@@ -6643,10 +6801,14 @@ var SyncEngine = class extends EventEmitter {
       this.checkpoint();
       this.foldersSeen.clear();
       this.hasLooked = false;
+      this.finishRenaming();
       if (this.store.mayBeGone.size)
         await this.lookForWhatLeft();
       try {
         return await fn();
+      } catch (e) {
+        this.blameDisk(e, this.layout.root);
+        throw e;
       } finally {
         await this.recordFolders();
       }
@@ -6654,6 +6816,20 @@ var SyncEngine = class extends EventEmitter {
     const run3 = this.queue.then(job, job);
     this.queue = run3.catch(() => void 0);
     return run3;
+  }
+  finishRenaming(dir) {
+    try {
+      this.layout.goBack(dir);
+    } catch (e) {
+      this.blameDisk(e, dir ?? this.layout.root);
+    }
+  }
+  namesIn(folder, list3) {
+    const names = list3(folder);
+    if (!names.some(isBetweenNames))
+      return names;
+    this.finishRenaming(folder);
+    return list3(folder);
   }
   sending(fn) {
     return this.serial(async () => {
@@ -6709,7 +6885,7 @@ var SyncEngine = class extends EventEmitter {
   }
   chainOf(n) {
     let path = this.layout.root;
-    return this.store.chain(n.id).map((a) => [a, path = join5(path, sanitize(a.name))]);
+    return this.store.chain(n.id).map((a) => [a, path = join6(path, sanitize(a.name))]);
   }
   isAt(n, path) {
     if (!this.layout.has(path, n.kind))
@@ -6717,14 +6893,18 @@ var SyncEngine = class extends EventEmitter {
     const ino = this.layout.inode(path);
     if (ino && ino === n.ino)
       return true;
-    if (n.kind === "folder" && n.isLocal && n.ownDisk !== this.layout.ownDisk(path))
+    if (n.kind === "folder" && n.isLocal && n.ownDisk !== this.layout.ownDisk(path) && !isBroken(path))
       return false;
     if (!ino)
-      return true;
+      return this.items.isHere(n) ? this.items.has(n, path) : !this.sittingAt(n.parentId, path, n.id);
     if (n.kind === "folder") {
       return !this.foldersByInode(ino).some((o) => o.id !== n.id) && (n.parentId !== null || !n.ino);
     }
-    return !this.store.byInode(ino).some((o) => o.id !== n.id && (!n.isLocal || this.pathOf(o.id) === this.pathOf(n.id)));
+    return !this.store.byInode(ino).some((o) => o.id !== n.id && (!n.isLocal || this.shareAPlace(o.id, n.id)));
+  }
+  shareAPlace(a, b) {
+    const [x, y] = [this.pathOf(a), this.pathOf(b)];
+    return x === y || this.layout.takesForOne(x, y);
   }
   isGoneHere(n) {
     return this.chainOf(n).some(([a, path]) => a.isLocal && !this.isAt(a, path));
@@ -7065,7 +7245,10 @@ var SyncEngine = class extends EventEmitter {
     }
     const rootId = dto.parentId ? this.store.node(dto.parentId).rootId : dto.id;
     const previous = this.store.node(dto.id);
-    const couldFollow = !previous || await this.followOnDisk(previous, dto.parentId, dto.name);
+    const name = previous ? await this.followOnDisk(previous, dto.parentId, dto.name) : dto.name;
+    const couldFollow = name !== null;
+    if (couldFollow)
+      dto = { ...dto, name };
     this.store.applyRemote(dto, rootId);
     if (previous && previous.rootId !== rootId)
       this.store.setRoot(dto.id, rootId);
@@ -7103,19 +7286,23 @@ var SyncEngine = class extends EventEmitter {
   }
   renamedElsewhere = /* @__PURE__ */ new Set();
   async followOnDisk(node, parentId, name) {
-    const onRecord = this.layout.pathFor([...parentId ? this.store.path(parentId) : [], name]);
-    const folder = this.folderNow(parentId, true);
-    const to = folder ? join5(folder, sanitize(name)) : onRecord;
+    const isElsewhere = () => this.layout.pathFor([...parentId ? this.store.path(parentId) : [], name]) !== this.pathOf(node.id);
+    if (parentId && !this.store.node(parentId).isLocal && isElsewhere() && this.whereIs(node))
+      await this.makeFolder(parentId);
+    const folder = this.folderNow(parentId, true) ?? this.layout.pathFor(parentId ? this.store.path(parentId) : []);
+    let to = join6(folder, sanitize(name));
     let at = this.whereIs(node);
     let isDone = true;
-    if (at && onRecord !== this.pathOf(node.id)) {
-      if (parentId && !this.store.node(parentId).isLocal)
-        await this.makeFolder(parentId);
+    const giveWay = async () => {
+      name = (await this.makeWay(parentId, to, node.id, name)).name;
+      to = join6(folder, sanitize(name));
+    };
+    if (at && isElsewhere()) {
       node = await this.noteEdit(node, at);
       try {
         for (at = this.whereIs(node); at && at !== to; at = this.whereIs(node)) {
-          if (this.layout.exists(to) && !this.layout.isSame(at, to))
-            await this.makeWay(parentId, to, node.id);
+          if (this.layout.exists(to) && !this.layout.takesForOne(at, to) || this.items.otherAt(parentId, to, node.id))
+            await giveWay();
           else if (this.layout.move(at, to))
             break;
           else if (this.layout.exists(at) && !this.layout.exists(to))
@@ -7127,7 +7314,9 @@ var SyncEngine = class extends EventEmitter {
       }
       await this.layout.flush();
     }
-    if (!at && node.isLocal && onRecord !== this.pathOf(node.id) && this.isAnotherFile(node, to)) {
+    if (!at && node.isLocal && isElsewhere() && this.items.otherAt(parentId, to, node.id))
+      await giveWay();
+    if (!at && node.isLocal && isElsewhere() && this.isAnotherFile(node, to)) {
       this.layout.changedAt(this.pathOf(node.id));
       await this.layout.flush();
       this.store.setNotHere(node.id);
@@ -7138,7 +7327,7 @@ var SyncEngine = class extends EventEmitter {
       if (gone && !isGoneToo)
         this.setNotHere(this.store.subtree(node.id));
     }
-    return isDone;
+    return isDone ? name : null;
   }
   async noteEdit(node, path) {
     if (!this.isDirtyOnDisk(node, path))
@@ -7153,8 +7342,9 @@ var SyncEngine = class extends EventEmitter {
   }
   whereIs(node) {
     const folder = this.folderNow(node.parentId);
-    const path = folder ? join5(folder, sanitize(node.name)) : this.pathOf(node.id);
-    if (folder && this.isAt(node, path) && (this.layout.inode(path) === node.ino || !this.sittingAt(node.parentId, path, node.id)))
+    const path = folder ? join6(folder, sanitize(node.name)) : this.pathOf(node.id);
+    const ino = this.layout.inode(path);
+    if (folder && this.isAt(node, path) && (ino && ino === node.ino || !this.sittingAt(node.parentId, path, node.id)))
       return path;
     return node.isLocal && node.ino ? this.nowCalled(dirname5(path), node.ino) : null;
   }
@@ -7163,14 +7353,14 @@ var SyncEngine = class extends EventEmitter {
       return this.layout.root;
     const node = this.store.node(id);
     const dir = this.folderNow(node.parentId, orToBe);
-    const path = dir && join5(dir, sanitize(node.name));
+    const path = dir && join6(dir, sanitize(node.name));
     if (path && (orToBe && !node.isLocal || this.isAt(node, path)))
       return path;
     return node.isLocal && node.ino ? this.movedTo(node.ino, dir) : null;
   }
   nowCalled(dir, ino) {
-    const name = safeList(dir).find((n) => this.layout.inode(join5(dir, n)) === ino);
-    return name ? join5(dir, name) : null;
+    const name = safeList(dir).find((n) => this.layout.inode(join6(dir, n)) === ino);
+    return name ? join6(dir, name) : null;
   }
   foldersSeen = /* @__PURE__ */ new Map();
   hasLooked = false;
@@ -7196,7 +7386,7 @@ var SyncEngine = class extends EventEmitter {
   }
   foldersHere(dir = this.layout.root, found2 = /* @__PURE__ */ new Map()) {
     for (const name of safeList(dir, true)) {
-      const path = join5(dir, name);
+      const path = join6(dir, name);
       const ino = this.layout.inode(path);
       if (ino)
         found2.set(ino, path);
@@ -7204,32 +7394,39 @@ var SyncEngine = class extends EventEmitter {
     }
     return found2;
   }
-  async makeWay(parentId, path, id) {
-    const other = this.sittingAt(parentId, path, id);
-    const taken = this.namesIn(parentId, dirname5(path));
-    let name = uniqueName(basename3(path), taken);
+  async makeWay(parentId, path, id, name = this.store.node(id).name) {
+    const sitting = this.sittingAt(parentId, path, id);
+    const other = sitting ?? this.items.otherAt(parentId, path, id);
     const there = other && await this.onServer(other.id);
     if (other && there?.name === other.name && there.parentId === other.parentId) {
-      for (const c of await this.api.listNodes(parentId))
-        taken.add(sanitize(c.name));
-      name = uniqueName(basename3(path), taken);
-      await this.sendName(other.id, name).catch((e) => {
-        if (!isApiError(e) || !e.isGone)
-          throw e;
-      });
+      const theirs = await this.api.listNodes(parentId);
+      const free = this.items.freeName(parentId, dirname5(path), name, theirs.filter((c) => c.id !== id).map((c) => c.name), id);
+      if (free !== name && theirs.find((c) => c.id === id)?.name === name) {
+        await this.sendName(id, free).catch((e) => {
+          if (!isApiError(e) || !e.isGone)
+            throw e;
+        });
+      }
+      return { aside: path, name: free };
     }
-    const aside = join5(dirname5(path), name);
-    if (other)
-      await this.noteEdit(other, path);
+    const aside = this.items.freePath(parentId, dirname5(path), sitting?.name ?? this.layout.otherName(path) ?? basename5(path));
+    if (sitting)
+      await this.noteEdit(sitting, path);
     if (this.layout.move(path, aside)) {
       await this.layout.flush();
-      if (other)
-        this.store.renameLocal(other.id, name);
+      if (sitting)
+        this.store.renameLocal(sitting.id, basename5(aside));
     }
-    return aside;
+    if (other && !sitting)
+      this.store.renameLocal(other.id, this.items.freeName(parentId, dirname5(path), other.name));
+    return { aside, name };
   }
-  namesIn(parentId, dir) {
-    return /* @__PURE__ */ new Set([...safeList(dir), ...this.store.diskNames(parentId)]);
+  async makeWayFor(id, path) {
+    const { parentId, name: was } = this.store.node(id);
+    const { aside, name } = await this.makeWay(parentId, path, id);
+    if (name !== was)
+      this.store.renameLocal(id, name);
+    return aside;
   }
   async onServer(id) {
     try {
@@ -7246,12 +7443,13 @@ var SyncEngine = class extends EventEmitter {
       return false;
     return this.sittingAt(node.parentId, path, node.id) !== null || [...this.store.byInode(ino), ...this.foldersByInode(ino)].some((o) => o.id !== node.id);
   }
+  isOnlyAnothers(node, path = this.pathOf(node.id)) {
+    return !this.items.isHere(node) && this.layout.exists(path) && this.isOthers(node, path);
+  }
   sittingAt(parentId, path, id) {
-    const names = safeList(dirname5(path));
-    const name = names.includes(basename3(path)) ? basename3(path) : names.find((n) => this.layout.isSame(join5(dirname5(path), n), path));
-    if (!name)
+    if (!this.layout.exists(path))
       return null;
-    return this.store.named(parentId, name).find((c) => c.id !== id && (c.isLocal || this.newFolders.has(c.id)) && this.isAt(c, path)) ?? null;
+    return this.items.named(parentId, path).find((c) => c.id !== id && this.items.isHere(c) && this.isAt(c, join6(dirname5(path), sanitize(c.name)))) ?? null;
   }
   newFolders = /* @__PURE__ */ new Map();
   newInodes = /* @__PURE__ */ new Map();
@@ -7266,7 +7464,7 @@ var SyncEngine = class extends EventEmitter {
   isNowFile(id, stamp2, as) {
     this.store.transaction(() => {
       for (const o of this.store.byInode(stamp2?.ino ?? 0)) {
-        if (o.id !== id && (this.pathOf(o.id) === this.pathOf(id) || !this.isThere(o)))
+        if (o.id !== id && (this.shareAPlace(o.id, id) || !this.isThere(o)))
           this.store.forgetInode(o.id);
       }
       this.store.setLocal(id, { ...as, isLocal: true, stamp: stamp2 });
@@ -7280,23 +7478,35 @@ var SyncEngine = class extends EventEmitter {
   }
   async makeFolder(id) {
     const node = this.store.node(id);
-    const path = this.folderNow(id, true);
+    if (node.parentId && !node.isLocal && !this.store.node(node.parentId).isLocal)
+      await this.makeFolder(node.parentId);
+    let path = this.folderNow(id, true);
     if (!path)
       return;
     if (node.isLocal)
       return this.sawFolder(node, path);
-    if (node.parentId && !this.store.node(node.parentId).isLocal)
-      await this.makeFolder(node.parentId);
     if (this.layout.isLink(path) && !this.layout.isFolder(path))
       return;
-    while (this.layout.exists(path) && (!this.layout.isFolder(path) || this.isOthers(node, path)))
-      await this.makeWay(node.parentId, path, id);
+    while (this.layout.exists(path) && (!this.layout.isFolder(path) || this.isOthers(node, path)) || this.items.otherAt(node.parentId, path, id)) {
+      await this.makeWayFor(id, path);
+      path = join6(dirname5(path), sanitize(this.store.node(id).name));
+    }
     const isOurs2 = !this.layout.exists(path);
     try {
-      if (this.layout.mkdir(path))
-        this.sawFolder(node, path, isOurs2);
+      if (!this.layout.mkdir(path))
+        return;
+      if (!isOurs2)
+        this.writeName(node, path);
+      this.sawFolder(node, path, isOurs2);
     } catch (e) {
       this.onlyThis(id, `Couldn't make the folder \u201C${node.name}\u201D`, e);
+    }
+  }
+  writeName(node, path) {
+    try {
+      this.layout.writeAs(path);
+    } catch (e) {
+      this.onlyThis(node.id, `\u201C${basename5(path)}\u201D is written in other letters here, and that can't be changed`, e);
     }
   }
   sawFolder(node, path, isOurs2 = this.newFolders.get(node.id)?.isOurs ?? false) {
@@ -7358,17 +7568,19 @@ var SyncEngine = class extends EventEmitter {
     if (!this.isGreeted)
       return [];
     const files = this.store.notHere().filter((n) => this.isDue(n));
-    const folders = new Map([...new Set(files.map((n) => n.parentId))].map((id) => [id, this.takesFiles(id)]));
+    const folders = new Map([...new Set(files.map((n) => n.parentId))].map((id) => [id, this.pathOf(id)]));
+    for (const [id, dir] of folders)
+      if (!this.takesFiles(id, dir))
+        folders.delete(id);
     if (this.first.size) {
       const ids = new Set(files.map((n) => n.id));
       for (const id of this.first)
         if (!ids.has(id))
           this.first.delete(id);
     }
-    return files.filter((n) => folders.get(n.parentId)).map((n) => ({ id: n.id, name: n.name, sizeBytes: n.sizeBytes, versionId: n.remoteVersionId, isFirst: this.first.has(n.id) }));
+    return files.filter((n) => folders.has(n.parentId)).map((n) => ({ id: n.id, name: n.name, path: `${folders.get(n.parentId)}/${n.name}`, sizeBytes: n.sizeBytes, versionId: n.remoteVersionId, isFirst: this.first.has(n.id) }));
   }
-  takesFiles(id) {
-    const dir = this.pathOf(id);
+  takesFiles(id, dir) {
     if (!this.layout.isFolder(dir))
       return false;
     if (this.layout.canWriteIn(dir))
@@ -7419,6 +7631,7 @@ var SyncEngine = class extends EventEmitter {
           throw err;
       });
     }
+    this.blameDisk(e, this.pathOf(f.id));
     this.report(f.id, `Couldn't download \u201C${f.name}\u201D: ${e instanceof Error ? e.message : String(e)}. It will be tried again.`);
   }
   reported = /* @__PURE__ */ new Set();
@@ -7427,6 +7640,42 @@ var SyncEngine = class extends EventEmitter {
       return;
     this.reported.add(item);
     this.note({ type: "error", message });
+  }
+  blameDisk(e, path) {
+    const { code, path: at = path } = e ?? {};
+    if (code === "EIO")
+      this.hasErrors(at);
+  }
+  hasErrors(path) {
+    const disk = this.layout.diskName(path);
+    if (this.reported.has(`disk ${disk}`) || !isPluggedIn(path))
+      return;
+    this.reported.add(`disk ${disk}`);
+    this.note({ type: "breaking", path, disk });
+  }
+  async hides(folder) {
+    const isSo = await hidesFiles(folder);
+    if (isSo)
+      this.hasErrors(folder);
+    return isSo;
+  }
+  lists = /* @__PURE__ */ new Map();
+  hiding = /* @__PURE__ */ new Map();
+  async mayBeThere(path) {
+    if (this.layout.exists(path))
+      return false;
+    const folder = dirname5(path);
+    if (!this.lists.has(folder)) {
+      const names = this.namesIn(folder, safeList);
+      this.lists.set(folder, { names: new Set(names), isUnsure: names.some((n) => isBetweenNames(n) || n.endsWith(".") && !this.layout.exists(join6(folder, n))) });
+    }
+    const list3 = this.lists.get(folder);
+    if (list3.isUnsure || list3.names.has(basename5(path)))
+      return true;
+    const { dev } = statSync3(folder);
+    if (!this.hiding.has(dev))
+      this.hiding.set(dev, await this.hides(folder));
+    return this.hiding.get(dev);
   }
   onlyThis(id, message, e) {
     this.checkpoint();
@@ -7451,16 +7700,19 @@ var SyncEngine = class extends EventEmitter {
     return n.isDirty || this.layout.changed(n.local, now);
   }
   async place(node, temp, versionId) {
-    const dest = this.pathOf(node.id);
-    let mine = null;
-    let same = false;
     if (!this.store.node(node.parentId).isLocal)
       await this.makeFolder(node.parentId);
-    while (!same && !mine && this.layout.exists(dest)) {
+    let dest = this.pathOf(node.id);
+    let mine = null;
+    let same = false;
+    const belongsToAnother = () => this.items.otherAt(node.parentId, dest, node.id) !== null;
+    while (!same && !mine && (this.layout.exists(dest) || belongsToAnother())) {
       const there = this.layout.stamp(dest);
-      if (!there || this.isOthers(node, dest))
-        await this.makeWay(node.parentId, dest, node.id);
-      else if (node.isLocal)
+      if (!there || this.isOthers(node, dest) || belongsToAnother()) {
+        await this.makeWayFor(node.id, dest);
+        node = this.store.node(node.id);
+        dest = this.pathOf(node.id);
+      } else if (node.isLocal)
         break;
       else if (await this.layout.sameBytes(temp, dest))
         same = !this.layout.changed(there, this.layout.stamp(dest));
@@ -7469,6 +7721,8 @@ var SyncEngine = class extends EventEmitter {
     }
     if (!same && !this.layout.place(temp, dest, node.local))
       return false;
+    if (same)
+      this.writeName(node, dest);
     const stamp2 = this.layout.stamp(dest);
     await this.layout.flush(dest);
     this.isNowFile(node.id, stamp2, { versionId, isDirty: false });
@@ -7490,9 +7744,7 @@ var SyncEngine = class extends EventEmitter {
     return this.layout.move(path, copy) ? copy : null;
   }
   copyBeside(node, path) {
-    const dir = dirname5(path);
-    const name = sanitize(conflictCopyName(node.name, this.opts.deviceName, this.now()));
-    return join5(dir, uniqueName(name, this.namesIn(node.parentId, dir)));
+    return this.items.freePath(node.parentId, dirname5(path), conflictCopyName(node.name, this.opts.deviceName, this.now()));
   }
   async readyToLeave() {
     if (!this.isGreeted)
@@ -7509,7 +7761,7 @@ var SyncEngine = class extends EventEmitter {
       const now = n.kind === "file" && this.isThere(n) && this.layout.stamp(this.pathOf(n.id));
       if (!now)
         continue;
-      if (!this.layout.isSameTime(now.mtimeMs, n.leaves))
+      if (!this.layout.hasDate(now, n.leaves))
         this.store.pin(n.id, "keepDownloaded");
       else if (n.localVersionId && !this.isDirtyOnDisk(n))
         ready.push(n);
@@ -7562,6 +7814,8 @@ var SyncEngine = class extends EventEmitter {
       return;
     if (this.store.neededFolders().has(node.id))
       return;
+    if (await this.hides(this.pathOf(node.id)))
+      return;
     this.opts.beforeLeaving?.();
     if (!this.layout.removeDirIfEmpty(this.pathOf(node.id)))
       return;
@@ -7585,7 +7839,7 @@ var SyncEngine = class extends EventEmitter {
       if (n && !this.isThere(n))
         continue;
       const now = n?.kind === "file" && !n.isDirty && n.localVersionId && this.layout.stamp(this.pathOf(id));
-      if (now && !(now.ino && now.ino === n.ino) && !this.layout.isSameTime(now.mtimeMs, mark)) {
+      if (now && !(now.ino && now.ino === n.ino) && !this.layout.hasDate(now, mark)) {
         this.store.setNotHere(id);
         this.toCompare(this.store.node(id));
       }
@@ -7622,7 +7876,7 @@ var SyncEngine = class extends EventEmitter {
     const goes = /* @__PURE__ */ new Map();
     for (const n of this.store.subtree(id)) {
       const dir = n.id === id ? this.folderNow(n.parentId) : places.get(n.parentId);
-      const path = dir && join5(dir, sanitize(n.name));
+      const path = dir && join6(dir, sanitize(n.name));
       if (!path || !this.isAt(n, path))
         continue;
       places.set(n.id, path);
@@ -7656,7 +7910,7 @@ var SyncEngine = class extends EventEmitter {
           return this.note({ type: "removed", path });
         if (here || !n.isLocal)
           return;
-        const beside = join5(dirname5(path), uniqueName(sanitize(preservedName(n.name, this.now())), this.namesIn(n.parentId, dirname5(path))));
+        const beside = this.items.freePath(n.parentId, dirname5(path), preservedName(n.name, this.now()));
         if (this.layout.move(path, beside))
           this.note({ type: "preserved", path: beside, was: n.name });
       } catch (e) {
@@ -7679,7 +7933,7 @@ var SyncEngine = class extends EventEmitter {
   get uploading() {
     return this.sender.underWay.flatMap(({ id, doneBytes, totalBytes }) => {
       const path = this.pathOf(id);
-      return this.store.node(id) ? [{ path, name: basename3(path), sentBytes: doneBytes, totalBytes }] : [];
+      return this.store.node(id) ? [{ path, name: basename5(path), sentBytes: doneBytes, totalBytes }] : [];
     });
   }
   get toSend() {
@@ -7702,8 +7956,8 @@ var SyncEngine = class extends EventEmitter {
     const path = this.placeOf(f);
     const node = f.id ? this.store.node(f.id) : null;
     const comps = relative3(this.layout.root, path).split(sep4);
-    const parent = f.id ? this.store.node(node?.parentId ?? "") : this.store.findByPath(comps.slice(0, -1));
-    if (!parent || !this.isThere(node ?? parent) || !f.id && this.store.findByPath(comps)) {
+    const parent = f.id ? this.store.node(node?.parentId ?? "") : this.items.atPath(comps.slice(0, -1));
+    if (!parent || !this.isThere(node ?? parent) || !f.id && this.items.at(parent.id, path)) {
       if (!f.id)
         await this.handleLocalNow(path).finally(() => this.settleSoon());
       return null;
@@ -7718,7 +7972,7 @@ var SyncEngine = class extends EventEmitter {
       const half = node && await this.unfinished(node, stamp2);
       if (half && !node.isLocal)
         this.staysHere(node.id, path);
-      const upload = half ?? await this.begin(parent, node?.name ?? basename3(path), path, node, stamp2);
+      const upload = half ?? await this.begin(parent, node?.name ?? basename5(path), path, node, stamp2);
       return { id: upload.nodeId, stamp: stamp2, upload, isComplete: half?.isComplete ?? false };
     } catch (e) {
       await this.refused(node?.id ?? null, parent.id, path, stamp2, e);
@@ -7809,7 +8063,8 @@ var SyncEngine = class extends EventEmitter {
     await this.stale(id, path, stamp2, e);
   }
   sendFailed(path, e) {
-    this.report(path, `Couldn't send \u201C${basename3(path)}\u201D: ${e instanceof Error ? e.message : String(e)}. It will be tried again.`);
+    this.blameDisk(e, path);
+    this.report(path, `Couldn't send \u201C${basename5(path)}\u201D: ${e instanceof Error ? e.message : String(e)}. It will be tried again.`);
   }
   async sendNow(f, what) {
     const written = this.layout.stamp(f.path);
@@ -7911,7 +8166,7 @@ var SyncEngine = class extends EventEmitter {
       await this.layout.flush();
       this.note({ type: "conflict", path, copy });
       if (uploadedVersionId && !this.layout.changed(stamp2, this.layout.stamp(copy))) {
-        const dto = await this.api.detach(uploadedVersionId, basename3(copy));
+        const dto = await this.api.detach(uploadedVersionId, basename5(copy));
         this.sent({ nodeId: dto.id }, original.rootId);
         this.store.transaction(() => {
           this.store.applyRemote(dto, original.rootId);
@@ -7927,8 +8182,8 @@ var SyncEngine = class extends EventEmitter {
     let parent = null;
     let path = this.layout.root;
     for (const comp of components) {
-      path = join5(path, comp);
-      let next = this.store.inFolder(parent?.id ?? null, comp);
+      path = join6(path, comp);
+      let next = this.items.at(parent?.id ?? null, path);
       if (next && next.kind !== "folder")
         throw new Error(`${comp} is a file on the server`);
       const moved = !next && this.layout.isFolder(path) ? this.movedFolder(path) : null;
@@ -8028,11 +8283,11 @@ var SyncEngine = class extends EventEmitter {
         if (name.startsWith("."))
           continue;
         try {
-          const st = lstatSync3(join5(dir, name));
+          const st = lstatSync4(join6(dir, name));
           if (st.isDirectory())
-            dirs.push(join5(dir, name));
+            dirs.push(join6(dir, name));
           else if (st.isFile()) {
-            const node = this.movedFile(join5(dir, name));
+            const node = this.movedFile(join6(dir, name));
             if (node)
               return { node, depth };
           }
@@ -8070,11 +8325,14 @@ var SyncEngine = class extends EventEmitter {
       return false;
     const was = this.store.path(node.id).join("/");
     const moves = parent !== null && parent.id !== node.parentId;
-    const renames = sanitize(node.name) !== name;
+    const recorded = sanitize(node.name);
+    const path = this.layout.pathFor(comps);
+    const isHowItIsWritten = writesSo(recorded, name) && this.layout.takesForOne(join6(dirname5(path), recorded), path);
+    const renames = recorded !== name && !isHowItIsWritten;
     if (!moves && !renames)
       return true;
     this.elsewhere.add(node.id);
-    await this.layout.flush(this.layout.pathFor(comps));
+    await this.layout.flush(path);
     let sent;
     let otherName = false;
     try {
@@ -8102,7 +8360,7 @@ var SyncEngine = class extends EventEmitter {
       if (moves) {
         this.store.reparentLocal(node.id, parent.id, parent.rootId);
         const now = this.store.node(node.id);
-        if (stays && !now.isKept && !this.goesToo(now, this.layout.pathFor(comps)))
+        if (stays && !now.isKept && !this.goesToo(now, path))
           this.store.pin(node.id, "keepDownloaded");
       }
       if (renames)
@@ -8121,13 +8379,13 @@ var SyncEngine = class extends EventEmitter {
     return true;
   }
   async putOnServer(id, parentId, name) {
-    const namesIn = async (folder) => new Set((await this.api.listNodes(folder)).filter((c) => c.id !== id).map((c) => c.name));
+    const namesIn2 = async (folder) => new Set((await this.api.listNodes(folder)).filter((c) => c.id !== id).map((c) => c.name));
     const now = await this.api.getNode(id);
-    const there = await namesIn(parentId);
+    const there = await namesIn2(parentId);
     const free = uniqueName(name, there);
     if (parentId && now.parentId !== parentId) {
       if (there.has(now.name))
-        now.name = uniqueName(free, /* @__PURE__ */ new Set([...there, ...await namesIn(now.parentId)]));
+        now.name = uniqueName(free, /* @__PURE__ */ new Set([...there, ...await namesIn2(now.parentId)]));
       await this.sendName(id, now.name);
       await this.sendMove(id, parentId);
     }
@@ -8154,6 +8412,8 @@ var SyncEngine = class extends EventEmitter {
     for (const id of byDepth)
       if (this.layout.exists(this.pathOf(id)))
         taken.set(this.layout.inode(this.pathOf(id)), this.pathOf(id));
+    this.lists.clear();
+    this.hiding.clear();
     const order = (id) => {
       const node = this.store.node(id);
       return node?.ino && taken.has(node.ino) ? 2 : node && this.layout.exists(this.pathOf(id)) ? 0 : 1;
@@ -8171,10 +8431,10 @@ var SyncEngine = class extends EventEmitter {
     await this.makeNewFolders();
   }
   async settleOne(id, taken, isUpToDate) {
-    const node = this.store.node(id);
+    let node = this.store.node(id);
     if (!node)
       return;
-    const path = this.pathOf(id);
+    let path = this.pathOf(id);
     const wasRenamed = this.renamedElsewhere.delete(id);
     if (this.isThere(node) || this.isElsewhere(node))
       return;
@@ -8192,10 +8452,19 @@ var SyncEngine = class extends EventEmitter {
         await this.handleEach([path]);
       return;
     }
+    const { parentId } = node;
+    const isItself = () => (parentId === null || this.isThere(this.store.node(parentId))) && this.store.chain(id).every((n) => n.isLocal);
+    if (isItself() && await this.mayBeThere(path)) {
+      if (wasRenamed)
+        this.renamedElsewhere.add(id);
+      return;
+    }
     const wasOnOtherDisk = node.ownDisk !== null;
     const isOnOtherDisk = node.kind === "folder" && node.isLocal && this.layout.ownDisk(path) !== null;
-    if (node.parentId === null || wasOnOtherDisk || isOnOtherDisk) {
-      const aside = this.layout.exists(path) && this.isOthers(node, path) ? await this.makeWay(node.parentId, path, id) : null;
+    if (parentId === null || wasOnOtherDisk || isOnOtherDisk) {
+      const there = this.layout.exists(path) && this.isOthers(node, path) ? await this.makeWayFor(id, path) : path;
+      node = this.store.node(id);
+      path = this.pathOf(id);
       await this.bringBack(node);
       if (!this.belongsHere(node)) {
       } else if (isOnOtherDisk)
@@ -8206,15 +8475,15 @@ var SyncEngine = class extends EventEmitter {
         const what = `The location \u201C${node.name}\u201D was removed from the folder and has been put back. To delete a location, use ${WINDOW}`;
         this.note({ type: "outside", what, back: { path, why: "location" } });
       }
-      await this.handleEach([aside ?? path]);
+      await this.handleEach([there]);
       return;
     }
-    const isFolderHere = this.isThere(this.store.node(node.parentId)) && this.store.chain(id).every((n) => n.isLocal);
-    if (isFolderHere)
+    const isMissing = isItself();
+    if (isMissing)
       this.checkpoint();
     if (this.isThere(node))
       return;
-    if (!isFolderHere || this.mayBeOnItsWay(node)) {
+    if (!isMissing || this.mayBeOnItsWay(node)) {
       if (wasRenamed)
         this.renamedElsewhere.add(id);
       return;
@@ -8373,17 +8642,17 @@ var SyncEngine = class extends EventEmitter {
       else
         inside2.set(n.parentId, [n]);
     }
-    const look2 = async (folder, dir, isThere) => {
+    const look3 = async (folder, dir, isThere) => {
       for (const n of inside2.get(folder) ?? []) {
         await this.breathe();
-        const path = join5(dir, sanitize(n.name));
+        const path = join6(dir, sanitize(n.name));
         const itIs = isThere && this.isAt(n, path);
         if (!itIs && (n.isLocal || !n.parentId && this.belongsHere(n, needed)))
           this.vanished.add(n.id);
-        await look2(n.id, path, itIs);
+        await look3(n.id, path, itIs);
       }
     };
-    await look2(null, this.layout.root, true);
+    await look3(null, this.layout.root, true);
   }
   breathed = 0;
   async breathe() {
@@ -8392,64 +8661,67 @@ var SyncEngine = class extends EventEmitter {
     await new Promise((r) => setImmediate(r));
     this.breathed = performance.now();
   }
-  somethingElseAt(comps) {
-    let node = null;
-    let path = this.layout.root;
-    for (const comp of comps) {
-      node = this.store.inFolder(node?.id ?? null, comp);
-      path = join5(path, comp);
-      if (!node || !this.isAt(node, path))
-        return node;
-    }
-    return null;
-  }
   async handleLocalNow(absPath) {
     const rel = relative3(this.layout.root, absPath);
     if (!rel || rel.startsWith("..") || isAbsolute3(rel))
       return;
-    const comps = rel.split(sep4);
-    if (isIgnored(comps))
+    const given = rel.split(sep4);
+    if (isIgnored(given))
       return;
     this.checkpoint();
+    const items = this.items.to(given);
+    const comps = this.items.onRecord(given, items);
+    absPath = join6(this.layout.root, ...comps);
+    const node = items[comps.length - 1] ?? null;
     let st;
     try {
-      st = lstatSync3(absPath);
+      st = lstatSync4(absPath);
     } catch (e) {
       if (!isGone(absPath))
         throw e;
-      const gone = this.store.findByPath(comps);
-      if (gone?.isLocal)
-        this.vanished.add(gone.id);
-      else if (!gone && rel.includes("\uFFFD"))
-        this.skip(absPath, NEVER.name);
+      const isFolderKnown = items.length >= comps.length - 1;
+      const gone = node ? [node] : isFolderKnown ? this.items.missingAs(items[comps.length - 2]?.id ?? null, absPath) : [];
+      for (const n of gone)
+        if (n.isLocal)
+          this.vanished.add(n.id);
+      const why = node ? null : this.whyNeverSynced(absPath);
+      if (why)
+        this.skip(absPath, why);
       return;
     }
-    const isFolder = st.isDirectory() || st.isSymbolicLink() && this.layout.isFolder(absPath) && (this.store.findByPath(comps) ?? this.movedFolder(absPath))?.kind === "folder";
+    const isFolder = st.isDirectory() || st.isSymbolicLink() && this.layout.isFolder(absPath) && (node ?? this.movedFolder(absPath))?.kind === "folder";
     if (st.isSymbolicLink() && !isFolder) {
+      if (isBroken(absPath))
+        statSync3(absPath);
       this.skip(absPath, NEVER.link);
       return;
     }
-    const known = this.somethingElseAt(comps);
+    const known = items.find((n, i) => !this.isAt(n, join6(this.layout.root, ...comps.slice(0, i + 1))));
     if (known?.isLocal) {
       this.vanished.add(known.id);
       return;
     }
     if (known)
-      return this.handleLocalNow(await this.makeWay(known.parentId, this.pathOf(known.id), known.id));
+      return this.handleLocalNow(await this.makeWayFor(known.id, this.pathOf(known.id)));
+    if (node?.isLocal && given[given.length - 1] !== comps[comps.length - 1]) {
+      const called = this.layout.otherName(absPath);
+      if (called && await this.adoptMove(node, [...comps.slice(0, -1), called]))
+        return this.handleLocalNow(this.pathOf(node.id));
+    }
     if (isFolder) {
-      if (!this.store.findByPath(comps))
-        await this.ensureFolder(comps);
-      const folder = this.store.findByPath(comps);
-      if (folder && !folder.isLocal && folder.leaves === null)
-        this.goesToo(folder, absPath);
-      if (folder)
-        this.sawFolder(folder, absPath);
-      await this.handleEach(safeList(absPath).map((name) => join5(absPath, name)));
+      const folder = node ?? await this.ensureFolder(comps);
+      const path = this.pathOf(folder.id);
+      if (!folder.isLocal) {
+        if (folder.leaves === null)
+          this.goesToo(folder, path);
+        this.writeName(folder, path);
+      }
+      this.sawFolder(folder, path);
+      await this.handleEach(this.listed(path));
       return;
     }
     if (!st.isFile())
       return;
-    const node = this.store.findByPath(comps);
     if (node) {
       if (node.isLocal && !this.isDirtyOnDisk(node))
         return;
@@ -8497,7 +8769,16 @@ var SyncEngine = class extends EventEmitter {
   async visitUntracked() {
     this.elsewhere.clear();
     this.sender.forgetTrouble();
-    await this.handleEach(safeList(this.layout.root).map((name) => join5(this.layout.root, name)));
+    await this.handleEach(this.listed(this.layout.root));
+  }
+  listed(folder) {
+    try {
+      return this.namesIn(folder, (dir) => readdirSync3(dir)).map((name) => join6(folder, name));
+    } catch (e) {
+      if (!isGone(folder))
+        this.sendFailed(folder, e);
+      return [];
+    }
   }
   async handleEach(paths2) {
     for (const path of paths2) {
@@ -8538,7 +8819,8 @@ var SyncEngine = class extends EventEmitter {
     const path = this.pathOf(n.id);
     let modifiedMs = null;
     try {
-      modifiedMs = statSync3(path).mtimeMs;
+      if (!this.isOnlyAnothers(n, path))
+        modifiedMs = statSync3(path).mtimeMs;
     } catch {
       modifiedMs = null;
     }
@@ -8670,23 +8952,26 @@ var SyncEngine = class extends EventEmitter {
     if (!comps)
       return { isInside: false };
     const isRoot = !comps.length;
-    const node = id ? this.store.node(id) : this.store.findByPath(comps);
-    const there = join5(this.layout.root, ...comps);
+    const known = this.items.to(comps);
+    const node = id ? this.store.node(id) : known[comps.length - 1] ?? null;
+    const there = join6(this.layout.root, ...this.items.onRecord(comps, known));
     const names = this.layout.isFolder(there) ? safeList(there).filter((name) => !isViewSetting(name) && !(isRoot && name === MARKER_DIR)) : null;
     if (node ? node.kind === "file" : !isRoot && !names)
       return null;
     let why = null;
-    for (let n = comps.length; !node && !why && n && !this.store.findByPath(comps.slice(0, n)); n--) {
-      why = this.whyNeverSynced(join5(this.layout.root, ...comps.slice(0, n)));
-    }
+    for (let n = comps.length; !node && !why && n > known.length; n--)
+      why = this.whyNeverSynced(join6(this.layout.root, ...comps.slice(0, n)));
+    const parentId = node?.id ?? null;
+    const recorded = new Set(node || isRoot ? this.store.diskNames(parentId) : names);
+    const called = new Map((names ?? []).filter((name) => !recorded.has(name)).map((name) => [this.items.at(parentId, join6(there, name))?.id ?? "", name]));
     return look(this.store, {
       sending: this.sender.underWay,
       newFiles: this.sender.files.flatMap((f) => f.id ? [] : [f.path]),
       coming: this.fetcher.underWay,
       noRoom: this.fetcher.left,
       waiting: this.waiting
-    }, { node, isRoot, path: asked, realPath: there, names }, {
-      sums: (parentId) => this.sumsOf(parentId),
+    }, { node, isRoot, path: asked, realPath: there, names, called }, {
+      sums: (parentId2) => this.sumsOf(parentId2),
       whyNever: (path2) => why ?? this.whyNeverSynced(path2),
       isFolder: (path2) => this.layout.isFolder(path2),
       mayHaveLeft: (n) => this.mayHaveLeft(n)
@@ -8711,7 +8996,7 @@ var SyncEngine = class extends EventEmitter {
     for (const n of items) {
       await this.breathe();
       const dir = paths2.get(n.parentId ?? "");
-      const path = dir ? join5(dir, sanitize(n.name)) : this.pathOf(n.id);
+      const path = dir ? join6(dir, sanitize(n.name)) : this.pathOf(n.id);
       paths2.set(n.id, path);
       if (n.isLocal)
         marks.push([n.id, n.kind === "folder" ? asked : (this.layout.stamp(path) ?? n.local)?.mtimeMs ?? 0]);
@@ -8720,16 +9005,17 @@ var SyncEngine = class extends EventEmitter {
   }
   async neverSynced(ids) {
     const found2 = [];
-    const look2 = async (folder, dir) => {
+    const look3 = async (folder, dir) => {
       const inside2 = new Map(this.store.children(folder.id).map((n) => [sanitize(n.name), n]));
       for (const name of safeList(dir)) {
         if (found2.length >= 100)
           return;
         await this.breathe();
-        const [path, node] = [join5(dir, name), inside2.get(name)];
+        const path = join6(dir, name);
+        const node = inside2.get(name) ?? this.items.at(folder.id, path);
         if (node?.isLocal) {
           if (node.kind === "folder" && node.leaves !== null)
-            await look2(node, path);
+            await look3(node, path);
           continue;
         }
         const reason = this.whyNeverSynced(path);
@@ -8740,7 +9026,7 @@ var SyncEngine = class extends EventEmitter {
     for (const id of ids) {
       const node = this.store.node(id);
       if (node.kind === "folder" && node.leaves !== null && this.isThere(node))
-        await look2(node, this.pathOf(id));
+        await look3(node, this.pathOf(id));
     }
     return found2;
   }
@@ -8749,26 +9035,29 @@ var SyncEngine = class extends EventEmitter {
     if (isIgnored(comps))
       return NEVER.temporary;
     try {
-      const st = lstatSync3(path);
+      const st = lstatSync4(path);
       if (st.isSymbolicLink())
         return NEVER.link;
       if (st.isFile())
         return comps.length === 1 ? NEVER.loose : null;
       return st.isDirectory() ? null : NEVER.special;
     } catch {
-      return path.includes("\uFFFD") && isGone(path) ? NEVER.name : null;
+      if (!isGone(path))
+        return null;
+      if (path.includes("\uFFFD"))
+        return NEVER.name;
+      return path.endsWith(".") && safeList(dirname5(path)).includes(basename5(path)) ? NEVER.dot : null;
     }
   }
   createFolder(parentId, rawName) {
     return this.sending(async () => {
       const name = rawName.trim();
-      if (!name || name.includes("/"))
+      if (!name || name.includes("/") || name === "." || name === "..")
         throw new Error("That name can't be used for a folder.");
       const parent = parentId ? this.store.node(parentId) : null;
       if (parentId && (!parent || parent.kind !== "folder"))
         throw new Error("That folder is gone.");
-      const taken = this.namesIn(parentId, parent ? this.pathOf(parent.id) : this.layout.root);
-      const dto = await this.sendFolder(parent, uniqueName(name, taken));
+      const dto = await this.sendFolder(parent, this.items.freeName(parentId, parent ? this.pathOf(parent.id) : this.layout.root, name));
       this.store.transaction(() => {
         this.store.applyRemote(dto, parent?.rootId ?? dto.id);
         if (!this.store.node(dto.id).isKept)
@@ -8787,18 +9076,21 @@ var SyncEngine = class extends EventEmitter {
       if (!name || name.includes("/") || name === "." || name === "..")
         throw new Error("That name can't be used.");
       if (name !== node.name) {
+        const there = node.isLocal || node.isKept ? this.sittingAt(node.parentId, join6(dirname5(this.pathOf(id)), sanitize(name)), id) : null;
+        if (there && there.name !== name)
+          throw new ApiError(409, `\u201C${there.name}\u201D is already here, and this disk can't tell the two names apart.`);
         const sent = await this.orQueue(() => this.sendName(id, name));
         if (sent)
           await this.upsert(await this.api.getNode(id));
         else {
           if (this.store.children(node.parentId).some((c) => c.id !== id && c.name === name))
             throw new ApiError(409, `\u201C${name}\u201D is already here.`);
-          await this.followOnDisk(node, node.parentId, name);
+          const itsName = await this.followOnDisk(node, node.parentId, name) ?? name;
           this.store.transaction(() => {
-            this.store.renameLocal(id, name);
-            this.store.addOp({ kind: "rename", nodeId: id, arg: name });
+            this.store.renameLocal(id, itsName);
+            this.store.addOp({ kind: "rename", nodeId: id, arg: itsName });
           });
-          this.note({ type: "queued", what: `Renamed to \u201C${name}\u201D here` });
+          this.note({ type: "queued", what: `Renamed to \u201C${itsName}\u201D here` });
         }
       }
       return this.view(this.store.node(id));
@@ -8820,8 +9112,8 @@ var SyncEngine = class extends EventEmitter {
           await this.upsert(await this.api.getNode(id));
           continue;
         }
-        const name = uniqueName(node.name, new Set(this.store.children(newParentId).map((c) => c.name)));
-        await this.followOnDisk(node, newParentId, name);
+        const free = this.items.freeName(newParentId, this.folderNow(newParentId, true) ?? this.pathOf(newParentId), node.name);
+        const name = await this.followOnDisk(node, newParentId, free) ?? free;
         this.store.transaction(() => {
           if (name !== node.name) {
             this.store.renameLocal(id, name);
@@ -8838,7 +9130,7 @@ var SyncEngine = class extends EventEmitter {
   throwAway(paths2) {
     const asked = [...new Set(paths2)].map((path) => {
       const comps = this.namesTo(path);
-      const at = join5(this.layout.root, ...comps ?? []);
+      const at = join6(this.layout.root, ...comps ?? []);
       return { path, comps, at, saw: this.layout.stamp(at) };
     });
     return this.serial(async () => {
@@ -8847,6 +9139,7 @@ var SyncEngine = class extends EventEmitter {
       for (const { path, comps, at, saw } of asked) {
         await this.breathe();
         this.checkpoint();
+        const item = comps && this.items.atPath(comps);
         const reason = () => {
           if (!comps)
             return "notInside";
@@ -8854,7 +9147,7 @@ var SyncEngine = class extends EventEmitter {
             return "own";
           if (isGone(at))
             return "gone";
-          if (comps.length === 1 && this.store.findByPath(comps))
+          if (comps.length === 1 && item)
             return "location";
           return saw && this.layout.changed(saw, this.layout.stamp(at)) ? "changed" : null;
         };
@@ -8862,7 +9155,6 @@ var SyncEngine = class extends EventEmitter {
         const to = why ? null : await this.layout.throwAway(at, saw ? /* @__PURE__ */ new Map([[at, saw]]) : void 0);
         if (to) {
           trashed.push({ path, to });
-          const item = this.store.findByPath(comps);
           if (item?.isLocal)
             items.push(item);
           continue;
@@ -8883,13 +9175,14 @@ var SyncEngine = class extends EventEmitter {
     });
   }
   delete(ids, { isWhole = false, seen } = {}) {
-    const isAsSeen = (n) => n.remoteVersionId === seen[n.id] && (n.isLocal ? !this.isDirtyOnDisk(n) : !this.layout.exists(this.pathOf(n.id)));
+    const isSomethingThere = (n) => this.layout.exists(this.pathOf(n.id)) && !this.isOnlyAnothers(n);
+    const isAsSeen = (n) => n.remoteVersionId === seen[n.id] && (n.isLocal ? !this.isDirtyOnDisk(n) : !isSomethingThere(n));
     const saw = /* @__PURE__ */ new Map();
     const onItsWay = /* @__PURE__ */ new Set();
     const known = {};
     for (const n of ids.flatMap((id) => this.store.subtree(id))) {
       known[n.id] = n.remoteVersionId;
-      const stamp2 = this.layout.stamp(this.pathOf(n.id));
+      const stamp2 = this.isOnlyAnothers(n) ? null : this.layout.stamp(this.pathOf(n.id));
       if (stamp2)
         saw.set(n.id, stamp2);
       else if (!n.isLocal)
@@ -8897,10 +9190,10 @@ var SyncEngine = class extends EventEmitter {
     }
     return this.sending(async () => {
       const isUpToDate = await this.orQueue(() => this.pullNow());
-      const dir = this.opts.deletedDir && join5(this.opts.deletedDir, this.now().toISOString().replace(/[:.]/g, "-"));
+      const dir = this.opts.deletedDir && join6(this.opts.deletedDir, this.now().toISOString().replace(/[:.]/g, "-"));
       let keptAt = null;
       const keep = (n, path) => {
-        const to = dir && join5(dir, ...this.store.path(n.id).map(sanitize));
+        const to = dir && join6(dir, ...this.store.path(n.id).map(sanitize));
         if (!to || this.layout.exists(to))
           return;
         this.layout.copy(path, to);
@@ -8945,12 +9238,14 @@ var SyncEngine = class extends EventEmitter {
       if (!node)
         return true;
       const path = this.pathOf(id);
-      if (this.store.children(id).length || this.layout.exists(path) && !this.layout.isEmpty(path))
+      const isHere = this.layout.exists(path) && !this.isOnlyAnothers(node);
+      if (this.store.children(id).length || isHere && !this.layout.isEmpty(path))
         return false;
       const went = await this.deleteOnServer(node, isUpToDate);
       if (went && !went.includes(id))
         return false;
-      this.layout.removeDirIfEmpty(path);
+      if (isHere)
+        this.layout.removeDirIfEmpty(path);
       await this.layout.flush();
       this.forget(id);
       return true;
@@ -9037,11 +9332,11 @@ var SyncEngine = class extends EventEmitter {
   }
   nodeAtPath(path) {
     const comps = this.namesTo(path);
-    return comps?.length ? this.store.findByPath(comps) : null;
+    return comps && this.items.atPath(comps);
   }
   namesTo(path) {
     const p = resolve3(path);
-    return this.layout.inRoot(p) ?? this.layout.inRoot(join5(realPath(dirname5(p)), basename3(p)));
+    return this.layout.inRoot(p) ?? this.layout.inRoot(join6(realPath(dirname5(p)), basename5(p)));
   }
   async dropPaths(parentId, sources) {
     const ids = [];
@@ -9092,7 +9387,7 @@ var SyncEngine = class extends EventEmitter {
       const name = sanitize(src.split(/[\\/]/).filter(Boolean).pop() ?? "Untitled");
       let temp = null;
       try {
-        temp = this.layout.tempPath(join5(this.pathOf(parentId), name));
+        temp = this.layout.tempPath(join6(this.pathOf(parentId), name));
         const missing = await this.layout.bring(src, temp, () => this.checkpoint());
         if (await this.sending(() => this.putIn(folder(), name, temp)))
           added++;
@@ -9112,7 +9407,7 @@ var SyncEngine = class extends EventEmitter {
   }
   async putIn(folder, name, temp) {
     const dir = await this.folderFor(folder);
-    const dest = join5(dir, uniqueName(name, this.namesIn(folder.id, dir)));
+    const dest = this.items.freePath(folder.id, dir, name);
     if (!this.layout.place(temp, dest, null))
       throw new Error("That folder is gone.");
     try {
@@ -9132,12 +9427,12 @@ var SyncEngine = class extends EventEmitter {
     return this.pathOf(folder.id);
   }
   search(query, underId, limit = 500) {
-    const fold = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-    const want = fold(query.trim());
+    const fold2 = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    const want = fold2(query.trim());
     if (!want)
       return [];
     const pool = underId ? this.store.subtree(underId).filter((n) => n.id !== underId) : this.store.allNodes();
-    const hits = pool.filter((n) => fold(n.name).includes(want));
+    const hits = pool.filter((n) => fold2(n.name).includes(want));
     hits.sort((a, b) => a.kind === b.kind ? a.name.localeCompare(b.name, void 0, { numeric: true }) : a.kind === "folder" ? -1 : 1);
     return hits.slice(0, limit).map((n) => this.view(n));
   }
@@ -9208,7 +9503,8 @@ var SyncEngine = class extends EventEmitter {
     return n?.isLocal && n.localVersionId === versionId && this.isThere(n) && !this.isDirtyOnDisk(n) ? this.pathOf(id) : null;
   }
   seenAs(id) {
-    return this.store.node(id) ? this.layout.stamp(this.pathOf(id)) : null;
+    const n = this.store.node(id);
+    return n && !this.isOnlyAnothers(n) ? this.layout.stamp(this.pathOf(id)) : null;
   }
   writeText(id, text, seen) {
     return this.sending(async () => {
@@ -9234,7 +9530,7 @@ var SyncEngine = class extends EventEmitter {
           this.store.setNotHere(id);
         this.store.setDirty(id, true);
       }
-      await this.sendNow({ id: isAnother ? null : id, path, sizeBytes: written.size }, `Saved \u201C${basename3(path)}\u201D here`);
+      await this.sendNow({ id: isAnother ? null : id, path, sizeBytes: written.size }, `Saved \u201C${basename5(path)}\u201D here`);
       const has2 = [this.nodeAtPath(path), ...this.store.children(node.parentId)].find((n) => n && !this.layout.changed(written, this.layout.stamp(this.pathOf(n.id))));
       return { item: has2 ? this.view(has2) : null, seen: written };
     });
@@ -9250,8 +9546,8 @@ var SyncEngine = class extends EventEmitter {
       if (!/\.[A-Za-z0-9]+$/.test(name))
         name += ".md";
       const dir = await this.folderFor(parent);
-      name = uniqueName(name, this.namesIn(parentId, dir));
-      const path = join5(dir, sanitize(name));
+      name = this.items.freeName(parentId, dir, name);
+      const path = join6(dir, sanitize(name));
       writeFileSync3(path, "", { flag: "wx" });
       await this.sendNow({ id: null, path, sizeBytes: 0 }, `Made \u201C${name}\u201D here`);
       const made = this.nodeAtPath(path);
@@ -9284,6 +9580,7 @@ var STAYS = {
 };
 var NEVER = {
   name: "its name isn't in UTF-8 (from an old archive or an old disk?), so it can't sync until it is renamed",
+  dot: "Linux can't open a name that ends with a dot on this disk, so it can't sync until it is renamed on a Mac",
   link: "symbolic links are not synced",
   temporary: "programs use such a name for something of their own that doesn't last, so it isn't synced",
   special: "it is neither a file nor a folder",
@@ -9310,11 +9607,19 @@ function safeIsDir(path) {
 
 // src/layout.ts
 import { randomBytes } from "node:crypto";
-import { accessSync as accessSync3, constants as constants3, copyFileSync, lstatSync as lstatSync4, mkdirSync as mkdirSync6, readdirSync as readdirSync4, readlinkSync, renameSync as renameSync5, rmdirSync as rmdirSync2, rmSync as rmSync5, statSync as statSync4, unlinkSync as unlinkSync3 } from "node:fs";
+import { accessSync as accessSync3, closeSync as closeSync2, constants as constants3, copyFileSync, lstatSync as lstatSync5, mkdirSync as mkdirSync6, openSync as openSync3, readdirSync as readdirSync4, readlinkSync as readlinkSync2, renameSync as renameSync5, rmdirSync as rmdirSync2, rmSync as rmSync5, statSync as statSync4, unlinkSync as unlinkSync3 } from "node:fs";
 import { copyFile, mkdir, open as open3, readdir, realpath, stat, utimes } from "node:fs/promises";
-import { basename as basename4, dirname as dirname6, join as join6, relative as relative4, sep as sep5 } from "node:path";
-var INCOMING = join6(MARKER_DIR, "incoming");
+import { basename as basename6, dirname as dirname6, join as join7, relative as relative4, sep as sep5 } from "node:path";
+var INCOMING = join7(MARKER_DIR, "incoming");
 var BESIDE = ".aqsync-";
+var recordedIn = (store) => ({
+  get: () => JSON.parse(store.getMeta("renaming") ?? "[]"),
+  set: (all) => store.setMeta("renaming", all.length ? JSON.stringify(all) : null)
+});
+function inMemory() {
+  let all = [];
+  return { get: () => all, set: (now) => void (all = now) };
+}
 var Layout = class {
   root;
   temp;
@@ -9325,7 +9630,9 @@ var Layout = class {
     this.temp = temp;
     this.there = there;
     this.also = also;
+    this.halfway = also.halfway ?? inMemory();
   }
+  halfway;
   ensure() {
     mkdirSync6(this.root, { recursive: true });
     this.ensureTemp();
@@ -9334,7 +9641,7 @@ var Layout = class {
     mkdirSync6(this.temp, { recursive: true });
   }
   clearTemp() {
-    for (const dir of [this.temp, join6(this.root, INCOMING)])
+    for (const dir of [this.temp, join7(this.root, INCOMING)])
       rmSync5(dir, { recursive: true, force: true });
     this.ensureTemp();
   }
@@ -9367,6 +9674,13 @@ var Layout = class {
     return this.disk ??= { ...diskFacts(this.root), device: device(this.root), ownDisk: device(this.root) !== device(this.temp) };
   }
   others = /* @__PURE__ */ new Map();
+  factsOf(s, path) {
+    if (s.dev === this.facts.device)
+      return this.facts;
+    if (!this.others.has(s.dev))
+      this.others.set(s.dev, diskFacts(path));
+    return this.others.get(s.dev);
+  }
   forgetDisk() {
     this.disk = null;
     this.others.clear();
@@ -9389,30 +9703,30 @@ var Layout = class {
     this.assertThere();
   }
   changed(recorded, now) {
-    return stampChanged(recorded, now, this.facts.timeSlackMs);
+    return stampChanged(recorded, now);
   }
-  isSameTime(a, b) {
-    return Math.abs(a - b) <= this.facts.timeSlackMs;
+  hasDate(now, mtimeMs) {
+    return Math.abs(now.mtimeMs - mtimeMs) <= slackOf(now);
   }
   now() {
     return Date.now() + 1;
   }
   since(path) {
     try {
-      return lstatSync4(path).ctimeMs;
+      return lstatSync5(path).ctimeMs;
     } catch {
       return this.now();
     }
   }
   pathFor(names) {
-    return join6(this.root, ...names.map(sanitize));
+    return join7(this.root, ...names.map(sanitize));
   }
   inRoot(path) {
     const names = [];
     for (let dir = path; !this.isRoot(dir); dir = dirname6(dir)) {
       if (dir === dirname6(dir))
         return null;
-      names.unshift(basename4(dir));
+      names.unshift(basename6(dir));
     }
     return names;
   }
@@ -9430,19 +9744,19 @@ var Layout = class {
     const name = randomBytes(8).toString("hex");
     const top = this.top(dest);
     if (top !== this.root)
-      return join6(this.swept(top), `${BESIDE}${name}.part`);
+      return join7(this.swept(top), `${BESIDE}${name}.part`);
     if (!this.facts.ownDisk)
-      return join6(this.temp, name);
+      return join7(this.temp, name);
     this.assertThere();
-    const dir = join6(this.root, INCOMING);
+    const dir = join7(this.root, INCOMING);
     mkdirSync6(dir, { recursive: true });
-    return join6(dir, name);
+    return join7(dir, name);
   }
   swept(top) {
     if (!this.used.has(top)) {
       for (const name of readdirSync4(top))
         if (name.startsWith(BESIDE) && name.endsWith(".part"))
-          this.discard(join6(top, name));
+          this.discard(join7(top, name));
     }
     this.used.add(top);
     return top;
@@ -9457,11 +9771,12 @@ var Layout = class {
     }
   }
   stampFrom(s, path) {
-    return { mtimeMs: s.mtimeMs, size: s.size, ino: this.number(s, path) };
+    const { timeSlackMs } = this.factsOf(s, path);
+    return { mtimeMs: s.mtimeMs, size: s.size, ino: this.number(s, path), ...timeSlackMs > USUAL_SLACK_MS && { slackMs: timeSlackMs } };
   }
   async restingStamp(path) {
-    const step = this.facts.timeSlackMs + 10;
     const first = this.stamp(path);
+    const step = (first ? slackOf(first) : 0) + 10;
     for (let now = first; now && !this.changed(first, now); now = this.stamp(path)) {
       const age2 = Date.now() - now.mtimeMs;
       if (age2 < -1 || age2 >= step)
@@ -9478,17 +9793,16 @@ var Layout = class {
     }
   }
   number(s, path) {
-    if (s.dev === this.facts.device)
-      return this.facts.stableInodes ? s.ino : 0;
-    if (s.isDirectory() && isOwnDisk(path))
+    const isOurs2 = s.dev === this.facts.device;
+    if (!isOurs2 && s.isDirectory() && isOwnDisk(path))
       return 0;
-    if (!this.others.has(s.dev))
-      this.others.set(s.dev, diskFacts(path).stableInodes);
-    return this.others.get(s.dev) ? -s.ino : 0;
+    if (!this.factsOf(s, path).stableInodes)
+      return 0;
+    return isOurs2 ? s.ino : -s.ino;
   }
   exists(path) {
     try {
-      lstatSync4(path);
+      lstatSync5(path);
       return true;
     } catch {
       return false;
@@ -9496,7 +9810,7 @@ var Layout = class {
   }
   has(path, kind) {
     try {
-      const s = lstatSync4(path);
+      const s = lstatSync5(path);
       return s.isSymbolicLink() || s.isDirectory() === (kind === "folder");
     } catch {
       return !isGone(path);
@@ -9519,7 +9833,7 @@ var Layout = class {
   }
   isLink(path) {
     try {
-      return lstatSync4(path).isSymbolicLink();
+      return lstatSync5(path).isSymbolicLink();
     } catch {
       return false;
     }
@@ -9530,7 +9844,7 @@ var Layout = class {
     let sig;
     try {
       const s = statSync4(path);
-      sig = [this.isLink(path) ? readlinkSync(path) : "", s.dev, s.ino, s.birthtimeMs].join();
+      sig = [this.isLink(path) ? readlinkSync2(path) : "", s.dev, s.ino, s.birthtimeMs].join();
     } catch {
       return null;
     }
@@ -9542,15 +9856,60 @@ var Layout = class {
   disks = /* @__PURE__ */ new Map();
   otherDisk(path) {
     const [own, its] = [device(this.root), device(path)];
-    return own === null || its === null || own === its ? null : driveName(realPath(path)) ?? "";
+    return own === null || its === null || own === its ? null : this.diskName(path) ?? "";
   }
-  isSame(a, b) {
+  diskName(path) {
+    return driveName(realPath(path));
+  }
+  takesForOne(a, b) {
+    if (a === b)
+      return this.exists(a);
     try {
-      const [x, y] = [lstatSync4(a), lstatSync4(b)];
-      return x.dev === y.dev && x.ino === y.ino;
+      if (dirname6(a) !== dirname6(b)) {
+        const [dir, other] = [statSync4(dirname6(a)), statSync4(dirname6(b))];
+        if (dir.dev !== other.dev || dir.ino !== other.ino)
+          return false;
+      }
+      const [x, y] = [lstatSync5(a), lstatSync5(b)];
+      if (x.dev === y.dev && x.ino === y.ino && (x.isDirectory() || x.nlink === 1))
+        return true;
     } catch {
       return false;
     }
+    if (fold(basename6(a)) !== fold(basename6(b)))
+      return false;
+    const names = namesIn(dirname6(a));
+    return !(names.includes(basename6(a)) && names.includes(basename6(b)));
+  }
+  mayHaveOtherNames(path) {
+    const [dir, name] = [dirname6(path), basename6(path)];
+    return [.../* @__PURE__ */ new Set([flip(name, /[a-z]/gi), flip(name, /\p{L}/gu), `${name}.`])].some((n) => n !== name && this.exists(join7(dir, n)));
+  }
+  listedAs(path) {
+    const [dir, name] = [dirname6(path), basename6(path)];
+    if (!this.mayHaveOtherNames(path))
+      return name;
+    const names = namesIn(dir);
+    if (names.includes(name))
+      return name;
+    return names.find((n) => fold(n) === fold(name) && this.takesForOne(join7(dir, n), path)) ?? name;
+  }
+  otherName(path) {
+    const listed = this.listedAs(path);
+    return writesSo(basename6(path), listed) ? null : listed;
+  }
+  folds(dir) {
+    for (let at = dir; at === this.root || at.startsWith(this.root + sep5); at = dirname6(at)) {
+      const names = namesIn(at);
+      const name = names.find((n) => /[a-z]/i.test(n));
+      if (name) {
+        const other = flip(name, /[a-z]/gi);
+        return !names.includes(other) && this.exists(join7(at, other));
+      }
+      if (isOwnDisk(at))
+        break;
+    }
+    return true;
   }
   mkdir(path) {
     this.assertThere();
@@ -9579,7 +9938,7 @@ var Layout = class {
         throw e;
       if (this.isFolder(temp))
         return false;
-      const beside = join6(dirname6(dest), `${BESIDE}${randomBytes(6).toString("hex")}.part`);
+      const beside = join7(dirname6(dest), `${BESIDE}${randomBytes(6).toString("hex")}.part`);
       try {
         copyFileSync(temp, beside);
         certainNow(beside);
@@ -9595,8 +9954,8 @@ var Layout = class {
   }
   move(from, to) {
     this.assertThere();
-    if (this.exists(to) && !this.isSame(from, to))
-      return false;
+    if (this.exists(to))
+      return this.takesForOne(from, to) && this.writeAs(to);
     if (to.startsWith(from + sep5))
       return false;
     try {
@@ -9609,6 +9968,61 @@ var Layout = class {
     this.changedAt(from);
     this.changedAt(to);
     return true;
+  }
+  writeAs(path) {
+    this.assertThere();
+    const [dir, name, listed] = [dirname6(path), basename6(path), this.otherName(path)];
+    if (!listed)
+      return true;
+    const between = betweenNames(randomBytes(6).toString("hex"), listed);
+    const others = this.halfway.get();
+    this.halfway.set([...others, [relative4(this.root, join7(dir, listed)), relative4(this.root, join7(dir, between))]]);
+    let folder = null;
+    try {
+      folder = openSync3(dir, "r");
+      const at = process.platform === "linux" ? `/proc/self/fd/${folder}` : dir;
+      renameSync5(join7(at, listed), join7(at, between));
+      if (!this.exists(join7(at, name))) {
+        renameSync5(join7(at, between), join7(at, name));
+        certainOpen(folder);
+        this.halfway.set(others);
+        return true;
+      }
+    } catch (e) {
+      if (e.code !== "ENOENT" && e.code !== "ENOTDIR") {
+        this.goBack();
+        throw e;
+      }
+    } finally {
+      if (folder !== null)
+        closeSync2(folder);
+    }
+    this.goBack();
+    return false;
+  }
+  goBack(dir) {
+    const all = this.halfway.get();
+    const isThis = (here) => ([, between]) => basename6(between) === basename6(here);
+    const inDir = (dir ? namesIn(dir) : []).filter(isBetweenNames).map((name) => join7(dir, name));
+    const errors = [];
+    let left = all;
+    for (const here of dir ? inDir : all.map(([, between]) => join7(this.root, between))) {
+      const [folder, known] = [dirname6(here), all.find(isThis(here))];
+      if (!dir && !this.exists(folder))
+        continue;
+      try {
+        if (this.exists(here))
+          renameSync5(here, this.freePath(folder, known ? basename6(known[0]) : nameBefore(basename6(here))));
+        certainNow(folder);
+        left = left.filter((half) => half !== known);
+      } catch (e) {
+        errors.push(e);
+      }
+    }
+    if (left.length < all.length)
+      this.halfway.set(left);
+    if (errors.length)
+      throw errors[0];
   }
   copy(from, to) {
     mkdirSync6(dirname6(to), { recursive: true });
@@ -9629,12 +10043,12 @@ var Layout = class {
         await mkdir(to);
         for (const name of await readdir(path)) {
           try {
-            await copy(join6(path, name), join6(to, name), [...around, real]);
+            await copy(join7(path, name), join7(to, name), [...around, real]);
           } catch (e) {
             go();
             if (e.code === "ENOSPC" || e.code === "EDQUOT")
               throw e;
-            failed.push(`${relative4(dirname6(from), join6(path, name))}: ${e.message}`);
+            failed.push(`${relative4(dirname6(from), join7(path, name))}: ${e.message}`);
           }
         }
       } else if (!s.isFile())
@@ -9652,18 +10066,10 @@ var Layout = class {
     return failed;
   }
   tempIn(dir) {
-    return join6(this.swept(dir), `${BESIDE}${randomBytes(8).toString("hex")}.part`);
+    return join7(this.swept(dir), `${BESIDE}${randomBytes(8).toString("hex")}.part`);
   }
   freePath(dir, name) {
-    if (!this.exists(join6(dir, name)))
-      return join6(dir, name);
-    const taken = /* @__PURE__ */ new Set([name, ...readdirSync4(dir)]);
-    for (; ; ) {
-      const free = uniqueName(name, taken);
-      if (!this.exists(join6(dir, free)))
-        return join6(dir, free);
-      taken.add(free);
-    }
+    return join7(dir, uniqueName(name, { has: (n) => this.exists(join7(dir, n)) }));
   }
   async copyOut(from, to, go) {
     const was = this.stamp(from);
@@ -9699,8 +10105,9 @@ var Layout = class {
       return !this.changed(as, this.stamp(path));
     if (as === void 0 || isOwnDisk(path))
       return false;
+    const recorded = (at) => goes.has(at) ? at : [...goes.keys()].find((p) => dirname6(p) === path && fold(basename6(p)) === fold(basename6(at)) && this.takesForOne(p, at)) ?? at;
     try {
-      return readdirSync4(path).every((name) => isViewSetting(name) || this.isStill(join6(path, name), goes));
+      return readdirSync4(path).every((name) => isViewSetting(name) || this.isStill(recorded(join7(path, name)), goes));
     } catch {
       return false;
     }
@@ -9730,7 +10137,7 @@ var Layout = class {
     try {
       for (const name of readdirSync4(path))
         if (isViewSetting(name))
-          unlinkSync3(join6(path, name));
+          unlinkSync3(join7(path, name));
       rmdirSync2(path);
     } catch {
       return false;
@@ -9778,6 +10185,14 @@ async function copyBytes(from, to, go) {
       await f.close();
   }
 }
+var flip = (name, letters) => name.replace(letters, (c) => c === c.toLowerCase() ? c.toUpperCase() : c.toLowerCase());
+function namesIn(dir) {
+  try {
+    return readdirSync4(dir);
+  } catch {
+    return [];
+  }
+}
 function device(path) {
   try {
     return statSync4(path).dev;
@@ -9785,16 +10200,19 @@ function device(path) {
     return null;
   }
 }
-function stampChanged(recorded, now, slackMs = 1) {
+var USUAL_SLACK_MS = 1;
+var slackOf = (stamp2) => stamp2.slackMs ?? USUAL_SLACK_MS;
+function stampChanged(recorded, now) {
   if (!recorded || !now)
     return recorded !== now;
+  const slackMs = Math.max(slackOf(recorded), slackOf(now));
   return recorded.size !== now.size || Math.abs(recorded.mtimeMs - now.mtimeMs) > slackMs || recorded.ino !== 0 && now.ino !== 0 && recorded.ino !== now.ino;
 }
 
 // src/trash.ts
-import { execFile } from "node:child_process";
-import { lstatSync as lstatSync5, mkdirSync as mkdirSync7, readdirSync as readdirSync5, realpathSync as realpathSync2, renameSync as renameSync6, rmdirSync as rmdirSync3, rmSync as rmSync6, statSync as statSync5, unlinkSync as unlinkSync4, writeFileSync as writeFileSync4 } from "node:fs";
-import { basename as basename5, dirname as dirname7, join as join7, relative as relative5 } from "node:path";
+import { execFile as execFile2 } from "node:child_process";
+import { lstatSync as lstatSync6, mkdirSync as mkdirSync7, readdirSync as readdirSync5, realpathSync as realpathSync3, renameSync as renameSync6, rmdirSync as rmdirSync3, rmSync as rmSync6, statSync as statSync5, unlinkSync as unlinkSync4, writeFileSync as writeFileSync4 } from "node:fs";
+import { basename as basename7, dirname as dirname7, join as join8, relative as relative5 } from "node:path";
 var Trash = class {
   own;
   constructor(own) {
@@ -9832,7 +10250,7 @@ var Trash = class {
     }
     this.cloned.push(...cloned);
     const inThere = this.unsure.get(spot.trash) ?? /* @__PURE__ */ new Set();
-    for (const it of [spot.info, ...cloned.map((c) => join7(spot.file, relative5(path, c.path))), dirname7(spot.info), dirname7(spot.file)])
+    for (const it of [spot.info, ...cloned.map((c) => join8(spot.file, relative5(path, c.path))), dirname7(spot.info), dirname7(spot.file)])
       inThere.add(it);
     this.unsure.set(spot.trash, inThere);
     return spot.file;
@@ -9857,16 +10275,16 @@ var Trash = class {
     if (!place)
       return null;
     for (const dir of ["files", "info"])
-      mkdirSync7(join7(place.trash, dir), { recursive: true, mode: 448 });
+      mkdirSync7(join8(place.trash, dir), { recursive: true, mode: 448 });
     const text = `[Trash Info]
 Path=${place.path.split("/").map(encodeURIComponent).join("/")}
 DeletionDate=${localTime(/* @__PURE__ */ new Date())}
 `;
-    let name = basename5(path);
+    let name = basename7(path).replace(/\.+$/, "") || "_";
     for (let count = 1; ; count++) {
       const as = count === 1 ? name : name.replace(/^([^.]*)/, `$1.${count}`);
-      const [file, info] = [join7(place.trash, "files", as), join7(place.trash, "info", `${as}.trashinfo`)];
-      if (lstatSync5(file, { throwIfNoEntry: false }))
+      const [file, info] = [join8(place.trash, "files", as), join8(place.trash, "info", `${as}.trashinfo`)];
+      if (lstatSync6(file, { throwIfNoEntry: false }))
         continue;
       try {
         writeFileSync4(info, text, { flag: "wx", mode: 384 });
@@ -9883,20 +10301,20 @@ DeletionDate=${localTime(/* @__PURE__ */ new Date())}
   }
   placeFor(path) {
     mkdirSync7(this.own, { recursive: true, mode: 448 });
-    const dir = realpathSync2(dirname7(path));
+    const dir = realpathSync3(dirname7(path));
     if (statSync5(dir).dev === statSync5(this.own).dev)
       return { trash: this.own, path };
     const table = mounts();
-    const [mount, home] = [mountOf(dir, table), mountOf(realpathSync2(this.own), table)];
+    const [mount, home] = [mountOf(dir, table), mountOf(realpathSync3(this.own), table)];
     if (!mount || mount.point === home?.point || mount.type === "btrfs" && mount.source === home?.source)
       return { trash: this.own, path };
     const trash = isShown(mount) ? topmost(mount.point) : null;
-    return trash === null ? null : { trash, path: relative5(mount.point, join7(dir, basename5(path))) };
+    return trash === null ? null : { trash, path: relative5(mount.point, join8(dir, basename7(path))) };
   }
 };
 var MANY = 12;
 var isDiskCertain = (dir) => didRun("sync", "-f", "--", dir);
-var didRun = (program, ...args) => new Promise((done) => execFile(program, args, (error) => done(!error)));
+var didRun = (program, ...args) => new Promise((done) => execFile2(program, args, (error) => done(!error)));
 function leave(spot) {
   if (spot)
     for (const it of [spot.file, spot.info])
@@ -9905,7 +10323,7 @@ function leave(spot) {
 }
 function topmost(top) {
   const user = String(process.getuid());
-  const shared = join7(top, ".Trash");
+  const shared = join8(top, ".Trash");
   const isOurs2 = (dir) => {
     try {
       mkdirSync7(dir, { mode: 448 });
@@ -9913,16 +10331,16 @@ function topmost(top) {
       if (e.code !== "EEXIST")
         return false;
     }
-    const s = lstatSync5(dir);
+    const s = lstatSync6(dir);
     return s.isDirectory() && s.uid === process.getuid();
   };
   try {
-    const s = lstatSync5(shared);
-    if (s.isDirectory() && s.mode & 512 && isOurs2(join7(shared, user)))
-      return join7(shared, user);
+    const s = lstatSync6(shared);
+    if (s.isDirectory() && s.mode & 512 && isOurs2(join8(shared, user)))
+      return join8(shared, user);
   } catch {
   }
-  const own = join7(top, `.Trash-${user}`);
+  const own = join8(top, `.Trash-${user}`);
   return isOurs2(own) ? own : null;
 }
 var SYSTEM_DISKS = /* @__PURE__ */ new Set(["autofs", "ecryptfs", "fuse.gvfsd-fuse", "fuse.portal", "overlay", "ramfs", "tmpfs"]);
@@ -9930,14 +10348,14 @@ var SYSTEM_PLACES = /* @__PURE__ */ new Set(["/", "/home", "/media", "/mnt", "/o
 var isShown = (m) => m.root === "/" && !SYSTEM_DISKS.has(m.type) && !SYSTEM_PLACES.has(m.point);
 var isCloned2 = (from, to) => didRun("cp", "-a", "--reflink=always", "-T", "--", from, to);
 function everythingIn(path) {
-  const was = lstatSync5(path);
-  return [{ path, was }, ...was.isDirectory() ? readdirSync5(path).flatMap((name) => everythingIn(join7(path, name))) : []];
+  const was = lstatSync6(path);
+  return [{ path, was }, ...was.isDirectory() ? readdirSync5(path).flatMap((name) => everythingIn(join8(path, name))) : []];
 }
 function removeAsItWas({ path, was }) {
   try {
     if (was.isDirectory())
       return rmdirSync3(path);
-    const now = lstatSync5(path);
+    const now = lstatSync6(path);
     if (now.ino === was.ino && now.mtimeMs === was.mtimeMs && now.size === was.size)
       unlinkSync4(path);
   } catch (e) {
@@ -9950,41 +10368,131 @@ function localTime(at) {
 }
 
 // src/watcher.ts
-import { statSync as statSync6, watch } from "node:fs";
-import { join as join8 } from "node:path";
-function signature(path) {
+import { lstatSync as lstatSync7, readdirSync as readdirSync6, statSync as statSync6, watch } from "node:fs";
+import { dirname as dirname8, join as join9, resolve as resolve4 } from "node:path";
+function look2(path, stat2) {
   try {
-    const s = statSync6(path);
-    return `${s.size}:${s.mtimeMs}:${s.ino}`;
+    return stat2(path);
   } catch {
-    return "missing";
+    return null;
   }
 }
+function folderAt(path) {
+  const s = look2(path, statSync6);
+  return s?.isDirectory() ? `${s.dev}:${s.ino}:${s.birthtimeMs}` : null;
+}
+function signature(path) {
+  const s = look2(path, statSync6);
+  return s ? `${s.size}:${s.mtimeMs}:${s.ino}` : "missing";
+}
 var QuietWatcher = class {
-  root;
   onQuiet;
   quietMs;
-  onError;
-  skip;
-  watcher = null;
+  options;
+  root;
+  folders = /* @__PURE__ */ new Map();
   pending = /* @__PURE__ */ new Map();
-  constructor(root, onQuiet, quietMs = 2e3, onError = () => {
-  }, skip = () => false) {
-    this.root = root;
+  isOn = false;
+  constructor(root, onQuiet, quietMs = 2e3, options = {}) {
     this.onQuiet = onQuiet;
     this.quietMs = quietMs;
-    this.onError = onError;
-    this.skip = skip;
+    this.options = options;
+    this.root = resolve4(root);
   }
   start() {
-    this.watcher = watch(this.root, { recursive: true }, (_event, filename) => {
-      if (!filename)
+    this.isOn = true;
+    const failed = [...this.watchAll(this.root)].find((e) => e);
+    if (failed)
+      throw failed;
+  }
+  async lookAgain() {
+    if (!this.isOn)
+      return;
+    let failed = null;
+    for (const e of this.watchAll(this.root)) {
+      failed ??= e;
+      await new Promise((r) => setImmediate(r));
+      if (!this.isOn)
         return;
-      const path = join8(this.root, filename.toString());
-      if (!this.skip(path))
+    }
+    if (failed)
+      throw failed;
+  }
+  *watchAll(folder, isNew = false) {
+    const which = folderAt(folder);
+    const known = this.folders.get(folder);
+    if (known && known.which !== which)
+      this.forget(folder);
+    if (!which || this.isInside(folder, which))
+      return;
+    let entries;
+    try {
+      if (!this.folders.has(folder)) {
+        this.folders.set(folder, { which, watcher: this.watch(folder), inside: /* @__PURE__ */ new Set() });
+        this.folders.get(dirname8(folder))?.inside.add(folder);
+      }
+      entries = readdirSync6(folder, { withFileTypes: true });
+    } catch (e) {
+      this.forget(folder);
+      const isFine = ["ENOENT", "ENOTDIR", "EACCES"].includes(e.code);
+      yield isFine ? null : e;
+      return;
+    }
+    yield null;
+    for (const entry of entries) {
+      const path = join9(folder, entry.name);
+      if (this.options.skip?.(path))
+        continue;
+      if (isNew)
         this.touch(path);
+      if (this.isFolder(path, entry))
+        yield* this.watchAll(path, isNew);
+    }
+  }
+  watch(folder) {
+    const watcher = watch(folder, (event, name) => {
+      if (name === null || this.folders.get(folder)?.watcher !== watcher)
+        return;
+      const path = join9(folder, name);
+      if (this.options.skip?.(path))
+        return;
+      this.touch(path);
+      if (event !== "rename")
+        return;
+      if (this.folders.has(path) && this.folders.get(path).which === folderAt(path))
+        return;
+      this.forget(path);
+      if (!this.isFolder(path))
+        return;
+      const failed = [...this.watchAll(path, true)].find((e) => e);
+      if (failed)
+        this.options.onError?.(failed);
     });
-    this.watcher.on("error", (e) => this.onError(e));
+    return watcher.on("error", (e) => {
+      this.forget(folder);
+      this.options.onError?.(e);
+    });
+  }
+  isFolder(path, entry = look2(path, lstatSync7)) {
+    return !!entry && (entry.isDirectory() || entry.isSymbolicLink() && !!this.options.isOurs?.(path));
+  }
+  isInside(path, which) {
+    while (path !== this.root) {
+      path = dirname8(path);
+      if (this.folders.get(path)?.which === which)
+        return true;
+    }
+    return false;
+  }
+  forget(folder) {
+    const known = this.folders.get(folder);
+    if (!known)
+      return;
+    for (const path of known.inside)
+      this.forget(path);
+    known.watcher.close();
+    this.folders.delete(folder);
+    this.folders.get(dirname8(folder))?.inside.delete(folder);
   }
   touch(path) {
     const prev = this.pending.get(path);
@@ -10009,8 +10517,10 @@ var QuietWatcher = class {
     return this.pending.size;
   }
   stop() {
-    this.watcher?.close();
-    this.watcher = null;
+    this.isOn = false;
+    for (const { watcher } of this.folders.values())
+      watcher.close();
+    this.folders.clear();
     for (const p of this.pending.values())
       clearTimeout(p.timer);
     this.pending.clear();
@@ -10045,7 +10555,7 @@ var Daemon = class {
     this.store = new Store(storeFile(paths2));
     const root = currentRoot(paths2, this.store);
     this.library = new LibraryRoot(root, defaultRoot(paths2, this.store), this.store, paths2.apart);
-    this.layout = new Layout(root, tempDir(paths2), () => this.library.there(), { trash: new Trash(paths2.trash) });
+    this.layout = new Layout(root, tempDir(paths2), () => this.library.there(), { trash: new Trash(paths2.trash), halfway: recordedIn(this.store) });
     this.layout.ensureTemp();
     this.engine = new SyncEngine(this.api, this.store, this.layout, {
       deviceName: session.deviceName,
@@ -10053,10 +10563,13 @@ var Daemon = class {
       deletedDir: paths2.deleted,
       beforeLeaving: () => this.library.renewEdition()
     });
-    this.watcher = new QuietWatcher(root, (p) => this.run(() => this.engine.handleLocal(p)), opts.quietMs ?? 2e3, (e) => {
-      this.fail(`watcher: ${e.message}`);
-      this.run(() => this.engine.scanAll());
-    }, (path) => isIgnored(relative6(root, path).split(sep6)));
+    const items = new Items(this.store, this.layout);
+    const inLibrary = (path) => relative6(root, path).split(sep6);
+    this.watcher = new QuietWatcher(root, (p) => this.run(() => this.engine.handleLocal(p)), opts.quietMs ?? 2e3, {
+      onError: (e) => this.fail(`watcher: ${e.message}`),
+      skip: (path) => isIgnored(inLibrary(path)),
+      isOurs: (link) => items.atPath(inLibrary(link))?.kind === "folder"
+    });
     this.status = {
       state: "starting",
       server: session.server,
@@ -10117,7 +10630,7 @@ var Daemon = class {
         this.log(`no room for ${e.files} file(s), ${e.bytes} bytes`);
         break;
       default:
-        this.log(`${e.type}: ${"path" in e ? e.path : ""}${"reason" in e ? ` (${e.reason})` : ""}`);
+        this.log(`${e.type}: ${"path" in e ? e.path : "what" in e ? e.what : ""}${"reason" in e ? ` (${e.reason})` : ""}`);
     }
     this.touchStatus();
   }
@@ -10191,7 +10704,7 @@ var Daemon = class {
   }
   writeStatus() {
     const file = statusFile(this.paths);
-    mkdirSync8(dirname8(file), { recursive: true });
+    mkdirSync8(dirname9(file), { recursive: true });
     const tmp = `${file}.tmp`;
     const status2 = this.currentStatus();
     writeFileSync5(tmp, JSON.stringify(status2, null, 2) + "\n");
@@ -10207,7 +10720,7 @@ var Daemon = class {
     if (this.stopped)
       return;
     const every = (ms, job) => this.timers.push(setInterval(() => void (this.active && this.run(job)), ms));
-    every(this.opts.rescanMs ?? 10 * 6e4, () => this.engine.scanAll());
+    every(this.opts.rescanMs ?? 10 * 6e4, () => this.lookAtAll());
     every(this.opts.leaseRetryMs ?? 5 * 6e4, () => this.engine.retryWaiting());
     this.timers.push(setInterval(() => this.look(), this.opts.watchMs ?? 2e3));
     this.writeStatus();
@@ -10229,6 +10742,13 @@ var Daemon = class {
     }
     void this.run(() => this.engine.scanAll());
     void this.follow(era);
+  }
+  async lookAtAll() {
+    try {
+      await this.watcher.lookAgain();
+    } finally {
+      await this.engine.scanAll();
+    }
   }
   asksTurn = 0;
   async hearAsks() {
@@ -10325,15 +10845,15 @@ var Daemon = class {
 // src/bookmark.ts
 import { existsSync as existsSync6, mkdirSync as mkdirSync9, readFileSync as readFileSync5, writeFileSync as writeFileSync6 } from "node:fs";
 import { homedir as homedir3 } from "node:os";
-import { dirname as dirname9, join as join9 } from "node:path";
+import { dirname as dirname10, join as join10 } from "node:path";
 import { pathToFileURL } from "node:url";
 function bookmarksFile(env = process.env) {
-  return join9(env.XDG_CONFIG_HOME ?? join9(homedir3(), ".config"), "gtk-3.0", "bookmarks");
+  return join10(env.XDG_CONFIG_HOME ?? join10(homedir3(), ".config"), "gtk-3.0", "bookmarks");
 }
 function addFilesBookmark(paths2, env = process.env, file = bookmarksFile(env)) {
   if (env.AQUARIUS_SYNC_NO_BOOKMARK)
     return false;
-  const marker = join9(paths2.state, "bookmark-added");
+  const marker = join10(paths2.state, "bookmark-added");
   if (existsSync6(marker))
     return false;
   const uri = pathToFileURL(paths2.root).href.replace(/\/$/, "");
@@ -10346,7 +10866,7 @@ function addFilesBookmark(paths2, env = process.env, file = bookmarksFile(env)) 
   mkdirSync9(paths2.state, { recursive: true });
   const has2 = text.split("\n").some((line) => line === uri || line.startsWith(`${uri} `));
   if (!has2) {
-    mkdirSync9(dirname9(file), { recursive: true });
+    mkdirSync9(dirname10(file), { recursive: true });
     writeFileSync6(file, `${text}${text && !text.endsWith("\n") ? "\n" : ""}${uri} ${DRIVE}
 `);
   }
@@ -10369,9 +10889,9 @@ function moveFilesBookmark(from, to, env = process.env, file = bookmarksFile(env
 
 // src/relocate.ts
 import { createHash, randomUUID as randomUUID2 } from "node:crypto";
-import { chmodSync, existsSync as existsSync7, mkdirSync as mkdirSync10, readlinkSync as readlinkSync2, renameSync as renameSync8, rmdirSync as rmdirSync4, rmSync as rmSync7, symlinkSync, utimesSync } from "node:fs";
+import { chmodSync, existsSync as existsSync7, mkdirSync as mkdirSync10, readlinkSync as readlinkSync3, renameSync as renameSync8, rmdirSync as rmdirSync4, rmSync as rmSync7, symlinkSync, utimesSync } from "node:fs";
 import { open as open4 } from "node:fs/promises";
-import { basename as basename6, dirname as dirname10, join as join10 } from "node:path";
+import { basename as basename8, dirname as dirname11, join as join11 } from "node:path";
 var MoveCancelled = class extends Error {
 };
 var CHUNK = 4 * 1024 * 1024;
@@ -10394,7 +10914,7 @@ async function moveLibrary(o) {
     o.onProgress();
   };
   stop();
-  if (!o.forceCopy && canBeRenamed(from, dirname10(to))) {
+  if (!o.forceCopy && canBeRenamed(from, dirname11(to))) {
     step("switching", false);
     store.setMeta(JOURNAL, JSON.stringify({ from: o.from, to: plan.path }));
     try {
@@ -10407,7 +10927,7 @@ async function moveLibrary(o) {
     if (store.getMeta(JOURNAL)) {
       await o.probe?.("renamed");
       try {
-        for (const dir of /* @__PURE__ */ new Set([dirname10(from), dirname10(to)]))
+        for (const dir of /* @__PURE__ */ new Set([dirname11(from), dirname11(to)]))
           certainNow(dir);
         commitRename(store, o.paths, o.from, plan.path, id);
       } catch (e) {
@@ -10418,7 +10938,7 @@ async function moveLibrary(o) {
       return;
     }
   }
-  const staging = join10(dirname10(to), `.${basename6(to)}.moving-${randomUUID2().slice(0, 8)}`);
+  const staging = join11(dirname11(to), `.${basename8(to)}.moving-${randomUUID2().slice(0, 8)}`);
   let placed = false;
   try {
     makeLibrary(staging, o.paths);
@@ -10430,7 +10950,7 @@ async function moveLibrary(o) {
     writeMarker(staging, id, readEdition(from));
     rename(staging, to);
     placed = true;
-    certainNow(dirname10(to));
+    certainNow(dirname11(to));
     if (!sameId(readMarker(to), id))
       throw new DriveUnavailable("The new drive went away.");
     commitCopy(store, o.paths, old, o.from, plan.path, id, copied);
@@ -10451,7 +10971,7 @@ async function copyAll(old, staging, id, o, stop, step) {
   const { progress } = o;
   const done = /* @__PURE__ */ new Map();
   for (let round = 0; ; round++) {
-    const now = await list(old, id, stop);
+    const now = await list(old, new Items(o.store, old), id, stop);
     const todo = [];
     for (const [rel, e] of now) {
       const had = done.get(rel);
@@ -10464,7 +10984,7 @@ async function copyAll(old, staging, id, o, stop, step) {
     if (round >= 8)
       throw new Error(`Files in ${DRIVE} kept changing while it was being moved. Close the apps using them and try again.`);
     for (const rel of gone) {
-      rmSync7(join10(staging, rel), { recursive: true, force: true });
+      rmSync7(join11(staging, rel), { recursive: true, force: true });
       done.delete(rel);
     }
     step("copying");
@@ -10474,16 +10994,16 @@ async function copyAll(old, staging, id, o, stop, step) {
     for (const rel of todo) {
       stop();
       const e = now.get(rel);
-      const dest = join10(staging, rel);
+      const dest = join11(staging, rel);
       if (done.has(rel))
         rmSync7(dest, { recursive: true, force: true });
       done.delete(rel);
       if (e.kind === "dir")
         mkdirSync10(dest);
       else if (e.kind === "link")
-        symlinkSync(readlinkSync2(join10(old.root, rel)), dest);
+        symlinkSync(readlinkSync3(join11(old.root, e.at)), dest);
       else {
-        const hash = await copyFile2(old, rel, dest, e, (n) => {
+        const hash = await copyFile2(old, dest, e, (n) => {
           stop();
           progress.doneBytes += n;
           o.onProgress();
@@ -10500,33 +11020,41 @@ async function copyAll(old, staging, id, o, stop, step) {
     progress.doneBytes = 0;
     progress.totalBytes = files.reduce((n, rel) => n + done.get(rel).stamp.size, 0);
     for (const rel of files) {
-      const hash = await hashFile(join10(staging, rel), (n) => {
+      const hash = await hashFile(join11(staging, rel), (n) => {
         stop();
         progress.doneBytes += n;
         o.onProgress();
       });
       if (hash !== done.get(rel).hash)
-        throw new Error(`\u201C${basename6(rel)}\u201D didn't copy correctly. The disk may be failing.`);
+        throw new Error(`\u201C${basename8(rel)}\u201D didn't copy correctly. The disk may be failing.`);
     }
     await o.probe?.("checked");
   }
   for (const [rel, e] of [...done].reverse()) {
     if (e.kind !== "dir")
       continue;
-    dress(join10(staging, rel), e);
-    await certain(join10(staging, rel));
+    dress(join11(staging, rel), e);
+    await certain(join11(staging, rel));
   }
   await certain(staging);
   return done;
 }
-async function list(old, id, stop) {
+async function list(old, items, id, stop) {
   const found2 = /* @__PURE__ */ new Map();
   if (!sameId(readMarker(old.root), id))
     throw new DriveUnavailable();
+  const folders = /* @__PURE__ */ new Map([["", { id: null, names: [] }]]);
   await walk(old.root, (rel, st) => {
     const kind = st.isDirectory() ? "dir" : st.isFile() ? "file" : st.isSymbolicLink() ? "link" : null;
-    if (kind)
-      found2.set(rel.join("/"), { kind, mode: st.mode & 4095, stamp: old.stampFrom(st, join10(old.root, ...rel)) });
+    if (!kind)
+      return;
+    const [at, path] = [rel.join("/"), join11(old.root, ...rel)];
+    const folder = folders.get(rel.slice(0, -1).join("/"));
+    const item = folder.id === void 0 ? null : items.at(folder.id, path);
+    const names = [...folder.names, item ? sanitize(item.name) : rel.at(-1)];
+    if (kind === "dir")
+      folders.set(at, { id: item?.id, names });
+    found2.set(names.join("/"), { at, kind, mode: st.mode & 4095, stamp: old.stampFrom(st, path) });
   }, stop);
   if (!sameId(readMarker(old.root), id))
     throw new DriveUnavailable();
@@ -10555,8 +11083,8 @@ async function pump(from, hash, each) {
     await each(part);
   }
 }
-async function copyFile2(old, rel, dest, e, onBytes) {
-  const src = join10(old.root, rel);
+async function copyFile2(old, dest, e, onBytes) {
+  const src = join11(old.root, e.at);
   let input;
   try {
     input = await open4(src, "r");
@@ -10567,15 +11095,15 @@ async function copyFile2(old, rel, dest, e, onBytes) {
   }
   const hash = createHash("sha256");
   try {
-    const output = await open4(dest, "wx");
+    const output2 = await open4(dest, "wx");
     try {
       await pump(input, hash, async (part) => {
         for (let at = 0; at < part.length; )
-          at += (await output.write(part, at, part.length - at)).bytesWritten;
+          at += (await output2.write(part, at, part.length - at)).bytesWritten;
         onBytes(part.length);
       });
     } finally {
-      await output.close();
+      await output2.close();
     }
   } finally {
     await input.close();
@@ -10619,14 +11147,14 @@ function commitCopy(store, paths2, old, from, to, id, copied) {
   const mirror = diskPaths(store);
   const byInode = /* @__PURE__ */ new Map();
   for (const [rel, e] of copied)
-    if (e.kind === "file")
+    if (e.kind === "file" && e.stamp.ino)
       byInode.set(e.stamp.ino, rel);
   store.transaction(() => {
     for (const [rel, n] of mirror) {
       if (n.kind !== "file" || !n.isLocal)
         continue;
       const e = copied.get(rel);
-      const stamp2 = layout.stamp(join10(to, rel));
+      const stamp2 = layout.stamp(join11(to, rel));
       if (e?.kind === "file") {
         if (!stamp2)
           throw new DriveUnavailable("The new drive went away.");
@@ -10638,7 +11166,7 @@ function commitCopy(store, paths2, old, from, to, id, copied) {
         continue;
       store.clearHalfUpload(n.id);
       const moved = n.local ? byInode.get(n.local.ino) : void 0;
-      const now = moved !== void 0 && !mirror.has(moved) ? layout.stamp(join10(to, moved)) : null;
+      const now = moved !== void 0 && !mirror.has(moved) ? layout.stamp(join11(to, moved)) : null;
       if (now?.ino)
         store.setLocal(n.id, { versionId: n.localVersionId, isLocal: true, isDirty: n.isDirty, stamp: now });
       else
@@ -10664,13 +11192,12 @@ function startAt(store, paths2, plan) {
     }
   }
   const layout = new Layout(to, tempDir(paths2));
-  const facts = diskFacts(to);
   store.transaction(() => {
     for (const [rel, n] of mirror) {
       if (n.kind !== "file")
         continue;
-      const st = layout.stamp(join10(to, rel));
-      const differs = (was) => st.size !== was.size || Math.abs(st.mtimeMs - was.mtimeMs) > facts.timeSlackMs;
+      const st = layout.stamp(join11(to, rel));
+      const differs = (was) => layout.changed({ ...was, ino: 0 }, st);
       const edited = !!st && !!n.local && differs(n.local);
       const older = edited && st.mtimeMs <= n.local.mtimeMs;
       if (plan.action === "use" && st && n.isLocal && n.local && !older) {
@@ -10712,7 +11239,7 @@ async function retireOldCopy(store, root, throwAway) {
     return null;
   const real = realPath(old);
   if (real === realPath(root) || !sameId(readMarker(real), id)) {
-    if (existsSync7(dirname10(real)) && !existsSync7(real))
+    if (existsSync7(dirname11(real)) && !existsSync7(real))
       store.setMeta(OLD_COPY, null);
     return null;
   }
@@ -10739,7 +11266,7 @@ async function retireOldCopy(store, root, throwAway) {
 import { createHash as createHash2 } from "node:crypto";
 import { existsSync as existsSync8, mkdirSync as mkdirSync11, readFileSync as readFileSync6, renameSync as renameSync9, writeFileSync as writeFileSync7 } from "node:fs";
 import { createRequire as createRequire3 } from "node:module";
-import { extname, join as join11 } from "node:path";
+import { extname, join as join12 } from "node:path";
 var require2 = createRequire3(import.meta.url);
 var needsConversion = (name) => [".heic", ".heif"].includes(extname(name).toLowerCase());
 var Previews = class {
@@ -10750,7 +11277,7 @@ var Previews = class {
   }
   jpegFor(path, stamp2) {
     const key3 = createHash2("sha256").update(`${path}\0${stamp2.size}\0${stamp2.mtimeMs}`).digest("hex").slice(0, 32);
-    const out = join11(this.dir, `${key3}.jpg`);
+    const out = join12(this.dir, `${key3}.jpg`);
     if (existsSync8(out))
       return Promise.resolve(out);
     const job = this.chain.then(async () => {
@@ -10891,7 +11418,7 @@ function unreadBy(ends) {
 // src/tell.ts
 import { spawn } from "node:child_process";
 import { existsSync as existsSync10, readFileSync as readFileSync8 } from "node:fs";
-import { basename as basename7, dirname as dirname11 } from "node:path";
+import { basename as basename9, dirname as dirname12 } from "node:path";
 import { pathToFileURL as pathToFileURL2 } from "node:url";
 var quoted = (name = "") => {
   const all = [...name];
@@ -10916,6 +11443,10 @@ var SAYS = {
     n === 1 ? `${quoted(name)} lies beside your main folders. Put it into one of them, and it goes to all your devices.` : `${n} files lie beside your main folders. Put them into one of those, and they go to all your devices.`
   ],
   noRoom: ({ name, more }) => name === "1" ? ["1 file doesn't fit here", `It stays in your Drive (${more}), and comes when there is room. Click to choose what stays here.`] : [`${name} files don't fit here`, `They stay in your Drive (${more}), and come when there is room. Click to choose what stays here.`],
+  breaking: ({ name }) => [
+    "A disk may be breaking",
+    name ? `${quoted(name)} has errors, and files on it can get lost. What has gone up to your Drive is safe. Use another disk soon.` : "The disk in this computer has errors, and files on it can get lost. What has gone up to your Drive is safe. Copy the rest soon."
+  ],
   anotherServer: () => [
     "Your Drive was set up again",
     "Or it was put back from an older copy. Everything on this computer is still here, and what is missing there goes up again."
@@ -10935,7 +11466,7 @@ var SAYS = {
 };
 var SEVERAL = ["kept", "stays", "isOpen", "location", "changed", "inIt", "loose", "asks"];
 var DAY3 = 864e5;
-var QUIET_MS = { signedOut: DAY3, noRoom: 7 * DAY3 };
+var QUIET_MS = { signedOut: DAY3, breaking: DAY3, noRoom: 7 * DAY3 };
 var LONGEST_MS = 30 * DAY3;
 var SHOW = "busctl --user call org.freedesktop.FileManager1 /org/freedesktop/FileManager1 org.freedesktop.FileManager1 ShowItems ass 1".split(" ");
 var ICON = DRIVE.toLowerCase().replaceAll(" ", "-");
@@ -10957,17 +11488,19 @@ var Tell = class {
   }
   hear(e) {
     if (e.type === "conflict")
-      this.say("kept", { name: basename7(e.path), path: e.copy });
+      this.say("kept", { name: basename9(e.path), path: e.copy });
     if (e.type === "preserved")
       this.say("stays", { name: e.was, path: e.path });
     if (e.type === "waiting")
-      this.say("isOpen", { name: basename7(e.path), path: e.path, more: e.holder });
+      this.say("isOpen", { name: basename9(e.path), path: e.path, more: e.holder });
     if (e.type === "outside" && e.back)
-      this.say(e.back.why, { name: basename7(e.back.path), path: e.back.path });
+      this.say(e.back.why, { name: basename9(e.back.path), path: e.back.path });
     if (e.type === "skipped" && e.reason === NEVER.loose)
-      this.say("loose", { name: basename7(e.path), path: e.path, mark: `loose:${e.path}` });
+      this.say("loose", { name: basename9(e.path), path: e.path, mark: `loose:${e.path}` });
     if (e.type === "noRoom")
       this.say("noRoom", { name: String(e.files), more: gb(e.bytes), mark: "noRoom" });
+    if (e.type === "breaking")
+      this.say("breaking", { name: e.disk ?? "", mark: `breaking:${e.disk ?? ""}` });
     if (e.type === "merged")
       this.say("anotherServer", {});
   }
@@ -11067,7 +11600,7 @@ var Tell = class {
   go({ path }) {
     let there = path;
     while (there && !existsSync10(there))
-      there = dirname11(there);
+      there = dirname12(there);
     const [program, ...words] = there ? [...SHOW, pathToFileURL2(there).href, ""] : this.o.page;
     spawn(program, words, { stdio: "ignore" }).on("error", (e) => this.o.log(`can't show what the notification was about: ${e.message}`));
   }
@@ -11101,7 +11634,7 @@ var plain = (text) => text.replace(/\p{Cc}+/gu, " ");
 var marked = (text) => text.replaceAll("\\", "\\\\").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 
 // src/control.ts
-var controlFile = (p) => join12(p.runtime, "control.json");
+var controlFile = (p) => join13(p.runtime, "control.json");
 async function running(p, patienceMs = 1e3) {
   try {
     const { url, token } = JSON.parse(readFileSync9(controlFile(p), "utf8"));
@@ -11160,7 +11693,7 @@ var Service = class {
     this.paths = paths2;
     this.opts = opts;
     this.alone = new Alone(lockFile(paths2));
-    this.previews = new Previews(join12(paths2.state, "previews"));
+    this.previews = new Previews(join13(paths2.state, "previews"));
     this.tell = opts.notify?.length ? new Tell({ page: opts.notify, file: toldFile(paths2), log: (line) => this.log(line) }) : null;
     this.asking = new Asking(askFile(paths2), {
       signIn: (session, choose) => this.beSignedIn(session, choose),
@@ -11188,7 +11721,7 @@ var Service = class {
     this.server = createServer((req, res) => {
       this.handle(req, res).catch((e) => this.fail(res, 500, e instanceof Error ? e.message : String(e)));
     });
-    await new Promise((resolve4) => this.server.listen(this.opts.port ?? 0, "127.0.0.1", resolve4));
+    await new Promise((resolve5) => this.server.listen(this.opts.port ?? 0, "127.0.0.1", resolve5));
     this.port = this.server.address().port;
     mkdirSync12(this.paths.runtime, { recursive: true, mode: 448 });
     const file = controlFile(this.paths);
@@ -11293,7 +11826,7 @@ var Service = class {
       const library = this.library(store);
       const isThere = library.open();
       if (library.missing)
-        throw new HttpError(400, `\u201C${basename8(library.missing)}\u201D in your Drive is on a disk that isn't connected. Connect it first.`);
+        throw new HttpError(400, `\u201C${basename10(library.missing)}\u201D in your Drive is on a disk that isn't connected. Connect it first.`);
       return planLocation(path, this.paths, store, isThere).catch((e) => {
         throw new HttpError(400, e instanceof Error ? e.message : String(e));
       });
@@ -11393,6 +11926,8 @@ var Service = class {
       this.broadcast("notice", { kind: "info", text: `${e.what}.` });
     if (e.type === "noRoom")
       this.broadcast("notice", { kind: "info", text: `This disk is too full for ${e.files === 1 ? "1 more file" : `${e.files} more files`} (${gb(e.bytes)}). ${e.files === 1 ? "It stays" : "They stay"} in ${DRIVE} and ${e.files === 1 ? "comes" : "come"} when there is room.` });
+    if (e.type === "breaking")
+      this.broadcast("notice", { kind: "error", text: `${e.disk ? `\u201C${e.disk}\u201D` : "The disk in this computer"} has errors, and files on it can get lost. What has gone up to ${DRIVE} is safe.` });
     if (e.type === "merged")
       this.broadcast("notice", { kind: "info", text: "Your Drive server was set up again, or put back from an older copy. Everything on this computer was kept, and what is missing there goes up again." });
     if (e.type === "queued")
@@ -11601,7 +12136,7 @@ data: ${JSON.stringify(this.status())}
           const all = ids.concat(paths2.map((path) => {
             const node = engine.nodeAtPath(String(path));
             if (!node)
-              throw new HttpError(404, `\u201C${basename8(String(path))}\u201D isn't in ${DRIVE}.`);
+              throw new HttpError(404, `\u201C${basename10(String(path))}\u201D isn't in ${DRIVE}.`);
             return node.id;
           }));
           return this.send(res, 200, await this.keeping(all, () => keep === "here" ? engine.keepWhatIsHere(all) : engine.keep(all, keep)));
@@ -11818,7 +12353,7 @@ data: ${JSON.stringify(this.status())}
       if (engine.item(parentId)?.kind !== "folder")
         throw new HttpError(404, "That folder is gone.");
       mkdirSync12(this.paths.state, { recursive: true });
-      into = staging = mkdtempSync(join12(this.paths.state, "linked-"));
+      into = staging = mkdtempSync(join13(this.paths.state, "linked-"));
     } else {
       try {
         mkdirSync12(into, { recursive: true });
@@ -11883,15 +12418,12 @@ data: ${JSON.stringify(this.status())}
       throw new HttpError(404, "That file is gone.");
     if (!needsConversion(item.name))
       return this.serveFile(req, res, id);
-    let st;
-    try {
-      st = statSync7(item.path);
-    } catch {
-      throw new HttpError(404, "That file isn't on this computer yet.");
-    }
+    const seen = this.engineOrThrow().seenAs(id);
+    if (!seen)
+      throw new HttpError(404, NOT_HERE);
     let jpeg;
     try {
-      jpeg = await this.previews.jpegFor(item.path, { mtimeMs: st.mtimeMs, size: st.size, ino: st.ino });
+      jpeg = await this.previews.jpegFor(item.path, seen);
     } catch (e) {
       throw new HttpError(415, `Couldn't make a preview of \u201C${item.name}\u201D: ${e instanceof Error ? e.message : String(e)}`);
     }
@@ -11901,8 +12433,10 @@ data: ${JSON.stringify(this.status())}
     const item = this.engineOrThrow().item(id);
     if (!item || item.kind !== "file")
       throw new HttpError(404, "That file is gone.");
-    const tag = tagOf(this.engineOrThrow().seenAs(id));
-    return this.servePath(req, res, item.path, typeOf(item.name), tag);
+    const seen = this.engineOrThrow().seenAs(id);
+    if (!seen)
+      throw new HttpError(404, NOT_HERE);
+    return this.servePath(req, res, item.path, typeOf(item.name), tagOf(seen));
   }
   async serveLink(req, res, path) {
     const linked = this.links.read(path);
@@ -11950,7 +12484,7 @@ data: ${JSON.stringify(this.status())}
     try {
       size = statSync7(path).size;
     } catch {
-      throw new HttpError(404, "That file isn't on this computer yet.");
+      throw new HttpError(404, NOT_HERE);
     }
     return sendBytes(req, res, size, { "content-type": type, ...tag && { etag: tag }, ...cors }, (part) => createReadStream(path, part));
   }
@@ -11968,6 +12502,7 @@ var cors = {
   "access-control-allow-methods": "GET, POST, OPTIONS",
   "access-control-expose-headers": "etag"
 };
+var NOT_HERE = "That file isn't on this computer yet.";
 var tagOf = (s) => s && `"${s.mtimeMs}_${s.size}_${s.ino}"`;
 function stampOf(tag) {
   const [, mtimeMs, size, ino] = /^"(-?[\d.]+)_(\d+)_(-?\d+)"$/.exec(String(tag)) ?? [];
@@ -12016,11 +12551,11 @@ async function askPassword(prompt) {
     }
   });
   const rl = createInterface({ input: process.stdin, output: out, terminal: true });
-  return new Promise((resolve4) => {
+  return new Promise((resolve5) => {
     rl.question(prompt, (answer) => {
       rl.close();
       process.stdout.write("\n");
-      resolve4(answer);
+      resolve5(answer);
     });
     muted = true;
   });
@@ -12086,7 +12621,7 @@ function status() {
   const s = JSON.parse(readFileSync10(file, "utf8"));
   const ageSec = Math.round((Date.now() - Date.parse(s.updatedAt)) / 1e3);
   console.log(`State:      ${s.state}${ageSec > 120 && s.state !== "offline" ? ` (last update ${ageSec}s ago \u2014 is the service running?)` : ""}`);
-  const away = s.location.missing ? `\u201C${basename9(s.location.missing)}\u201D is on a disk that isn't connected` : "not there now";
+  const away = s.location.missing ? `\u201C${basename11(s.location.missing)}\u201D is on a disk that isn't connected` : "not there now";
   console.log(`Folder:     ${s.root}${s.state === "unavailable" ? ` (${away}: syncing is paused, nothing is deleted)` : ""}`);
   console.log(`Server:     ${s.server} (${s.connected ? "connected" : "not connected"})`);
   if (s.mustSignIn)

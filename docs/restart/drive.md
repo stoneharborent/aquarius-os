@@ -21,6 +21,11 @@ Started 2026-12-29. So far only the Mac image's test version is meant to get it.
 - **What no computer keeps exists only once,** on the computer at home that your Drive
   runs on. That computer needs a second copy of its files on another disk.
 - What is deleted, here or on another device, goes to the Trash of this computer.
+- **If a disk has errors,** Miracle Drive says so once. Files that such a disk hides don't
+  count as deleted, so your other devices keep them.
+- **On a drive that a Mac or Windows uses, too,** "Audio" and "audio" are one folder. So if
+  "Audio" is here, and your phone makes an "audio", that one is called "audio 2" from then
+  on, on every device.
 - The folder is not in the hourly snapshots. Why:
   [Miracle Drive in the snapshots guide](snapshots.md#miracle-drive).
 
