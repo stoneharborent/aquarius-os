@@ -1,0 +1,211 @@
+# What arrives when somebody presses keys, with Mac-style keys on.
+#
+#     the app in front | what somebody presses | what arrives
+#
+# tests/test-keys-arrive.sh asks the real keyboard program for every line, once
+# with an Apple keyboard and once with a PC keyboard. "Command" is the key beside
+# the space bar and "Option" the one next to it, whatever is printed on them.
+#
+# "Super" is what Linux calls Command. Whatever arrives with Super is for the
+# desktop: apps don't listen for it. "an app" stands for any app that has no
+# rules of its own.
+#
+# Changed a rule in system_files/usr/share/aquarius/keys/mac.yaml? Then change or
+# add its line here as well.
+
+# --- the everyday ones ----------------------------------------------------------
+an app | Command C | Control C
+an app | Command V | Control V
+an app | Command X | Control X
+an app | Command A | Control A
+an app | Command Z | Control Z
+an app | Command Shift Z | Control Shift Z
+an app | Command S | Control S
+an app | Command Shift S | Control Shift S
+an app | Command F | Control F
+an app | Command Shift F | Control Shift F
+an app | Command N | Control N
+an app | Command Shift N | Control Shift N
+an app | Command T | Control T
+an app | Command Shift T | Control Shift T
+an app | Command W | Control W
+an app | Command L | Control L
+an app | Command R | Control R
+an app | Command P | Control P
+an app | Command , | Control ,
+an app | Command = | Control =
+an app | Command Shift = | Control Shift =
+an app | Command - | Control -
+an app | Command 0 | Control 0
+an app | Command Q | Alt F4
+an app | Right-Command Q | Alt F4
+
+# --- what apps have of their own -------------------------------------------------
+# Writer: Compile, search, the side bar, the right side, the terminal, all keys.
+an app | Command E | Control E
+an app | Command K | Control K
+an app | Command \ | Control \
+an app | Command Option \ | Control Alt \
+an app | Command Shift J | Control Shift J
+an app | Command Shift / | Control Shift /
+# Editor: a copy, all keys, effects.
+an app | Command D | Control D
+an app | Command Option K | Control Alt K
+an app | Command Option V | Control Alt V
+# Back and forward, or less and more indented. In Resolve, with Shift, a trim.
+an app | Command [ | Control [
+an app | Command ] | Control ]
+an app | Command Shift [ | Control Shift [
+an app | Command Y | Control Y
+an app | Command Return | Control Return
+an app | Command Shift D | Control Shift D
+# A scene, an action, a character … in Writer, a page in a browser.
+an app | Command 1 | Control 1
+an app | Command 2 | Control 2
+an app | Command 3 | Control 3
+an app | Command 4 | Control 4
+an app | Command 5 | Control 5
+an app | Command 6 | Control 6
+an app | Command 7 | Control 7
+an app | Command 8 | Control 8
+an app | Command 9 | Control 9
+# A heading and a list in Google Docs.
+an app | Command Option 1 | Control Alt 1
+an app | Command Shift 7 | Control Shift 7
+
+# --- moving through text ------------------------------------------------------------
+an app | Command Left | Home
+an app | Command Right | End
+an app | Command Shift Left | Shift Home
+an app | Command Up | Control Home
+an app | Command Down | Control End
+an app | Option Left | Control Left
+an app | Option Shift Right | Control Shift Right
+an app | Command Backspace | Control Backspace
+an app | Option Backspace | Control Backspace
+
+# --- what belongs to the desktop ------------------------------------------------------
+# Lock, dictation, talk to Miracle: Control and Command together arrive untouched.
+an app | Control Command Q | Control Super Q
+an app | Command Control Q | Control Super Q
+an app | Control Right-Command Q | Control Super Q
+an app | Control Command D | Control Super D
+an app | Control Command M | Control Super M
+# Search, switch apps, switch windows, put the window away.
+an app | Command Space | Super Space
+an app | Command Tab | Super Tab
+an app | Command Shift Tab | Shift Super Tab
+an app | Command ` | Super `
+an app | Command H | Super H
+an app | Command M | Super M
+# Pictures and films of the screen.
+an app | Command Shift 3 | Print
+an app | Command Shift 4 | Shift Print
+an app | Command Shift 5 | Shift Super 5
+an app | Control Command Shift 4 | Control Shift Print
+# The magnifier.
+an app | Option Command 8 | Alt Super 8
+an app | Option Command = | Alt Super =
+an app | Option Command - | Alt Super -
+
+# --- a terminal --------------------------------------------------------------------------
+# Control and a letter keep their old meaning. So nothing that would end a
+# program or throw a line away may arrive by accident.
+org.gnome.Ptyxis | Control C | Control C
+org.gnome.Ptyxis | Command C | Control Shift C
+org.gnome.Ptyxis | Command V | Control Shift V
+org.gnome.Ptyxis | Command X | Control Shift X
+org.gnome.Ptyxis | Command A | Control Shift A
+org.gnome.Ptyxis | Command F | Control Shift F
+org.gnome.Ptyxis | Command T | Control Shift T
+org.gnome.Ptyxis | Command W | Control Shift W
+org.gnome.Ptyxis | Command N | Control Shift N
+org.gnome.Ptyxis | Command 1 | Alt 1
+org.gnome.Ptyxis | Command 4 | Alt 4
+org.gnome.Ptyxis | Command 9 | Alt 9
+org.gnome.Ptyxis | Command D | Super D
+org.gnome.Ptyxis | Command Shift D | Shift Super D
+org.gnome.Ptyxis | Command E | Super E
+org.gnome.Ptyxis | Command J | Super J
+org.gnome.Ptyxis | Command K | Super K
+org.gnome.Ptyxis | Command Y | Super Y
+org.gnome.Ptyxis | Command [ | Super [
+org.gnome.Ptyxis | Command ] | Super ]
+org.gnome.Ptyxis | Command \ | Super \
+org.gnome.Ptyxis | Command / | Super /
+org.gnome.Ptyxis | Command Return | Super Return
+org.gnome.Ptyxis | Command Q | Alt F4
+org.gnome.Ptyxis | Control Command Q | Control Super Q
+org.gnome.Ptyxis | Control Command D | Control Super D
+org.gnome.Ptyxis | Control Command M | Control Super M
+org.gnome.Ptyxis | Command Shift 5 | Shift Super 5
+org.gnome.Ptyxis | Option Command 8 | Alt Super 8
+kitty | Command D | Super D
+kitty | Command \ | Super \
+
+# --- GNOME's Files ---------------------------------------------------------------------------
+org.gnome.Nautilus | Command Backspace | Delete
+org.gnome.Nautilus | Command Down | Return
+org.gnome.Nautilus | Command Up | Alt Up
+org.gnome.Nautilus | Command I | Alt Return
+org.gnome.Nautilus | Command 1 | Control 1
+
+# --- our own Files: every key that stands in its menus -------------------------------------------
+miracleos-files | Command N | Control N
+miracleos-files | Command Shift N | Control Shift N
+miracleos-files | Command F | Control F
+miracleos-files | Command W | Control W
+miracleos-files | Command Z | Control Z
+miracleos-files | Command Shift Z | Control Shift Z
+miracleos-files | Command C | Control C
+miracleos-files | Command X | Control X
+miracleos-files | Command V | Control V
+miracleos-files | Command D | Control D
+miracleos-files | Command A | Control A
+miracleos-files | Command I | Control I
+miracleos-files | Command 1 | Control 1
+miracleos-files | Command 2 | Control 2
+miracleos-files | Command 3 | Control 3
+miracleos-files | Command [ | Control [
+miracleos-files | Command ] | Control ]
+miracleos-files | Command Up | Alt Up
+miracleos-files | Command Down | Alt Down
+miracleos-files | Command Backspace | Control Backspace
+miracleos-files | Command Shift Backspace | Control Shift Backspace
+miracleos-files | Command Shift . | Control H
+miracleos-files | Command H | Super H
+
+# --- our own browser: the same ---------------------------------------------------------------------
+miracleos-browser | Command T | Control T
+miracleos-browser | Command Shift T | Control Shift T
+miracleos-browser | Command N | Control N
+miracleos-browser | Command Shift N | Control Shift N
+miracleos-browser | Command W | Control W
+miracleos-browser | Command 1 | Control 1
+miracleos-browser | Command 8 | Control 8
+miracleos-browser | Command 9 | Control 9
+miracleos-browser | Command L | Control L
+miracleos-browser | Command [ | Control [
+miracleos-browser | Command ] | Control ]
+miracleos-browser | Command R | Control R
+miracleos-browser | Command D | Control D
+miracleos-browser | Command F | Control F
+miracleos-browser | Command Y | Control H
+miracleos-browser | Command Shift Y | Control Shift Y
+miracleos-browser | Command , | Control ,
+miracleos-browser | Command = | Control =
+miracleos-browser | Command - | Control -
+miracleos-browser | Command 0 | Control 0
+miracleos-browser | Command P | Control P
+miracleos-browser | Command S | Control S
+miracleos-browser | Command H | Super H
+
+# --- apps that are left alone: games, Blender, OBS ----------------------------------------------------
+# No rule may touch these, neither a Command key nor any other.
+steam_app_1234 | Command Q | Super Q
+steam_app_1234 | Command 1 | Super 1
+steam_app_1234 | Option Left | Alt Left
+gamescope | Command D | Super D
+org.blender.Blender | Command Q | Super Q
+org.blender.Blender | Command D | Super D
+com.obsproject.Studio | Command Q | Super Q

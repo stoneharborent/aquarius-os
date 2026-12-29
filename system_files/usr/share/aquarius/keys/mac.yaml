@@ -37,6 +37,22 @@
 # that applies wins. That is why the app-specific blocks come before the
 # general one.
 #
+# ⚠️ A RULE ALSO COUNTS WHEN YOU HOLD MORE KEYS THAN IT SAYS. `Super-f: C-f` is
+# written for Command-F, but Command-Shift-F lands there too, and arrives as
+# Control-Shift-F. That is handy: it saves a second line for every Shift. It
+# also cost us the lock key until 2026-12-29. Control-Command-Q landed at
+# `Super-q: A-F4` in the same way and arrived as Control-Alt-F4, which is how
+# you ask Linux for a black text screen.
+#
+# So this is how a rule is found:
+#   1. A rule that fits the keys EXACTLY goes first, whichever block it is in.
+#   2. Only when there is none, the first rule that fits with keys left over.
+#   3. A block that says `exact_match: true` is only asked in step 1.
+#
+# Control and Command TOGETHER belong to the desktop: Q locks the screen, D
+# starts dictation. A key that has such a twin goes in block 5, where only the
+# exact keys count.
+#
 # Key names come from Linux's own list. `Super_L`, `Alt_L`, `Backspace`,
 # `Print`, `comma`, `minus`, `equal`, `grave` are all spelled the way xremap
 # expects. If you invent a name, the whole file is rejected and the service
@@ -142,6 +158,37 @@ keymap:
       Super-w: C-Shift-w   # close tab
       Super-n: C-Shift-n   # new window
 
+      # Command and a number goes to that tab. The terminals of Linux have Option
+      # and the number for it.
+      Super-1: A-1
+      Super-2: A-2
+      Super-3: A-3
+      Super-4: A-4
+      Super-5: A-5
+      Super-6: A-6
+      Super-7: A-7
+      Super-8: A-8
+      Super-9: A-9
+
+      # ⚠️ THESE STAY WHAT THEY ARE, AND THAT IS WHY THEY ARE WRITTEN DOWN. The
+      # blocks below make Control keys of them, and a terminal understands those
+      # in its own way: Control-D ends it, Control-\ kills the program that is
+      # running, Control-J is the Return key, Control-K throws away the rest of
+      # the line. Whoever adds a letter to the general block has to ask what
+      # Control and that letter do in a terminal, and add it here as well if
+      # that is something else.
+      Super-d: Super-d
+      Super-Shift-d: Super-Shift-d
+      Super-e: Super-e
+      Super-j: Super-j
+      Super-k: Super-k
+      Super-y: Super-y
+      Super-leftbrace: Super-leftbrace
+      Super-rightbrace: Super-rightbrace
+      Super-backslash: Super-backslash
+      Super-slash: Super-slash
+      Super-Enter: Super-Enter
+
   # ===========================================================================
   # BLOCK 2 — FILES (NAUTILUS), WHERE MAC HABITS ARE DIFFERENT AGAIN
   # ===========================================================================
@@ -160,7 +207,35 @@ keymap:
       Super-i: A-Enter             # Get Info (Linux calls it Properties)
 
   # ===========================================================================
-  # BLOCK 3 — EVERYTHING ELSE
+  # BLOCK 3 — THE APPS THAT MIRACLEOS BRINGS ITSELF
+  # ===========================================================================
+  # Our own Files and our own browser say "Cmd" in their menus and listen for
+  # Control, so nearly everything comes from the general block. Here is only
+  # what means something else in them than anywhere else.
+  #
+  # Command-H is not here on purpose. On a Mac it puts the window away, in
+  # every app, and here it does the same: it goes to the desktop. So hidden
+  # files and History have the keys that the Finder and Safari have for them.
+  # ===========================================================================
+  - name: Our own Files — going up, opening, and hidden files
+    application:
+      only:
+        - miracleos-files
+    remap:
+      Super-Up: A-Up               # the folder above
+      Super-Down: A-Down           # open what is chosen
+      Super-Shift-dot: C-h         # show the hidden files, or hide them again
+
+  - name: Our own browser — History and Downloads
+    application:
+      only:
+        - miracleos-browser
+    remap:
+      Super-y: C-h                 # History, as in Safari
+      Super-Shift-y: C-Shift-y     # Downloads
+
+  # ===========================================================================
+  # BLOCK 4 — EVERYTHING ELSE
   # ===========================================================================
   # This is the main rule table, and it is where 95% of the Mac feeling comes
   # from. It applies in every app EXCEPT the ones listed under `not` below.
@@ -198,6 +273,9 @@ keymap:
   # There is no third state and no setting of its own. One question, asked
   # once, at first login.
   #
+  # `&left_alone` gives the list a name, so that block 5 can use the same one.
+  # There is only this one list to edit.
+  #
   # To stop Aquarius Keys touching an app, add its id to this list. To find
   # out what an app calls itself, click on its window and run:
   #
@@ -211,7 +289,7 @@ keymap:
   # ---------------------------------------------------------------------------
   - name: The Mac shortcut set — everywhere except the apps listed below
     application:
-      not:
+      not: &left_alone
         # ⚠️ `resolve` was here until 2026-09-08 and is deliberately gone. See
         # the block above. DaVinci Resolve follows the OS's keyboard setting
         # now, like everything else on the machine.
@@ -260,28 +338,30 @@ keymap:
                                    # zz1-aquarius-40-keys.gschema.override)
 
       # -----------------------------------------------------------------------
+      # What apps have of their own
+      # -----------------------------------------------------------------------
+      # Until 2026-12-29 these went to the desktop, which has nothing on them,
+      # so they did nothing at all, although the menus of our own apps name
+      # them. In a terminal they mean something else, so block 1 leaves them
+      # as they are. Command-D belongs here too, and is in block 5.
+      Super-leftbrace: C-leftbrace    # the [ key: back, or less indented
+      Super-rightbrace: C-rightbrace  # the ] key: forward, or more indented
+      Super-e: C-e                 # Compile in Writer
+      Super-j: C-j                 # with Shift, the terminal in Writer
+      Super-k: C-k                 # search in Writer, a link in a document
+      Super-y: C-y                 # do it again (in our browser: History, see block 3)
+      Super-backslash: C-backslash # the side bar in Writer, a cut in Resolve
+      Super-slash: C-slash         # with Shift (Command-?), all keys of an app
+      Super-Enter: C-Enter         # send
+
+      # -----------------------------------------------------------------------
       # Windows and tabs
       # -----------------------------------------------------------------------
       Super-n: C-n                 # new window
       Super-t: C-t                 # new tab
       Super-Shift-t: C-Shift-t     # reopen the tab you just closed
       Super-w: C-w                 # close tab
-
-      # Quit. This one is not a Control shortcut at all.
-      #
-      # Alt-F4 is the "close this window" instruction that the window manager
-      # itself listens for — GNOME's Mutter uses it — so it
-      # works even in
-      # apps that have no Quit shortcut of their own. That makes it more
-      # reliable than sending Control-Q, which only some apps understand.
-      #
-      # Honest difference from a Mac: this closes the WINDOW. On macOS,
-      # Command-Q quits the whole app. On Linux almost every app quits when its
-      # last window closes, so in practice they behave the same.
-      #
-      # If you would rather it sent Control-Q, change the right-hand side to
-      # `C-q` and rebuild.
-      Super-q: A-F4
+                                   # (Command-Q, quit, is in block 5)
 
       # -----------------------------------------------------------------------
       # Settings and zoom
@@ -340,6 +420,37 @@ keymap:
       # compile fine, run fine, and take no screenshots.
       Super-Shift-3: SYSRQ
       Super-Shift-4: Shift-SYSRQ
+      # This one the desktop listens for itself: the panel for pictures and
+      # films. It has to be written down, or the 5 below would take it.
+      Super-Shift-5: Super-Shift-5
+
+      # -----------------------------------------------------------------------
+      # Command and a number
+      # -----------------------------------------------------------------------
+      # In a browser it goes to that page, in Files it changes between grid,
+      # list and columns, and in Writer it makes a line a scene, an action, a
+      # character and so on. With Shift or Option it is a list or a heading in
+      # Google Docs.
+      #
+      # GNOME has Super and a number for "the first app in the dock, the
+      # second …". A Mac doesn't have that, so the apps get it here.
+      #
+      # The magnifier for the whole screen keeps its keys. They are the same
+      # as on a Mac: Option-Command-8 turns it on and off, = and - change it.
+      Super-A-8: Super-A-8
+      Super-A-equal: Super-A-equal
+      Super-A-minus: Super-A-minus
+      # ⚠️ The numbers stand BELOW the pictures on purpose. With Control held
+      # as well, the first rule in the list is the one that counts.
+      Super-1: C-1
+      Super-2: C-2
+      Super-3: C-3
+      Super-4: C-4
+      Super-5: C-5
+      Super-6: C-6
+      Super-7: C-7
+      Super-8: C-8
+      Super-9: C-9
 
       # -----------------------------------------------------------------------
       # WHAT IS DELIBERATELY NOT IN THIS LIST
@@ -361,6 +472,8 @@ keymap:
       #   Command-Shift-Tab      switch apps backwards. The same.
       #   Command-`              switch between windows of the same app. GNOME
       #                          listens for Super-`.
+      #   Command-H              put the window away. GNOME listens for
+      #                          Super-H.
       #
       # ⚠️ THE TWO DESKTOPS CHANGED ON 2026-09-15 AND THESE LINES CHANGED WITH
       # THEM. They used to describe the Aquarius Session, our own desktop, which
@@ -371,7 +484,41 @@ keymap:
       # ../docs/decision-2026-10-19-gnome-only-and-open-drives.md.
 
   # ===========================================================================
-  # BLOCK 4 — A NOTE ON WHAT IS *NOT* HERE
+  # BLOCK 5 — ONLY THESE KEYS EXACTLY, BECAUSE THE DESKTOP HAS A TWIN OF THEM
+  # ===========================================================================
+  # `exact_match: true` means: Command-Q, and nothing held besides. With Control
+  # as well it is not this rule's business, so it goes to the desktop as it is:
+  #
+  #   Control-Command-Q      lock the screen
+  #   Control-Command-D      dictation, on a Mac
+  #
+  # It works in the same apps as the block above: `*left_alone` is its list.
+  # ===========================================================================
+  - name: The Mac shortcut set, for the keys that the desktop also has with Control
+    exact_match: true
+    application:
+      not: *left_alone
+    remap:
+      # Quit. This one is not a Control shortcut at all.
+      #
+      # Alt-F4 is the "close this window" instruction that the window manager
+      # itself listens for — GNOME's Mutter uses it — so it works even in apps
+      # that have no Quit shortcut of their own. That makes it more reliable
+      # than sending Control-Q, which only some apps understand.
+      #
+      # Honest difference from a Mac: this closes the WINDOW. On macOS,
+      # Command-Q quits the whole app. On Linux almost every app quits when its
+      # last window closes, so in practice they behave the same.
+      #
+      # If you would rather it sent Control-Q, change the right-hand side to
+      # `C-q` and rebuild.
+      Super-q: A-F4
+
+      Super-d: C-d                 # a favorite in the browser, a copy in Files
+      Super-Shift-d: C-Shift-d
+
+  # ===========================================================================
+  # BLOCK 6 — A NOTE ON WHAT IS *NOT* HERE
   # ===========================================================================
   # There is no block for "the physical Control key". It is not touched
   # anywhere in this file, at all. Control-C in a terminal is Control-C.
