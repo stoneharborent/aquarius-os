@@ -1,0 +1,45 @@
+# Do the Mac-style keys arrive where they should?
+#
+# This doesn't build an image. It takes the keyboard program in the version that
+# is in the image, gives it our rules, and asks it for every line of
+# tests/keys-arrive.table. That takes about a minute.
+name: Keys tests
+
+on:
+  pull_request:
+    paths:
+      - 'system_files/usr/share/aquarius/keys/**'
+      - 'build_files/74-xremap-build.sh'
+      - 'tests/*keys-arrive*'
+      - '.github/workflows/keys-tests.yml'
+  push:
+    branches:
+      - main
+      - fedora-45
+      - 'feat/f45-mac*'
+    paths:
+      - 'system_files/usr/share/aquarius/keys/**'
+      - 'build_files/74-xremap-build.sh'
+      - 'tests/*keys-arrive*'
+      - '.github/workflows/keys-tests.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  keys:
+    name: What arrives when somebody presses keys
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Check the script itself
+        run: shellcheck --severity=warning tests/test-keys-arrive.sh
+      - name: Ask the real keyboard program
+        run: ./tests/test-keys-arrive.sh
