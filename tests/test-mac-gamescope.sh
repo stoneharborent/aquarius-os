@@ -10,7 +10,7 @@ check() { # check <what> <expected> [NAME=value...]
     local got
     got="$(env -u GAMESCOPE_PREFER_DRM AQ_DRM_DIR="${D}/drm" AQ_GAMESCOPE="${D}/fake" "${@:3}" \
         mac_files/system/usr/libexec/aquarius-mac-gamescope --steam 2> /dev/null)"
-    if [ "${got}" = "$2 --backend drm --max-scale 2 --cursor-scale-height 720 --steam" ]; then echo "  ok   $1"; else echo "  FAIL $1: ${got}"; fails=1; fi
+    if [ "${got}" = "$2 --backend drm --max-scale 2 --cursor-scale-height 1440 --steam" ]; then echo "  ok   $1"; else echo "  FAIL $1: ${got}"; fails=1; fi
 }
 # shellcheck disable=SC2016
 printf '#!/bin/sh\necho "${GAMESCOPE_PREFER_DRM:-none} $*"\n' > "${D}/fake"

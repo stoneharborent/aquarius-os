@@ -46,7 +46,8 @@
 #      From 2026-09-15 to then it could also say "plasma", and the way back
 #      out of Game Mode followed it. The note is still written, so that a
 #      second desktop could come back one day without rewriting this; but
-#      the way back now ALWAYS lands in GNOME, whatever an old note says.
+#      the way back lands in GNOME, whatever an old note says.
+#      Since 2026-12-27 it can also say "miracleos", our own desktop.
 #
 # Steps 1 and 2 need an administrator, so they are handed to
 # /usr/libexec/aquarius-session-root through pkexec. On this computer, for the
@@ -60,9 +61,11 @@ set -uo pipefail
 
 AQ_ROOT_HELPER="/usr/libexec/aquarius-session-root"
 AQ_GAME_SESSION="gamescope-session-steam"
+AQ_GAME_UNIT="gamescope-session-plus@steam.service"
 AQ_STATE_DIR="${XDG_STATE_HOME:-${HOME:-/tmp}/.local/state}/aquarius"
 AQ_REMEMBERED="${AQ_STATE_DIR}/desktop-session"
 AQ_FLAG_FILE="/etc/aquarius/login-mode"
+AQ_SESSION_DIR="/usr/share/wayland-sessions"
 
 # ⚠️ EVERYTHING SAID HERE ALSO GOES TO THE JOURNAL. This runs while the screen
 # is being taken away — from a desktop that is closing, or from inside Steam,
@@ -85,7 +88,7 @@ die() {
 # -----------------------------------------------------------------------------
 # Which desktop am I in right now?
 # -----------------------------------------------------------------------------
-# Answers `gnome`, or nothing at all if we are not in a desktop (which is the
+# Answers `gnome` or `miracleos`, or nothing at all if we are not in a desktop (which is the
 # case when Steam calls this from inside Game Mode).
 #
 # The desktop announces itself in XDG_CURRENT_DESKTOP ("GNOME"). When that is
@@ -95,13 +98,35 @@ die() {
 # ⚠️ ONE DESKTOP SINCE 2026-10-19. Until then this could also answer `plasma`.
 # KDE Plasma is no longer in the image, so anything that is not Game Mode and
 # not obviously "no desktop at all" is GNOME.
+#
+# ⚠️ ASK FOR GAME MODE'S OWN SERVICE FIRST (2026-12-27, MacBook Neo). The name is
+# a note passed from program to program, and it can be an old one. On the Neo,
+# "Switch to Desktop" wrote:
+#
+#     asked for 'plasma' from 'gnome'; next session: gnome
+#     done. This session is about to end, ...
+#
+# It believed it was called from GNOME, where the caller ends the session, so it
+# ended nothing and the Mac sat in Game Mode until the power button. Whether Game
+# Mode's service is running is a fact, not a note.
+aq_in_game_mode() {
+    command -v systemctl > /dev/null 2>&1 \
+        && systemctl --user is-active --quiet "${AQ_GAME_UNIT}" 2> /dev/null
+}
+
 aq_current_desktop() {
     local d="${XDG_CURRENT_DESKTOP:-}"
+    if aq_in_game_mode; then
+        echo ""
+        return 0
+    fi
     if [ -z "${d}" ] && command -v systemctl > /dev/null 2>&1; then
         d="$(systemctl --user show-environment 2> /dev/null | sed -n 's/^XDG_CURRENT_DESKTOP=//p' | tail -n 1)"
     fi
     case "${d}" in
         *[Gg][Aa][Mm][Ee][Ss][Cc][Oo][Pp][Ee]*) echo "" ;;
+        # The MiracleOS desktop says "MiracleOS:GNOME", so it is asked about first.
+        *MiracleOS*) if [ -r "${AQ_SESSION_DIR}/miracleos.desktop" ]; then echo miracleos; else echo gnome; fi ;;
         *[Gg][Nn][Oo][Mm][Ee]*) echo gnome ;;
         *)
             if pgrep -x gnome-shell > /dev/null 2>&1; then
@@ -116,15 +141,22 @@ aq_current_desktop() {
 # -----------------------------------------------------------------------------
 # Which desktop should "Switch to Desktop" take me back to?
 # -----------------------------------------------------------------------------
-# GNOME. Always, since 2026-10-19 — it is the only desktop on the machine. A
+# The one it was written down in: GNOME, or our own MiracleOS desktop where the
+# image has it (2026-12-27). Anything else is GNOME. A
 # note left behind from before then that says "plasma" is read, reported in the
 # journal, and overruled: following it would send the person to a desktop that
 # is no longer installed, which is a login screen that comes straight back.
 aq_remembered_desktop() {
     local d=""
     [ -r "${AQ_REMEMBERED}" ] && d="$(tr -d '[:space:]' < "${AQ_REMEMBERED}")"
+    # The other desktop we make ourselves. If a later image doesn't have it any
+    # more, the answer is GNOME.
+    if [ "${d}" = "miracleos" ] && [ -r "${AQ_SESSION_DIR}/miracleos.desktop" ]; then
+        echo miracleos
+        return 0
+    fi
     case "${d}" in
-        "" | gnome) ;;
+        "" | gnome | miracleos) ;;
         *) say "an old note says you came from '${d}'; that desktop is no longer on this computer, so you are going to GNOME." >&2 ;;
     esac
     echo gnome
@@ -352,7 +384,8 @@ aq_end_game_session() {
     # -------------------------------------------------------------------------
     if command -v steam > /dev/null 2>&1 && pgrep -x steam > /dev/null 2>&1; then
         say "asking Steam to close, which ends Game Mode."
-        steam -shutdown > /dev/null 2>&1 \
+        # With a time limit: on a Mac this command starts a good part of Steam.
+        timeout 15 steam -shutdown > /dev/null 2>&1 \
             || say "Steam did not take the request; carrying on and stopping the session anyway."
         # Up to ten seconds, in half-second glances. Steam saves what it is
         # doing on the way out, and walking off while it is still writing is
@@ -458,8 +491,7 @@ case "${aq_target}" in
         aq_remember_desktop "${aq_from}"
         ;;
     desktop | plasma | plasma-wayland-persistent | plasma-x11-persistent | gnome)
-        # All five words mean the same thing: take me back to the desktop,
-        # which is GNOME.
+        # All five words mean the same thing: take me back to the desktop.
         aq_session="$(aq_remembered_desktop)"
         ;;
     *)
@@ -468,6 +500,15 @@ case "${aq_target}" in
 esac
 
 say "asked for '${aq_target}' from '${aq_from:-Game Mode}'; next session: ${aq_session}"
+
+# Asked for the desktop, on the desktop: Steam's full-screen look can be open in
+# a window there, and it has the same button. There is no session to end, and no
+# reason to touch the login screen. Closing Steam is what the person means.
+if [ -n "${aq_from}" ] && [ "${aq_session}" != "${AQ_GAME_SESSION}" ]; then
+    say "the desktop is already here, so only Steam has to close."
+    timeout 15 steam -shutdown > /dev/null 2>&1 || true
+    exit 0
+fi
 
 # -----------------------------------------------------------------------------
 # The two root jobs

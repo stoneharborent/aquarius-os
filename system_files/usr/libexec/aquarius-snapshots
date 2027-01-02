@@ -701,6 +701,10 @@ aqs_status() {
     if [ "${any}" -eq 0 ]; then
         echo "  No folder is being snapshotted."
     fi
+    # On a Mac, aquarius-mac-games-apart does this before Steam starts.
+    if [ "$(aqs_classify_path "${HOME:-}/.steam/root/steamapps/common")" = subvolume ]; then
+        echo "  Steam's games are left out: Steam can always download them again."
+    fi
     echo
     if [ -d "${AQS_HOME_SUBVOL}" ]; then
         echo "  Free space on the home disk: $(df -h --output=avail "${AQS_HOME_SUBVOL}" 2> /dev/null | tail -n 1 | tr -d ' ')" \

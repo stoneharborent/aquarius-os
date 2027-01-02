@@ -257,6 +257,8 @@ aq_file_has "${UDEV_RULE}" 'SUBSYSTEM=="block"' \
 # program the person runs write over it, so that disk must be skipped first.
 aq_file_has "${UDEV_RULE}" '^SUBSYSTEM=="block", SUBSYSTEMS=="nvme", ATTRS\{transport\}=="apple-nvme", GOTO="aquarius_apfs_end"$' \
     "a Mac's built-in disk, where macOS lives, is never handed over"
+aq_file_has "${UDEV_RULE}" '^SUBSYSTEM=="block", SUBSYSTEMS=="nvme", ATTRS\{transport\}=="apple-nvme", ENV\{ID_FS_TYPE\}=="apfs", ENV\{UDISKS_IGNORE\}="1"$' \
+    "and no file manager offers to open it"
 
 # ⚠️ THE FILE NAME IS PART OF THE FEATURE. udev reads its rules in number order:
 # 60-persistent-storage.rules is what works out ID_FS_TYPE, and 73-seat-late.rules

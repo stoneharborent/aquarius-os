@@ -308,6 +308,11 @@ for unit in aquarius-boot-map aquarius-mac-flatpak-graphics; do
         bad "${unit} is missing or not switched on"
     fi
 done
+if [ -e /usr/lib/systemd/system/timers.target.wants/aquarius-mac-tidy.timer ] && [ -x /usr/libexec/aquarius-mac-tidy ]; then
+    ok "aquarius-mac-tidy runs ten minutes after every start"
+else
+    bad "aquarius-mac-tidy is missing or not switched on"
+fi
 
 # Aurora's package sets up the Flatpak graphics driver as it installs, in /var.
 # /var belongs to the Mac, so that work would be lost or go stale. Take it out;

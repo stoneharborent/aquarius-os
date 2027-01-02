@@ -98,11 +98,31 @@ done
 for icon in steam aquarius-game-mode; do
     if [ -s "/usr/share/icons/hicolor/48x48/apps/${icon}.png" ]; then ok "icon: ${icon}"; else bad "icon ${icon} is missing"; fi
 done
+if grep -rliE '^(Name|Comment)=.*Aurora (Play|Proton)' /usr/share/applications > /dev/null; then bad "Aurora's game launcher is in the menu again"; else ok "no Aurora game launcher in the menu"; fi
+if [ -s /usr/share/applications/org.miracleos.Games.desktop ] && [ -s /usr/share/icons/hicolor/scalable/apps/org.miracleos.Games.svg ]; then ok "Miracle Games is in the menu, with its icon"; else bad "Miracle Games or its icon is missing"; fi
+# Loads the whole window's code. It needs no screen for that.
+if python3 -c 'import importlib.machinery as m, importlib.util as u; s = u.spec_from_loader("play", m.SourceFileLoader("play", "/usr/libexec/aurora-steam-native/bin/aurora-play")); p = u.module_from_spec(s); s.loader.exec_module(p); assert p.APP_ID == "org.miracleos.Games"' > /tmp/games.txt 2>&1; then ok "and its program loads"; else bad "Miracle Games does not load: $(tail -n 1 /tmp/games.txt)"; fi
+aq_file_has /usr/libexec/aurora-steam-native/prepare-proton 'aquarius-mac-proton-name' "Steam's list says Miracle Proton"
+# A pretend Steam, up to the moment when the real one would open. There are no
+# snapshots in here, so our program only says that, and Steam has to open anyway.
+# What it does on a Mac's disk: test-mac-games-apart.py and rehearse-mac-switch.sh.
+PRETEND="$(mktemp -d)"
+install -D /dev/null "${PRETEND}/Steam/steamrtarm64/steam"
+printf '#!/bin/sh\ncase "$2" in */bash) echo "Steam opens" ;; esac\n' > "${PRETEND}/pages"
+chmod +x "${PRETEND}/pages"
+HOME="${PRETEND}" AURORA_STEAM_ROOT="${PRETEND}/Steam" AURORA_USERPAGES_LAUNCHER="${PRETEND}/pages" AURORA_STEAM_CONSOLE_LOG="${PRETEND}/log" \
+    AURORA_STEAM_PROTON=0 AURORA_STEAM_GAMEMODE=0 /usr/bin/steam > "${PRETEND}/said" 2>&1 || true
+if grep "Steam's games stay as they are for now.*this disk has no snapshots" "${PRETEND}/said" > /dev/null; then ok "before Steam opens, its games leave the hourly snapshots"; else bad "Steam's start does not look after the games: $(tail -n 2 "${PRETEND}/said" | tr '\n' ' ')"; fi
+if grep 'Steam opens' "${PRETEND}/log" > /dev/null; then ok "and Steam opens, whatever comes of that"; else bad "Steam would not open: $(tail -n 2 "${PRETEND}/said" "${PRETEND}/log" | tr '\n' ' ')"; fi
+rm -rf "${PRETEND}"
 # A plain copy, because a container refuses to start one that may ask for smooth timing.
 cp --preserve=mode /usr/bin/aquarius-gamescope /tmp/gamescope-copy
 AQ_GAMESCOPE=/tmp/gamescope-copy /usr/libexec/aquarius-mac-gamescope --help > /tmp/gamescope-mac.txt 2>&1 || true
 if grep -e '--prefer-drm' /tmp/gamescope-mac.txt > /dev/null; then ok "Game Mode's gamescope starts, and can be told where the screen is"; else bad "Game Mode's gamescope does not start: $(head -n 3 /tmp/gamescope-mac.txt | tr '\n' ' ')"; fi
 if getcap /usr/bin/aquarius-gamescope | grep cap_sys_nice > /dev/null; then ok "and may ask for smooth timing"; else bad "aquarius-gamescope lost cap_sys_nice"; fi
+aq_file_has "/usr/lib/systemd/user/gamescope-session-plus@.service.d/10-aquarius-mac.conf" '^ExecStartPre=-/usr/libexec/aquarius-mac-steam-setup$' "Game Mode skips the Steam Machine set-up"
+if [ -x /usr/libexec/aquarius-mac-steam-setup ] && HOME=/nobody-here /usr/libexec/aquarius-mac-steam-setup > /dev/null; then ok "and that program runs"; else bad "aquarius-mac-steam-setup does not run"; fi
+if AQ_SPEAKERS="$(timeout 60 /ctx/tests/check-mac-speaker-name.sh 2>&1)"; then ok "under the volume slider, Steam can read \"${AQ_SPEAKERS}\""; else bad "the speakers have no readable name for Steam: ${AQ_SPEAKERS}"; fi
 aq_file_has /etc/aquarius/login-mode '^mode=desktop$' "the Mac still starts at the login screen"
 if [ -d /usr/share/guestos/fex-mesa ]; then ok "the folder for translated games' driver exists"; else bad "/usr/share/guestos/fex-mesa is missing, and a Mac can't make it"; fi
 if AQ_MISSING_LIBS="$(ldd /usr/bin/FEX | grep 'not found')"; then bad "the translator misses libraries: ${AQ_MISSING_LIBS}"; else ok "the translator has every library it needs"; fi
@@ -192,10 +212,11 @@ aq_file_has /etc/sysconfig/update-aura '^AURA_UPDATE_DISABLED=1$' "nothing chang
 if [ "$(systemctl is-enabled bootc-fetch-apply-updates.timer 2> /dev/null || true)" = "masked" ]; then ok "it never updates and restarts by itself"; else bad "Fedora's updater would restart the Mac by itself"; fi
 if compgen -G '/usr/lib/efi/grub2/*/EFI/BOOT/grubaa64.efi' > /dev/null; then ok "GRUB is where U-Boot looks for it"; else bad "GRUB is not in EFI/BOOT"; fi
 if [ -z "$(ls -A /boot)" ]; then ok "/boot is empty, as an image needs it"; else bad "/boot is not empty: $(ls -A /boot | tr '\n' ' ')"; fi
-for unit in aquarius-boot-map aquarius-mac-flatpak-graphics; do
-    if systemd-analyze verify "/usr/lib/systemd/system/${unit}.service"; then ok "${unit}.service is well-formed"; else bad "${unit}.service is not well-formed"; fi
+for unit in aquarius-boot-map.service aquarius-mac-flatpak-graphics.service aquarius-mac-tidy.service aquarius-mac-tidy.timer; do
+    if systemd-analyze verify "/usr/lib/systemd/system/${unit}"; then ok "${unit} is well-formed"; else bad "${unit} is not well-formed"; fi
 done
 
 if [ -x /usr/libexec/aquarius-mac-convert ] && command -v setfiles findmnt bootc > /dev/null; then ok "the converter has what it needs"; else bad "the converter, or a tool it needs, is missing"; fi
+if [ -x /usr/libexec/aquarius-mac-tidy ] && command -v btrfs > /dev/null; then ok "clearing up after it, too"; else bad "aquarius-mac-tidy, or btrfs, is missing"; fi
 
 aq_finish "The finished Mac image"

@@ -8,8 +8,12 @@
 # and tell Gamescope (/usr/bin/aquarius-gamescope, built with Aurora's change
 # that lets it be told).
 #
-# The sizes at the end are the ones Aurora uses: they stop the pointer and small
-# games from being tiny, or huge, on a very sharp screen.
+# The two sizes at the end are for very sharp screens. "--max-scale 2" is Aurora's
+# and keeps small games from being tiny, or huge. "--cursor-scale-height" is the
+# arrow: 36 pixels tall, times how often this number fits in the screen's height
+# (never less than once). Aurora's 720 fits twice on a MacBook Neo (1506), and 72
+# pixels was far too big there. With 1440 it is 36 on every MacBook and on 4K, and
+# 72 only from 5K up.
 #
 # Started by gamescope-session-plus. Guide: docs/restart/mac.md.
 # ==============================================================================
@@ -34,4 +38,4 @@ if [ -z "${GAMESCOPE_PREFER_DRM:-}" ] && card="$(find_screen '^connected' || fin
 fi
 echo "aquarius: the Mac's screen is on ${GAMESCOPE_PREFER_DRM:-an unknown device}" >&2
 
-exec "${AQ_GAMESCOPE:-/usr/bin/aquarius-gamescope}" --backend drm --max-scale 2 --cursor-scale-height 720 "$@"
+exec "${AQ_GAMESCOPE:-/usr/bin/aquarius-gamescope}" --backend drm --max-scale 2 --cursor-scale-height 1440 "$@"

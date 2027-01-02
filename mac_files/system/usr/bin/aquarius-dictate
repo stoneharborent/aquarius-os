@@ -25,6 +25,8 @@ TYPIST = os.environ.get("AQ_DICTATE_TYPIST", "/usr/libexec/aquarius/eitype")
 ENGINE = os.environ.get("AQ_DICTATE_ENGINE", "/dev/accel/accel*")
 SERVICE = "aquarius-dictate.service"
 NOT_RUNNING, NO_SPEECH = 3, 4
+# A held key repeats after half a second, then about 30 times a second.
+QUIET = 0.7
 RUNTIME = pathlib.Path(os.environ.get("XDG_RUNTIME_DIR") or "/tmp")
 
 
@@ -84,6 +86,17 @@ def type_out(words):
     except (OSError, subprocess.TimeoutExpired):
         copied = False
     return "copied" if copied else "lost"
+
+
+def held():
+    """A shortcut that is held down starts this again and again. Only the first one counts."""
+    mark = RUNTIME / "aquarius-dictate.pressed"
+    try:
+        ago = time.time() - mark.stat().st_mtime
+    except OSError:
+        ago = QUIET
+    mark.touch()
+    return 0 <= ago < QUIET
 
 
 def listen():
@@ -151,6 +164,8 @@ def main():
         if phase() == "recording":
             run(LISTENER, "cancel")
             tell("Dictation stopped", "Nothing was typed.")
+        return 0
+    if held():
         return 0
     # One at a time: an impatient extra press while words are being typed must
     # not start a new recording.

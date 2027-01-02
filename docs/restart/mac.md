@@ -3,9 +3,9 @@
 Started 2026-12-23. This is about Macs with Apple's own chips (M1 and later, and
 the MacBook Neo). Older Intel Macs are ordinary PCs to AquariusOS.
 
-> **Not ready to install.** The Mac image is built and checked by GitHub, and
-> has started in a virtual computer, but never on a real Mac. The test version
-> is for the bench MacBook Neo only.
+> **For testing only.** The Mac image has run on one real Mac since 25 December
+> 2026, the bench MacBook Neo: Wi-Fi, sound, trackpad and lid all work there, and it
+> has taken several updates since.
 
 ## The short version
 
@@ -60,7 +60,29 @@ on a Mac.
   you type `aq game boot on`.
 - **Open Steam on the desktop once before Game Mode.** Game Mode says so if you
   haven't.
-- **Aurora Play** is a small extra launcher that comes with Aurora's Steam.
+- **No Steam Machine set-up.** Steam would show SteamOS's first steps (language,
+  network, update) the first time. We mark them as done before Game Mode starts.
+- **The Steam logo at the start.** Steam plays `steam_os_startup.webm` there,
+  which says "SteamOS". The same program copies Steam's own Big Picture film
+  into `config/uioverrides/movies` under that name, on the Mac itself: no Valve
+  film is in the image.
+- **The name under the volume slider.** Steam showed the speakers' internal name
+  there, `sgv2.voicing.j700` on a MacBook Neo. We give them the short name
+  "Speakers" (`60-miracleos-speaker-name.conf`). Aurora's speaker protection
+  finds them by the internal name, so that one must never change.
+- **The arrow** is half as big as Aurora makes it, about the size it has on the
+  desktop. The number is in `aquarius-mac-gamescope`.
+- **Switch to Desktop** goes back to the desktop you came from, GNOME or
+  MiracleOS. In the first version it got stuck on the MacBook Neo: our program
+  thought it was called from the desktop, so it did not close Game Mode.
+- **Miracle Games** is a small window with the games you installed in Steam. It
+  is Aurora's "Aurora Play" with our name and icon.
+- **Miracle Proton** is the tool that runs Windows games. You see its name in
+  Steam, under Settings, Compatibility. It is Aurora's Proton with our name, and
+  Steam picks it by itself.
+- **Games are not in the hourly snapshots** of your files, so a game you delete
+  frees its room at once. Saved games are in them, with a few exceptions. See
+  [Steam games on a Mac](snapshots.md#steam-games-on-a-mac).
 - Missing: Decky, and the Gaming shelf (Heroic, Lutris, ProtonUp-Qt and
   Protontricks).
 
@@ -260,6 +282,53 @@ by itself, without looking at the start-up file. To update:
 
 3. Restart, unless it says **DO NOT RESTART YET**.
 
+## The MiracleOS desktop, a second choice at the login screen
+
+The Mac image has two desktops. The gear at the login screen, under the password,
+offers **GNOME** and **MiracleOS**. GNOME stays the one that starts until somebody
+picks the other.
+
+- MiracleOS is our own desktop, from the repository
+  [aquarius-shell](https://github.com/stoneharborent/aquarius-shell). GNOME's
+  engine still runs underneath, and draws nothing itself.
+- The two keep their settings apart. MiracleOS starts with what you set in GNOME,
+  and what you change in MiracleOS stays there.
+- If our desktop falls, it starts again by itself. After five falls in a minute it
+  asks whether to try again or to log out, and then you can pick GNOME.
+- Which version is in the image: `AQUARIUS_SHELL_COMMIT` at the top of
+  `Containerfile.mac`. What goes where: `session/miracleos/install.sh` over there.
+
+### The test version
+
+Until it is ready, it is published under a tag of its own, `:miracle-testing`, from
+the branch `feat/f45-mac-miracle-desktop`. A Mac only gets it when somebody
+switches to it by hand:
+
+1. Keep today's version, so that you can always go back to it:
+
+   ```
+   sudo ostree admin pin 0
+   ```
+
+2. Switch. It downloads about 10 GB and restarts nothing:
+
+   ```
+   sudo bootc switch ghcr.io/stoneharborent/aquarius-os-mac:miracle-testing
+   ```
+
+3. Check the start-up file, as with every update, and restart unless it says
+   **DO NOT RESTART YET**:
+
+   ```
+   sudo /usr/libexec/aquarius-boot-map
+   ```
+
+To go back, `sudo bootc rollback` and restart. That brings back the whole system as
+it was. Files in your home folder stay as they are now.
+
+`tests/rehearse-mac-switch.sh` does all of this on a pretend disk before anything is
+published, both ways.
+
 ## From Aurora's Fedora to AquariusOS
 
 Aurora's Mac app installs Fedora, which is made of packages. AquariusOS is one
@@ -272,7 +341,7 @@ that the Mac updates like any other AquariusOS computer.
 | your account and password | programs you installed with `dnf` |
 | your home folder and everything in it | settings you changed in `/etc` |
 | saved Wi-Fi networks | paired Bluetooth devices |
-| computer name, language, keyboard, time zone | Fedora itself |
+| computer name, language, keyboard, time zone | Fedora itself, and what you keep in its `/var` or `/opt`, such as virtual machines |
 
 macOS is on another part of the disk and is not touched.
 
@@ -326,6 +395,49 @@ folder and the Wi-Fi settings.
 It cannot test Apple's hardware. It also uses a sister command
 (`bootc install to-filesystem`) for the copy, because the real one
 (`to-existing-root`) only works on a computer that is running the old system.
+
+## Room on the disk
+
+MiracleOS makes room by itself. Ten minutes after each start, `aquarius-mac-tidy`
+looks whether there is something to do:
+
+| What it does | How often | Room it makes |
+|---|---|---|
+| clears away the Fedora this Mac ran before, and what that downloaded | once | 10 GB |
+| squeezes MiracleOS, the version you can go back to, and your apps | once for each new version and app | 7 GB, and more for your apps |
+| hands back what the disk kept in reserve for its own lists | whenever it did one of the other two | up to a few GB |
+
+Measured on a copy of the MacBook Neo's disk, which went from 74 GB free to 92 GB.
+All 109,038 files of both versions were the same afterwards. The Neo itself was the
+first real Mac to do it, on 27 December 2026.
+Your files, your apps and the version you can go back to stay. To do it now, or to
+see that there is nothing left to do:
+
+```
+sudo /usr/libexec/aquarius-mac-tidy
+```
+
+### Giving up the way back
+
+The version you can go back to takes about 1 GB, because the two share most of
+their files. So this is rarely worth it. Afterwards `sudo bootc rollback` has nothing
+to go back to, until the next update. Only do this when the version you run has
+worked well for some days.
+
+1. Look at the list. The version you run has a dot in front, and should be number 0,
+   the first one. The one to give up is number 1.
+
+   ```
+   sudo ostree admin status
+   ```
+
+2. Give it up. If the first line says it wasn't pinned, that is fine:
+
+   ```
+   sudo ostree admin pin --unpin 1
+   sudo ostree admin undeploy 1
+   sudo bootc internals cleanup
+   ```
 
 ## What has to happen before anybody installs this
 
@@ -418,6 +530,9 @@ the charger, and be on Wi-Fi.
 7. Steam's power menu, bottom-left, then **Switch to Desktop**. GNOME should
    come back without a password.
 8. Restart. The Mac should show the login screen, as always.
+9. In Terminal type `aq snapshot status`. One line should say that Steam's games
+   are left out. Then install a small game and delete it again: about the same room
+   should be free as before.
 
 If something goes wrong, copy what these say:
 
@@ -451,7 +566,25 @@ systemctl status aurora-fex-mesa --no-pager
 - `build_files/68-mac-gaming.sh` has Steam. Game Mode is the PC's step,
   `71-game-mode.sh`, with a few Mac branches, and `72-gamescope-build.sh`
   compiles its Gamescope.
+- `build_files/21-mac-plymouth-build.sh` builds Plymouth, the program behind the star
+  at startup, again with one change, and `21-mac-plymouth.sh` puts it in. The reason is
+  in `mac_files/patches/plymouth/README.md`.
 - `mac_files/` holds files that only the Mac image gets.
+- `aquarius-mac-games-apart` keeps Steam's games out of the hourly snapshots. A
+  snapshot skips a btrfs subvolume, so Steam's `steamapps/common` becomes one, at
+  the same place. Steam's working folders (`downloading`, `temp`, `shadercache`)
+  move in there, and links stay behind: Steam moves finished downloads into
+  `common`, and between two subvolumes it would have to copy them. Don't turn all
+  of `steamapps` into a subvolume. Proton would then show Windows games another
+  path, `S:\common` instead of `S:\steamapps\common`.
+  `tests/test-mac-games-apart.py` tries it on a real btrfs disk in a file, also
+  with the power cut at every step.
+- `aquarius-mac-tidy` makes room on the disk. ostree reserves the room for each file
+  before it writes it, and btrfs never squeezes what goes into reserved room. So
+  systems and Flatpak apps are squeezed afterwards. All other files are squeezed as
+  they are written, because of the start option in
+  `/usr/lib/bootc/kargs.d/07-mac-squeeze.toml`. `compress=` in `/etc/fstab` comes too
+  late: the ramdisk opens the disk first, and what it says counts for all of it.
 - `.github/workflows/build-mac.yml` builds, checks and rehearses. From
   `fedora-45` only, it then publishes to `:45-testing` and nothing else.
 - bootc before 1.17.0 erased the Mac's start-up files during this kind of

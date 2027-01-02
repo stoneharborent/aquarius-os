@@ -146,7 +146,18 @@ for bold, italic and underline; Command-plus, Command-minus and Command-0 for
 zoom; Command-comma for an app's settings; Command-P to print; Command-R to
 reload; Command-L to jump to a browser's address bar; Command-Backspace to
 delete the word behind the cursor; Command-Up and Command-Down for the top and
-bottom of a document.
+bottom of a document; Command-[ and Command-] for back and forward.
+
+**Command and a number, and Command-D, E, J, K, Y, \\, / and Return** go to the app,
+which decides what they mean. In Writer, Command-1 to Command-7 make a line a
+scene, an action, a character and so on, and Command-E is Compile. In a browser
+Command-1 is the first page, and Command-D keeps a page. *(Since 29 December
+2026. Before that they did nothing, or opened an app from GNOME's dock.)*
+
+**Control and Command together** belong to the desktop, never to an app.
+**Control-Command-Q locks the screen.** On a Mac, Control-Command-D starts
+dictation. In the MiracleOS desktop, Control-Command-F gives a window the whole
+screen and takes it back. Command-H alone puts the window away.
 
 The complete list, with a plain-English note on every single rule, is the file
 itself: `system_files/usr/share/aquarius/keys/mac.yaml`.
@@ -297,6 +308,8 @@ to copy. AquariusOS gives you the Mac's answer on top of the Linux one:
 | **Control-C** | Interrupts the running program, exactly as always |
 | **Command-V** | Pastes |
 | **Command-T / W / N** | New tab / close tab / new window |
+| **Command-1 to 9** | Goes to that tab |
+| **Command-D, E, J, K, Y, [, ], \\, /, Return** | Nothing. As Control keys they would end the terminal, kill a program or throw a line away, so they are kept out |
 
 **The physical Control key is never touched by any of this.** Not in terminals,
 not anywhere. Nothing that was a Control shortcut before has been taken away —
@@ -334,6 +347,35 @@ Four shortcuts that mean something specific in a file manager:
 
 Everything else about Files — copy, paste, select all, new window — is the same
 as everywhere.
+
+### MiracleOS' own Files and its own browser
+
+On the MiracleOS desktop there are two apps of our own. The keys stand in their
+menus, and all of them work. These are the ones that mean something else there
+than in other apps:
+
+| You press | In our Files | In our browser |
+| --- | --- | --- |
+| **Command-Up** | The folder above | |
+| **Command-Down** | Open what is chosen | |
+| **Shift-Command-.** | Show the hidden files, or hide them again | |
+| **Command-Y** | | History |
+| **Shift-Command-Y** | | Downloads |
+
+They are the keys that the Finder and Safari have for it. Command-H is not among
+them, because on a Mac it puts the window away, and here it does so too.
+
+### In a browser
+
+From one page to the next, in our own browser, in Firefox and in Chrome:
+
+| You press | It goes to |
+| --- | --- |
+| **Shift-Command-[** or **Option-Command-Left** | The page before this one |
+| **Shift-Command-]** or **Option-Command-Right** | The page after it |
+
+Everywhere else these keys stay what they are. In DaVinci Resolve, Shift, Command
+and a bracket trim a clip.
 
 ---
 
@@ -422,6 +464,9 @@ Written down honestly, because every one of these is a real trade:
   edge of the screen instead, or use the window menu.
 - **Super-A no longer maximises a window** in the Aquarius Session, because
   Command-A has to be Select All.
+- **Super and a number no longer opens an app from GNOME's dock** (since 29
+  December 2026). Command-1 goes to the app you are in: a page in a browser, a
+  scene in Writer.
 - **The right-hand Alt key becomes a second Command key.** On a US layout that
   key does nothing anyway. On an international layout it is AltGr and it is how
   accented characters are typed — if you use one, delete the two lines marked in
@@ -429,6 +474,57 @@ Written down honestly, because every one of these is a real trade:
 - **Anyone sitting at the machine can read every key typed on it.** That is what
   remapping keys *is*, and every tool that does this has the same property. See
   "How the permission works" below for why our version is the narrow one.
+
+---
+
+## ⚠️ Reading a rule isn't pressing a key — the lock that never locked (29 December 2026)
+
+Control-Command-Q is the lock key. The rules said nothing about it, the build
+checked that they say nothing about it, and everybody was content. **On a
+keyboard it did something else: it asked Linux for a black text screen.**
+
+A rule also counts when you hold *more* than it says. `Super-f: C-f` is written
+for Command-F, and Command-Shift-F lands there as well and arrives as
+Control-Shift-F, which is what you want. In the same way Control-Command-Q landed
+at the rule for Command-Q. That one says Alt-F4, Control was held besides, and
+Control-Alt-F4 is how Linux is asked for its fourth text screen.
+
+**If you ever end up on one,** your work is still there. Control-Option-F1 or
+Control-Option-F2 goes back to the desktop. On a MacBook hold **fn** as well.
+
+Two things came out of it:
+
+1. **Command-Q and Command-D are in a block of their own** with
+   `exact_match: true`. Such a block only takes exactly what it says. Any key that
+   the desktop has with Control and Command goes there. The top of `mac.yaml`
+   explains how a rule is found.
+2. **The rules are asked, not read.** `tests/keys-arrive.table` has a line for
+   every key: the app in front, what somebody presses, what arrives.
+   `tests/test-keys-arrive.sh` puts all of them to the real keyboard program, as
+   an Apple keyboard and as a PC keyboard. GitHub does it whenever a rule
+   changes. If you change one, change its line in the table too.
+
+---
+
+## ⚠️ The terminal that wasn't one after unlocking (29 December 2026)
+
+On GNOME the remapper asks the add-on "Xremap" which app is in front. GNOME
+switches add-ons off at the lock screen, and on again after it. **Sometimes this
+one came back deaf: 20 times out of 150 when we tried it.** Until the next lock
+the remapper knew no app at all. In most apps you don't notice. In a terminal
+Command-C interrupted the program instead of copying.
+
+`build_files/74-xremap-build.sh` changes one line of the add-on now, and says why
+there. After that it answered 150 times out of 150.
+
+To see whether it has ever happened on a computer:
+
+```
+journalctl --user -u aquarius-keys | grep "updated to the latest version"
+```
+
+If nothing comes back, it hasn't. (The words are the remapper's own. The add-on is
+the latest version.)
 
 ---
 
@@ -448,11 +544,15 @@ work.
      "terminals behave differently" section above.
    - select some text, press **Command-C**, then **Command-V**. It must paste
      rather than interrupt.
+   - press **Command-D**. Nothing may happen. If the terminal closes, the
+     remapper does not know that this window is a terminal.
+   - lock the screen, unlock it, and try both again.
 4. **Command-Space** opens the search palette.
 5. **Command-Tab** switches apps. **Command-`** switches between windows of the
    same app. (Both work on GNOME today. See the known gap below for the Aquarius
    Session.)
-6. **Command-Q** closes the front window.
+6. **Command-Q** closes the front window. **Control-Command-Q** locks the
+   screen: you see the lock, not a black screen with text.
 7. **Command-Shift-4** opens the screenshot tool with an area selection.
 8. **Switch live**: `aq keys windows`, then immediately Control-C to copy in
    Firefox — no logging out. Then `aq keys mac` and check Command-C again.

@@ -1,0 +1,12 @@
+# Starts aquarius-mac-tidy.service ten minutes after the Mac starts, out of the
+# way of whoever is logging in. Most of the time there is nothing to do.
+#
+# Switched on by a link shipped in /usr, like every AquariusOS service; the
+# reason is written at aq_unit_is_on_from_usr in build_files/aq-lib.sh.
+[Unit]
+Description=Make room on this Mac's disk, some minutes after it starts
+Documentation=https://github.com/stoneharborent/aquarius-os/blob/main/docs/restart/mac.md
+ConditionPathExists=/proc/device-tree/compatible
+
+[Timer]
+OnBootSec=10min

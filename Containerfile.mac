@@ -16,6 +16,8 @@
 #   12-mac-nvidia-build.sh, 60-mac-nvidia.sh   an NVIDIA card in a box beside the
 #                        Mac, only in the NVIDIA version (NVIDIA=1)
 #   88-mac-trim.sh       takes out what only works on Intel and AMD computers
+#   88-mac-desktop-build.sh, 89-mac-desktop.sh   the MiracleOS desktop, a second
+#                        choice at the login screen next to GNOME
 #
 # LEFT OUT, because each needs Intel, AMD or NVIDIA hardware or software:
 # the kernel pin (58), the PC's NVIDIA step (60), DaVinci Resolve (62, 63), the
@@ -50,6 +52,11 @@ ARG AURORA_SNAPSHOT=testing-f45-20261224.12
 ARG XREMAP_VERSION=0.15.12
 ARG XREMAP_COMMIT=7e6649e442ca445b781e4cf0e90c165f86e717db
 
+# The MiracleOS desktop (github.com/stoneharborent/aquarius-shell), and the program
+# that draws it. To bring in a newer desktop, change the first line.
+ARG AQUARIUS_SHELL_COMMIT=f7e903bfd0dab3dfe9e100115d139bbcd5b4f7af
+ARG QUICKSHELL_COMMIT=4f508be500dea6e5732cc3d50382a0048b17e7b1
+
 # Everything the build scripts read. Nothing in here ships by itself.
 FROM scratch AS ctx
 COPY build_files /build_files
@@ -77,11 +84,27 @@ FROM quay.io/fedora/fedora:${FEDORA_VERSION} AS accent-build
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     /ctx/build_files/79-accent-paint-build.sh
 
+# The MiracleOS desktop. See build_files/88-mac-desktop-build.sh.
+FROM quay.io/fedora/fedora:${FEDORA_VERSION} AS desktop-build
+ARG AQUARIUS_SHELL_COMMIT
+ARG QUICKSHELL_COMMIT
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    AQUARIUS_SHELL_COMMIT="${AQUARIUS_SHELL_COMMIT}" QUICKSHELL_COMMIT="${QUICKSHELL_COMMIT}" \
+    /ctx/build_files/88-mac-desktop-build.sh
+
 # Gamescope for Game Mode, with Aurora's changes for a Mac's screen.
 FROM quay.io/fedora/fedora:${FEDORA_VERSION} AS gamescope-build
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     --mount=type=cache,dst=/var/cache/libdnf5 \
     /ctx/build_files/72-gamescope-build.sh
+
+# The program that draws the star at startup, with one change of ours.
+FROM quay.io/fedora/fedora:${FEDORA_VERSION} AS plymouth-build
+ARG AURORA_SNAPSHOT
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    --mount=type=cache,dst=/var/cache/libdnf5 \
+    AURORA_SNAPSHOT="${AURORA_SNAPSHOT}" \
+    /ctx/build_files/21-mac-plymouth-build.sh
 
 # ------------------------------------------------------------------------------
 # The image
@@ -118,6 +141,10 @@ ARG NVIDIA
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     --mount=type=cache,dst=/var/cache/libdnf5 \
     /ctx/build_files/20-hardware-media.sh
+
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    --mount=type=bind,from=plymouth-build,source=/out,target=/ctx-plymouth \
+    /ctx/build_files/21-mac-plymouth.sh
 
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     --mount=type=cache,dst=/var/cache/libdnf5 \
@@ -217,6 +244,11 @@ RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
 # After every step that checks those files, and before the ramdisk is built.
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     /ctx/build_files/88-mac-trim.sh
+
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    --mount=type=bind,from=desktop-build,source=/out,target=/ctx-desktop \
+    --mount=type=cache,dst=/var/cache/libdnf5 \
+    /ctx/build_files/89-mac-desktop.sh
 
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     --mount=type=bind,from=accent-build,source=/out,target=/ctx-accent \

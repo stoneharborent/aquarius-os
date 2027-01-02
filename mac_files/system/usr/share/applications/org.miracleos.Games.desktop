@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Miracle Games
+Comment=Start the games you installed in Steam
+Exec=aurora-play
+Icon=org.miracleos.Games
+Terminal=false
+Categories=Game;
+Keywords=steam;proton;games;play;mangohud;
+StartupNotify=true

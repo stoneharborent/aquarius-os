@@ -1,0 +1,103 @@
+#!/usr/bin/python3
+"""Let Game Mode open like Steam, not like a new Steam Machine.
+
+Game Mode starts Steam the way a Steam Machine does, and the first time Steam
+then shows SteamOS's own set-up: language, network, an update. A Mac has all of
+that already, so Royce wants Game Mode to open straight to the Steam logo
+(2026-12-27).
+
+Steam keeps two marks for it in ~/.steam/registry.vdf, "CompletedOOBE" and
+"CompletedOOBEStage1", under HKCU, Software, Valve, Steam. This sets both to 1.
+Everything else in the file stays as it is.
+
+The short film at the start says "SteamOS" too (steam_os_startup.webm). Steam
+prefers a film of the same name in config/uioverrides/movies, so this puts a
+copy of Steam's own Big Picture film there, the one with the Steam logo. A film
+that is already there stays, and so does one picked in Steam's settings.
+
+Runs before each start of Game Mode, when no Steam is open: Steam writes the
+file anew when it closes. If the file isn't there or looks different than
+expected, nothing changes, and Game Mode starts anyway.
+"""
+import os
+import pathlib
+import re
+import shutil
+import sys
+
+MARKS = ("CompletedOOBE", "CompletedOOBEStage1")
+PLACE = ["registry", "hkcu", "software", "valve", "steam"]
+WORD = re.compile(r'"((?:\\.|[^"\\])*)"|([{}])')
+
+
+def done(text):
+    """The text with both marks set, or the same text if there is no place for them."""
+    inside, key, start, values = [], None, None, {}
+    for found in WORD.finditer(text):
+        word, brace = found.groups()
+        if brace == "{":
+            inside.append((key or "").lower())
+            key = None
+            if inside == PLACE:
+                start = found.end()
+        elif brace == "}":
+            if inside == PLACE:
+                break
+            if inside:
+                inside.pop()
+            key = None
+        elif key is None:
+            key = word
+        else:
+            if inside == PLACE:
+                values[key.lower()] = found.span(1)
+            key = None
+    else:
+        return text  # the place was never opened, or never closed
+    changes = [(*values[mark.lower()], "1") for mark in MARKS if mark.lower() in values]
+    missing = "".join(f'\n\t\t\t\t\t"{mark}"\t\t"1"' for mark in MARKS if mark.lower() not in values)
+    changes.append((start, start, missing))
+    for begin, end, new in sorted(changes, reverse=True):
+        text = text[:begin] + new + text[end:]
+    return text
+
+
+def show_steam_logo(steam):
+    film = steam / "steamui/movies/bigpicture_startup.webm"
+    place = steam / "config/uioverrides/movies/steam_os_startup.webm"
+    if not film.is_file() or os.path.lexists(place):
+        return
+    place.parent.mkdir(parents=True, exist_ok=True)
+    beside = place.with_name(f".{place.name}.{os.getpid()}")
+    try:
+        shutil.copyfile(film, beside)
+        beside.replace(place)
+    finally:
+        beside.unlink(missing_ok=True)
+    print("aquarius-mac-steam-setup: Game Mode starts with the Steam logo now")
+
+
+def skip_setup():
+    path = pathlib.Path.home() / ".steam/registry.vdf"
+    if not path.is_file():
+        print("aquarius-mac-steam-setup: Steam has not been opened yet, so there is nothing to mark")
+        return
+    path = path.resolve()
+    old = path.read_bytes().decode("utf-8", "surrogateescape")
+    new = done(old)
+    if new == old:
+        return
+    beside = path.with_name(f".{path.name}.{os.getpid()}")
+    beside.write_bytes(new.encode("utf-8", "surrogateescape"))
+    beside.chmod(path.stat().st_mode & 0o777)
+    beside.replace(path)
+    print("aquarius-mac-steam-setup: Steam Machine set-up marked as done")
+
+
+def main():
+    skip_setup()
+    show_steam_logo(pathlib.Path.home() / ".steam/root")
+
+
+if __name__ == "__main__":
+    sys.exit(main())

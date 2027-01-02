@@ -11,6 +11,7 @@ import os
 import pathlib
 import subprocess
 import tempfile
+import time
 import unittest
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -52,7 +53,9 @@ class Dictate(unittest.TestCase):
         path = self.here / name
         return path.read_text().strip() if path.exists() else None
 
-    def press(self, *words):
+    def press(self, *words, held=False):
+        if not held:  # the fingers have left the keys for long enough
+            (self.here / "aquarius-dictate.pressed").unlink(missing_ok=True)
         return subprocess.run(
             ["python3", "-B", str(TOOL), *words], capture_output=True, text=True, check=False, timeout=60,
             env={"PATH": f"{self.here}:/usr/bin:/bin", "T": str(self.here), "XDG_RUNTIME_DIR": str(self.here),
@@ -131,6 +134,16 @@ class Dictate(unittest.TestCase):
         self.put("phase", "transcribing")
         self.assertEqual(self.press().returncode, 0)
         self.assertEqual(self.get("phase"), "transcribing")
+
+    def test_a_key_held_down_is_one_press(self):
+        self.put("speech", "take four")
+        self.assertEqual(self.press().returncode, 0)
+        for _ in range(5):
+            self.assertEqual(self.press(held=True).returncode, 0)
+        self.assertEqual(self.get("phase"), "recording")
+        time.sleep(0.8)
+        self.press(held=True)
+        self.assertEqual(self.get("typed"), "take four")
 
     def test_cancel(self):
         self.put("phase", "recording")
