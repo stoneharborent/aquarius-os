@@ -345,6 +345,7 @@ keymap:
       # Finding, opening, printing
       # -----------------------------------------------------------------------
       Super-f: C-f                 # find
+      Super-C-f: Super-C-f         # the whole screen for a window: for the desktop, and not "find"
       Super-g: C-g                 # find the next one
       Super-Shift-g: C-Shift-g     # find the previous one
       Super-o: C-o                 # open

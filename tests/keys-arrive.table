@@ -91,6 +91,10 @@ an app | Command Control Q | Control Super Q
 an app | Control Right-Command Q | Control Super Q
 an app | Control Command D | Control Super D
 an app | Control Command M | Control Super M
+# The whole screen for a window. Without Control it is still "find".
+an app | Control Command F | Control Super F
+miracleos-browser | Control Command F | Control Super F
+org.gnome.Ptyxis | Control Command F | Control Super F
 # Search, switch apps, switch windows, put the window away.
 an app | Command Space | Super Space
 an app | Command Tab | Super Tab

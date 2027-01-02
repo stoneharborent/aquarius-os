@@ -156,7 +156,8 @@ Command-1 is the first page, and Command-D keeps a page. *(Since 29 December
 
 **Control and Command together** belong to the desktop, never to an app.
 **Control-Command-Q locks the screen.** On a Mac, Control-Command-D starts
-dictation. Command-H alone puts the window away.
+dictation. In the MiracleOS desktop, Control-Command-F gives a window the whole
+screen and takes it back. Command-H alone puts the window away.
 
 The complete list, with a plain-English note on every single rule, is the file
 itself: `system_files/usr/share/aquarius/keys/mac.yaml`.
