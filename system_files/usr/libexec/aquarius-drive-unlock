@@ -333,8 +333,7 @@ def notify(device, index, name):
         return 0
 
     title = "This Mac drive is locked"
-    body = ("%s is protected with FileVault. Open Aquarius Drive Unlock to type"
-            " its password and read it." % name)
+    body = "%s is protected with FileVault." % name
 
     # ⚠️ THE BUTTON. `notify-send --action` needs libnotify 0.8 or newer AND
     # `--wait`: notify-send stays alive until the notification is closed and then
@@ -348,7 +347,7 @@ def notify(device, index, name):
             "--icon=drive-harddisk-usb",
             "--wait",
             "--action=unlock=Unlock…",
-            title, body,
+            title, body + " Press Unlock to type its password.",
         ], timeout=3600)
         if clicked == 0 and (pressed or "").strip() == "unlock":
             return dialog(device, index, name)

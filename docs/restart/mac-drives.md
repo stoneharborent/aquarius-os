@@ -74,8 +74,7 @@ read a byte of it without the password — that is the point of FileVault.
 So instead of nothing happening, a notification appears:
 
 > **This Mac drive is locked**
-> *Archive* is protected with FileVault. Open Aquarius Drive Unlock to type its
-> password and read it.
+> *Archive* is protected with FileVault. Press Unlock to type its password.
 
 Press **Unlock…**, type the password you use for it on the Mac, and it opens —
 read-only, like any other Mac drive.

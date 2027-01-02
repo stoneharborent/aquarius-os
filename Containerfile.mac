@@ -18,6 +18,8 @@
 #   88-mac-trim.sh       takes out what only works on Intel and AMD computers
 #   88-mac-desktop-build.sh, 89-mac-desktop.sh   the MiracleOS desktop, a second
 #                        choice at the login screen next to GNOME
+#   83-miracle-drive.sh  the part of Miracle Drive that runs in the background.
+#                        The PC images get it once they have that desktop
 #
 # LEFT OUT, because each needs Intel, AMD or NVIDIA hardware or software:
 # the kernel pin (58), the PC's NVIDIA step (60), DaVinci Resolve (62, 63), the
@@ -62,6 +64,7 @@ FROM scratch AS ctx
 COPY build_files /build_files
 COPY system_files /system_files
 COPY mac_files /mac_files
+COPY drive_files /drive_files
 # Nothing of the handheld is used. A test that both recipes run reads one file.
 COPY handheld_files /handheld_files
 COPY ingest /ingest
@@ -249,6 +252,11 @@ RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     --mount=type=bind,from=desktop-build,source=/out,target=/ctx-desktop \
     --mount=type=cache,dst=/var/cache/libdnf5 \
     /ctx/build_files/89-mac-desktop.sh
+
+# After the desktop, because its notifications lead to the desktop's Settings.
+RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
+    --mount=type=cache,dst=/var/cache/libdnf5 \
+    /ctx/build_files/83-miracle-drive.sh
 
 RUN --mount=type=bind,from=ctx,source=/,target=/ctx \
     --mount=type=bind,from=accent-build,source=/out,target=/ctx-accent \

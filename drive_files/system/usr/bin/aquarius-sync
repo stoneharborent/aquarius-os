@@ -1,0 +1,12 @@
+#!/bin/sh
+# Miracle Drive's part in the background, and its command for a terminal: `aquarius-sync` alone says what there is.
+# What is different in MiracleOS is said here, so that the service and the command always agree.
+export AQUARIUS_SYNC_NAME="Miracle Drive"                 # its name, and that of its folder
+export AQUARIUS_SYNC_APART=1                              # the hourly copies of the home folder leave its folder out
+export AQUARIUS_SYNC_NOTIFY="miracleos-settings drive"    # it has notifications, and this is the page they lead to
+export NODE_NO_WARNINGS=1                                 # Node calls its own SQLite an experiment, every time
+for node in /usr/bin/node-24 /usr/bin/node; do
+  [ -x "$node" ] && exec "$node" /usr/lib/aquarius-drive/aquarius-sync.mjs "$@"
+done
+echo "Miracle Drive needs Node, and this system has none." >&2
+exit 1

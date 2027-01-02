@@ -220,9 +220,11 @@ if aqs_restore "${H}/royce/Gone/x.txt" > /dev/null 2>&1; then fail "restored int
 if aqs_restore "${TMP}/elsewhere.txt" > /dev/null 2>&1; then fail "restored a file outside any snapshotted folder"; else pass "refuses a file outside the snapshotted folders"; fi
 
 echo "== Status"
-mkdir -p "${TMP}/me/.steam/root/steamapps/common"
+mkdir -p "${TMP}/me/.steam/root/steamapps/common" "${TMP}/me/Miracle Drive"
 same "$(HOME="${TMP}/me" aqs_status | grep -c "Steam's games are left out")" 0 "games in an ordinary folder: nothing special"
 same "$(aqs_classify_path() { echo subvolume; }; HOME="${TMP}/me" aqs_status | grep -c "Steam's games are left out")" 1 "games in a subvolume of their own: it says they are left out"
+same "$(HOME="${TMP}/me" aqs_status | grep -c "Miracle Drive")" 0 "Miracle Drive in an ordinary folder: nothing special"
+same "$(aqs_classify_path() { echo subvolume; }; HOME="${TMP}/me" aqs_status | grep -c "Your Miracle Drive is left out")" 1 "Miracle Drive in a subvolume of its own: it says so, too"
 
 echo "== Boot-time setup"
 export AQS_TEST_AS_ROOT=1

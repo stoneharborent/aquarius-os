@@ -1,0 +1,12 @@
+# Starts Miracle Drive with the desktop, if this account is signed in to one, or has asked for a place on one.
+# The link in graphical-session.target.wants switches it on for everybody.
+
+[Unit]
+Description=Start Miracle Drive if this account has one
+After=graphical-session.target
+ConditionPathExists=|%S/aquarius-sync/session.json
+ConditionPathExists=|%S/aquarius-sync/ask.json
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/systemctl --user start --no-block aquarius-sync.service

@@ -200,6 +200,10 @@ if [ -s /tmp/same-key.txt ]; then bad "Control-Command-D already does something:
 rm -rf "${AQ_NEW_HOME}"
 if grep -E '^ *C(ontrol)?-(Super|Win)-d:|^ *(Super|Win)-C(ontrol)?-d:' /usr/share/aquarius/keys/mac.yaml > /dev/null; then bad "the Mac key layout changes Control-Command-D"; else ok "the Mac key layout leaves it alone"; fi
 
+say "Miracle Drive"
+if aquarius-sync 2>&1 | grep -c "Miracle Drive" > /dev/null; then ok "its part in the background starts"; else bad "aquarius-sync does not start"; fi
+if [ -e /usr/lib/systemd/user/graphical-session.target.wants/aquarius-sync-login.service ]; then ok "and it comes with the desktop, for whoever has signed in"; else bad "nothing starts it"; fi
+
 say "Nothing in the image belongs to Apple"
 if [ -e /usr/lib/firmware/vendor ] && [ -n "$(ls -A /usr/lib/firmware/vendor 2> /dev/null)" ]; then
     bad "/usr/lib/firmware/vendor has files in it. Apple's firmware may not be shipped."
