@@ -364,6 +364,18 @@ than in other apps:
 They are the keys that the Finder and Safari have for it. Command-H is not among
 them, because on a Mac it puts the window away, and here it does so too.
 
+### In a browser
+
+From one page to the next, in our own browser, in Firefox and in Chrome:
+
+| You press | It goes to |
+| --- | --- |
+| **Shift-Command-[** or **Option-Command-Left** | The page before this one |
+| **Shift-Command-]** or **Option-Command-Right** | The page after it |
+
+Everywhere else these keys stay what they are. In DaVinci Resolve, Shift, Command
+and a bracket trim a clip.
+
 ---
 
 ## Command-Q is not quite Quit
